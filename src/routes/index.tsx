@@ -53,7 +53,7 @@ function Nav() {
         <nav className="hidden items-center gap-7 text-sm font-medium text-muted-foreground md:flex">
           <a href="#fitur" className="hover:text-foreground">Fitur</a>
           <a href="#demo" className="hover:text-foreground">Demo SOS</a>
-          <a href="#mentoring" className="hover:text-foreground">Mentoring 1-on-1</a>
+          <a href="#mentoring" className="hover:text-foreground">Private 1-on-1 Konsultasi</a>
           <a href="#harga" className="hover:text-foreground">Harga</a>
         </nav>
         <a
