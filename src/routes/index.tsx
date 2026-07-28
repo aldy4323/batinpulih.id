@@ -27,11 +27,11 @@ export const Route = createFileRoute("/")({
         content:
           "Jurnal emosi terstruktur, SOS pertolongan pertama panik 24/7, dan 7-Day Healing Path. Aman, privat, dan terenkripsi.",
       },
-      { property: "og:title", content: "Teman Pulih — Pulihkan Luka Batin, Ambil Alih Emosimu" },
+      { property: "og:title", content: "Teman Pulih — Ruang Aman Pemulihan Emosional untuk Perempuan" },
       {
         property: "og:description",
         content:
-          "Ruang aman digital untuk perempuan: SOS breathing, jurnal R.A.S.A, dan modul pemulihan bertahap.",
+          "Jurnal emosi terstruktur, SOS pertolongan pertama panik 24/7, dan 7-Day Healing Path. Aman, privat, dan terenkripsi.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
