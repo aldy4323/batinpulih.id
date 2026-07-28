@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Play, Pause, RotateCcw } from "lucide-react";
 
 // 4-7-8 breathing: inhale 4s, hold 7s, exhale 8s = 19s cycle
-const PHASES = [
+type Phase = { name: string; sub: string; seconds: number; color: string };
+const PHASES: Phase[] = [
   { name: "Tarik Nafas", sub: "Melalui hidung", seconds: 4, color: "from-primary/80 to-primary" },
   { name: "Tahan", sub: "Lembut dan tenang", seconds: 7, color: "from-lavender to-primary/40" },
   { name: "Hembuskan", sub: "Melalui mulut", seconds: 8, color: "from-primary/40 to-lavender" },
-] as const;
+];
 
 export function BreathingWidget() {
   const [running, setRunning] = useState(false);
