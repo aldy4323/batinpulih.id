@@ -271,7 +271,7 @@ function MentoringSection() {
               MEM-02 · Private Mentoring
             </span>
             <h2 className="mt-4 font-display text-3xl font-black tracking-tight sm:text-4xl">
-              Butuh Bimbingan Mentoring 1-on-1 Lebih Dalam?
+              Butuh Bimbingan Private Konsultasi 1-on-1 Lebih Dalam?
             </h2>
             <p className="mt-4 max-w-xl text-primary-foreground/85">
               Sesi konsultasi privat langsung bersama Professional Life Coach & Certified Clinical Hypnotherapist. Untuk kamu yang siap menyelam lebih dalam.
