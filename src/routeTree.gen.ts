@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedSosRouteImport } from './routes/_authenticated/sos'
 import { Route as AuthenticatedProgresRouteImport } from './routes/_authenticated/progres'
+import { Route as AuthenticatedMentoringRouteImport } from './routes/_authenticated/mentoring'
 import { Route as AuthenticatedJurnalRouteImport } from './routes/_authenticated/jurnal'
 import { Route as AuthenticatedHealingRouteImport } from './routes/_authenticated/healing'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
@@ -42,6 +43,11 @@ const AuthenticatedProgresRoute = AuthenticatedProgresRouteImport.update({
   path: '/progres',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedMentoringRoute = AuthenticatedMentoringRouteImport.update({
+  id: '/mentoring',
+  path: '/mentoring',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedJurnalRoute = AuthenticatedJurnalRouteImport.update({
   id: '/jurnal',
   path: '/jurnal',
@@ -64,6 +70,7 @@ export interface FileRoutesByFullPath {
   '/app': typeof AuthenticatedAppRoute
   '/healing': typeof AuthenticatedHealingRoute
   '/jurnal': typeof AuthenticatedJurnalRoute
+  '/mentoring': typeof AuthenticatedMentoringRoute
   '/progres': typeof AuthenticatedProgresRoute
   '/sos': typeof AuthenticatedSosRoute
 }
@@ -73,6 +80,7 @@ export interface FileRoutesByTo {
   '/app': typeof AuthenticatedAppRoute
   '/healing': typeof AuthenticatedHealingRoute
   '/jurnal': typeof AuthenticatedJurnalRoute
+  '/mentoring': typeof AuthenticatedMentoringRoute
   '/progres': typeof AuthenticatedProgresRoute
   '/sos': typeof AuthenticatedSosRoute
 }
@@ -84,6 +92,7 @@ export interface FileRoutesById {
   '/_authenticated/app': typeof AuthenticatedAppRoute
   '/_authenticated/healing': typeof AuthenticatedHealingRoute
   '/_authenticated/jurnal': typeof AuthenticatedJurnalRoute
+  '/_authenticated/mentoring': typeof AuthenticatedMentoringRoute
   '/_authenticated/progres': typeof AuthenticatedProgresRoute
   '/_authenticated/sos': typeof AuthenticatedSosRoute
 }
@@ -95,10 +104,19 @@ export interface FileRouteTypes {
     | '/app'
     | '/healing'
     | '/jurnal'
+    | '/mentoring'
     | '/progres'
     | '/sos'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/app' | '/healing' | '/jurnal' | '/progres' | '/sos'
+  to:
+    | '/'
+    | '/auth'
+    | '/app'
+    | '/healing'
+    | '/jurnal'
+    | '/mentoring'
+    | '/progres'
+    | '/sos'
   id:
     | '__root__'
     | '/'
@@ -107,6 +125,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app'
     | '/_authenticated/healing'
     | '/_authenticated/jurnal'
+    | '/_authenticated/mentoring'
     | '/_authenticated/progres'
     | '/_authenticated/sos'
   fileRoutesById: FileRoutesById
@@ -154,6 +173,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProgresRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/mentoring': {
+      id: '/_authenticated/mentoring'
+      path: '/mentoring'
+      fullPath: '/mentoring'
+      preLoaderRoute: typeof AuthenticatedMentoringRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/jurnal': {
       id: '/_authenticated/jurnal'
       path: '/jurnal'
@@ -182,6 +208,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAppRoute: typeof AuthenticatedAppRoute
   AuthenticatedHealingRoute: typeof AuthenticatedHealingRoute
   AuthenticatedJurnalRoute: typeof AuthenticatedJurnalRoute
+  AuthenticatedMentoringRoute: typeof AuthenticatedMentoringRoute
   AuthenticatedProgresRoute: typeof AuthenticatedProgresRoute
   AuthenticatedSosRoute: typeof AuthenticatedSosRoute
 }
@@ -190,6 +217,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAppRoute: AuthenticatedAppRoute,
   AuthenticatedHealingRoute: AuthenticatedHealingRoute,
   AuthenticatedJurnalRoute: AuthenticatedJurnalRoute,
+  AuthenticatedMentoringRoute: AuthenticatedMentoringRoute,
   AuthenticatedProgresRoute: AuthenticatedProgresRoute,
   AuthenticatedSosRoute: AuthenticatedSosRoute,
 }
