@@ -49,31 +49,27 @@ function SosPage() {
       <section className="space-y-3">
         <h2 className="font-display text-lg font-bold">Audio Penenang</h2>
         {!tracks?.length && <p className="text-sm text-muted-foreground">Audio sedang disiapkan.</p>}
-        {tracks?.map((t) => {
-          const locked = t.is_premium && !isPremium;
-          return (
-            <article key={t.id} className="rounded-3xl border border-border/70 bg-card p-4">
-              <div className="flex items-start gap-3">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-lavender text-lavender-foreground">
-                  {locked ? <Lock className="h-4 w-4" /> : <Headphones className="h-4 w-4" />}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="font-display text-sm font-bold">{t.title}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {t.description} · {t.duration_seconds ? Math.round(t.duration_seconds / 60) : "—"} menit
-                  </p>
-                  {locked ? (
-                    <p className="mt-2 text-xs font-semibold text-primary">Tersedia untuk anggota Premium</p>
-                  ) : t.audio_url ? (
-                    <audio controls preload="none" src={t.audio_url} className="mt-3 w-full" />
-                  ) : (
-                    <p className="mt-2 text-xs text-muted-foreground">Audio segera hadir.</p>
-                  )}
-                </div>
+        {tracks?.map((t) => (
+          <article key={t.id} className="rounded-3xl border border-border/70 bg-card p-4">
+            <div className="flex items-start gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-lavender text-lavender-foreground">
+                <Headphones className="h-4 w-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="font-display text-sm font-bold">{t.title}</p>
+                <p className="text-xs text-muted-foreground">
+                  Untuk rasa {t.category.toLowerCase()} ·{" "}
+                  {t.duration_seconds ? Math.round(t.duration_seconds / 60) : "—"} menit
+                </p>
+                {t.audio_url ? (
+                  <audio controls preload="none" src={t.audio_url} className="mt-3 w-full" />
+                ) : (
+                  <p className="mt-2 text-xs text-muted-foreground">Audio segera hadir.</p>
+                )}
               </div>
-            </article>
-          );
-        })}
+            </div>
+          </article>
+        ))}
       </section>
     </div>
   );
