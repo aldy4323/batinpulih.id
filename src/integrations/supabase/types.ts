@@ -14,16 +14,229 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      audio_first_aid: {
+        Row: {
+          audio_url: string
+          category: Database["public"]["Enums"]["audio_category"]
+          created_at: string
+          duration_seconds: number
+          id: string
+          title: string
+        }
+        Insert: {
+          audio_url: string
+          category: Database["public"]["Enums"]["audio_category"]
+          created_at?: string
+          duration_seconds?: number
+          id?: string
+          title: string
+        }
+        Update: {
+          audio_url?: string
+          category?: Database["public"]["Enums"]["audio_category"]
+          created_at?: string
+          duration_seconds?: number
+          id?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      community_posts: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          is_anonymous: boolean
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          is_anonymous?: boolean
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          is_anonymous?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
+      healing_modules: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          is_premium: boolean
+          media_url: string | null
+          order_index: number
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_premium?: boolean
+          media_url?: string | null
+          order_index?: number
+          title: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_premium?: boolean
+          media_url?: string | null
+          order_index?: number
+          title?: string
+        }
+        Relationships: []
+      }
+      journal_prompts: {
+        Row: {
+          created_at: string
+          id: string
+          mood_category: string
+          question_text: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          mood_category: string
+          question_text: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          mood_category?: string
+          question_text?: string
+        }
+        Relationships: []
+      }
+      mentoring_leads: {
+        Row: {
+          created_at: string
+          id: string
+          note: string | null
+          status: Database["public"]["Enums"]["lead_status"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          note?: string | null
+          status?: Database["public"]["Enums"]["lead_status"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          note?: string | null
+          status?: Database["public"]["Enums"]["lead_status"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      mood_entries: {
+        Row: {
+          created_at: string
+          id: string
+          initial_intensity: number
+          initial_mood: string
+          journal_response: string | null
+          post_intensity: number | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          initial_intensity: number
+          initial_mood: string
+          journal_response?: string | null
+          post_intensity?: number | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          initial_intensity?: number
+          initial_mood?: string
+          journal_response?: string | null
+          post_intensity?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          email: string | null
+          full_name: string | null
+          id: string
+          membership_expires_at: string | null
+          membership_status: Database["public"]["Enums"]["membership_status"]
+          pin_hash: string | null
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id: string
+          membership_expires_at?: string | null
+          membership_status?: Database["public"]["Enums"]["membership_status"]
+          pin_hash?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id?: string
+          membership_expires_at?: string | null
+          membership_status?: Database["public"]["Enums"]["membership_status"]
+          pin_hash?: string | null
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_premium: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "user" | "admin"
+      audio_category: "Cemas" | "Marah" | "Sedih"
+      lead_status: "new" | "contacted" | "completed"
+      membership_status: "free" | "premium"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +363,11 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["user", "admin"],
+      audio_category: ["Cemas", "Marah", "Sedih"],
+      lead_status: ["new", "contacted", "completed"],
+      membership_status: ["free", "premium"],
+    },
   },
 } as const
