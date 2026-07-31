@@ -57,7 +57,7 @@ function Nav() {
           <a href="#harga" className="hover:text-foreground">Harga</a>
         </nav>
         <a
-          href="#cta"
+          href="/auth"
           className="hidden rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-110 sm:inline-flex"
         >
           Mulai Gratis
@@ -84,7 +84,7 @@ function Hero() {
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <a
-              href="#cta"
+              href="/auth"
               className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3.5 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition hover:brightness-110 sm:text-base"
             >
               Mulai Pemulihan Gratis <ArrowRight className="h-4 w-4" />
@@ -354,7 +354,7 @@ function FinalCTA() {
         </p>
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <a
-            href="#"
+            href="/auth"
             className="inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3.5 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition hover:brightness-110 sm:text-base"
           >
             Mulai Pemulihan Gratis <ArrowRight className="h-4 w-4" />
