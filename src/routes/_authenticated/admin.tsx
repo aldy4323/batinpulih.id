@@ -83,7 +83,7 @@ function AdminPage() {
     qc.invalidateQueries({ queryKey: ["admin-users"] });
   };
 
-  const setLeadStatus = async (id: string, status: "new" | "contacted" | "closed") => {
+  const setLeadStatus = async (id: string, status: "new" | "contacted" | "completed") => {
     const { error } = await supabase.from("mentoring_leads").update({ status }).eq("id", id);
     if (error) return toast.error("Gagal memperbarui status.");
     qc.invalidateQueries({ queryKey: ["admin-leads"] });
@@ -160,7 +160,7 @@ function AdminPage() {
                 <Button size="sm" variant="outline" className="rounded-full" onClick={() => setLeadStatus(l.id, "contacted")}>
                   Sudah dihubungi
                 </Button>
-                <Button size="sm" variant="outline" className="rounded-full" onClick={() => setLeadStatus(l.id, "closed")}>
+                <Button size="sm" variant="outline" className="rounded-full" onClick={() => setLeadStatus(l.id, "completed")}>
                   Selesai
                 </Button>
               </div>
