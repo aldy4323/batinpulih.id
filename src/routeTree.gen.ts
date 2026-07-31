@@ -15,6 +15,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedSosRouteImport } from './routes/_authenticated/sos'
 import { Route as AuthenticatedProgresRouteImport } from './routes/_authenticated/progres'
 import { Route as AuthenticatedJurnalRouteImport } from './routes/_authenticated/jurnal'
+import { Route as AuthenticatedHealingRouteImport } from './routes/_authenticated/healing'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 
 const AuthRoute = AuthRouteImport.update({
@@ -46,6 +47,11 @@ const AuthenticatedJurnalRoute = AuthenticatedJurnalRouteImport.update({
   path: '/jurnal',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedHealingRoute = AuthenticatedHealingRouteImport.update({
+  id: '/healing',
+  path: '/healing',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
   id: '/app',
   path: '/app',
@@ -56,6 +62,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/app': typeof AuthenticatedAppRoute
+  '/healing': typeof AuthenticatedHealingRoute
   '/jurnal': typeof AuthenticatedJurnalRoute
   '/progres': typeof AuthenticatedProgresRoute
   '/sos': typeof AuthenticatedSosRoute
@@ -64,6 +71,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/app': typeof AuthenticatedAppRoute
+  '/healing': typeof AuthenticatedHealingRoute
   '/jurnal': typeof AuthenticatedJurnalRoute
   '/progres': typeof AuthenticatedProgresRoute
   '/sos': typeof AuthenticatedSosRoute
@@ -74,21 +82,30 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/_authenticated/app': typeof AuthenticatedAppRoute
+  '/_authenticated/healing': typeof AuthenticatedHealingRoute
   '/_authenticated/jurnal': typeof AuthenticatedJurnalRoute
   '/_authenticated/progres': typeof AuthenticatedProgresRoute
   '/_authenticated/sos': typeof AuthenticatedSosRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/app' | '/jurnal' | '/progres' | '/sos'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/app'
+    | '/healing'
+    | '/jurnal'
+    | '/progres'
+    | '/sos'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/app' | '/jurnal' | '/progres' | '/sos'
+  to: '/' | '/auth' | '/app' | '/healing' | '/jurnal' | '/progres' | '/sos'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
     | '/_authenticated/app'
+    | '/_authenticated/healing'
     | '/_authenticated/jurnal'
     | '/_authenticated/progres'
     | '/_authenticated/sos'
@@ -144,6 +161,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedJurnalRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/healing': {
+      id: '/_authenticated/healing'
+      path: '/healing'
+      fullPath: '/healing'
+      preLoaderRoute: typeof AuthenticatedHealingRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/app': {
       id: '/_authenticated/app'
       path: '/app'
@@ -156,6 +180,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAppRoute: typeof AuthenticatedAppRoute
+  AuthenticatedHealingRoute: typeof AuthenticatedHealingRoute
   AuthenticatedJurnalRoute: typeof AuthenticatedJurnalRoute
   AuthenticatedProgresRoute: typeof AuthenticatedProgresRoute
   AuthenticatedSosRoute: typeof AuthenticatedSosRoute
@@ -163,6 +188,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAppRoute: AuthenticatedAppRoute,
+  AuthenticatedHealingRoute: AuthenticatedHealingRoute,
   AuthenticatedJurnalRoute: AuthenticatedJurnalRoute,
   AuthenticatedProgresRoute: AuthenticatedProgresRoute,
   AuthenticatedSosRoute: AuthenticatedSosRoute,
