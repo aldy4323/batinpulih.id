@@ -13,6 +13,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedSosRouteImport } from './routes/_authenticated/sos'
+import { Route as AuthenticatedProgresRouteImport } from './routes/_authenticated/progres'
 import { Route as AuthenticatedJurnalRouteImport } from './routes/_authenticated/jurnal'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 
@@ -35,6 +36,11 @@ const AuthenticatedSosRoute = AuthenticatedSosRouteImport.update({
   path: '/sos',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedProgresRoute = AuthenticatedProgresRouteImport.update({
+  id: '/progres',
+  path: '/progres',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedJurnalRoute = AuthenticatedJurnalRouteImport.update({
   id: '/jurnal',
   path: '/jurnal',
@@ -51,6 +57,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/app': typeof AuthenticatedAppRoute
   '/jurnal': typeof AuthenticatedJurnalRoute
+  '/progres': typeof AuthenticatedProgresRoute
   '/sos': typeof AuthenticatedSosRoute
 }
 export interface FileRoutesByTo {
@@ -58,6 +65,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/app': typeof AuthenticatedAppRoute
   '/jurnal': typeof AuthenticatedJurnalRoute
+  '/progres': typeof AuthenticatedProgresRoute
   '/sos': typeof AuthenticatedSosRoute
 }
 export interface FileRoutesById {
@@ -67,13 +75,14 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/_authenticated/app': typeof AuthenticatedAppRoute
   '/_authenticated/jurnal': typeof AuthenticatedJurnalRoute
+  '/_authenticated/progres': typeof AuthenticatedProgresRoute
   '/_authenticated/sos': typeof AuthenticatedSosRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/app' | '/jurnal' | '/sos'
+  fullPaths: '/' | '/auth' | '/app' | '/jurnal' | '/progres' | '/sos'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/app' | '/jurnal' | '/sos'
+  to: '/' | '/auth' | '/app' | '/jurnal' | '/progres' | '/sos'
   id:
     | '__root__'
     | '/'
@@ -81,6 +90,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/_authenticated/app'
     | '/_authenticated/jurnal'
+    | '/_authenticated/progres'
     | '/_authenticated/sos'
   fileRoutesById: FileRoutesById
 }
@@ -120,6 +130,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/progres': {
+      id: '/_authenticated/progres'
+      path: '/progres'
+      fullPath: '/progres'
+      preLoaderRoute: typeof AuthenticatedProgresRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/jurnal': {
       id: '/_authenticated/jurnal'
       path: '/jurnal'
@@ -140,12 +157,14 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAppRoute: typeof AuthenticatedAppRoute
   AuthenticatedJurnalRoute: typeof AuthenticatedJurnalRoute
+  AuthenticatedProgresRoute: typeof AuthenticatedProgresRoute
   AuthenticatedSosRoute: typeof AuthenticatedSosRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAppRoute: AuthenticatedAppRoute,
   AuthenticatedJurnalRoute: AuthenticatedJurnalRoute,
+  AuthenticatedProgresRoute: AuthenticatedProgresRoute,
   AuthenticatedSosRoute: AuthenticatedSosRoute,
 }
 
