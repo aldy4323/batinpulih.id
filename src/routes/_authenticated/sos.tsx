@@ -1,8 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Headphones, Lock } from "lucide-react";
+import { Headphones } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
 import { BreathingWidget } from "@/components/landing/BreathingWidget";
 
 export const Route = createFileRoute("/_authenticated/sos")({
@@ -20,8 +19,6 @@ export const Route = createFileRoute("/_authenticated/sos")({
 });
 
 function SosPage() {
-  const { isPremium } = useAuth();
-
   const { data: tracks } = useQuery({
     queryKey: ["audio-first-aid"],
     queryFn: async () => {
