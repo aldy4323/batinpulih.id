@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedSosRouteImport } from './routes/_authenticated/sos'
 import { Route as AuthenticatedProgresRouteImport } from './routes/_authenticated/progres'
+import { Route as AuthenticatedPengaturanRouteImport } from './routes/_authenticated/pengaturan'
 import { Route as AuthenticatedMentoringRouteImport } from './routes/_authenticated/mentoring'
 import { Route as AuthenticatedKomunitasRouteImport } from './routes/_authenticated/komunitas'
 import { Route as AuthenticatedJurnalRouteImport } from './routes/_authenticated/jurnal'
@@ -42,6 +43,11 @@ const AuthenticatedSosRoute = AuthenticatedSosRouteImport.update({
 const AuthenticatedProgresRoute = AuthenticatedProgresRouteImport.update({
   id: '/progres',
   path: '/progres',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPengaturanRoute = AuthenticatedPengaturanRouteImport.update({
+  id: '/pengaturan',
+  path: '/pengaturan',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedMentoringRoute = AuthenticatedMentoringRouteImport.update({
@@ -78,6 +84,7 @@ export interface FileRoutesByFullPath {
   '/jurnal': typeof AuthenticatedJurnalRoute
   '/komunitas': typeof AuthenticatedKomunitasRoute
   '/mentoring': typeof AuthenticatedMentoringRoute
+  '/pengaturan': typeof AuthenticatedPengaturanRoute
   '/progres': typeof AuthenticatedProgresRoute
   '/sos': typeof AuthenticatedSosRoute
 }
@@ -89,6 +96,7 @@ export interface FileRoutesByTo {
   '/jurnal': typeof AuthenticatedJurnalRoute
   '/komunitas': typeof AuthenticatedKomunitasRoute
   '/mentoring': typeof AuthenticatedMentoringRoute
+  '/pengaturan': typeof AuthenticatedPengaturanRoute
   '/progres': typeof AuthenticatedProgresRoute
   '/sos': typeof AuthenticatedSosRoute
 }
@@ -102,6 +110,7 @@ export interface FileRoutesById {
   '/_authenticated/jurnal': typeof AuthenticatedJurnalRoute
   '/_authenticated/komunitas': typeof AuthenticatedKomunitasRoute
   '/_authenticated/mentoring': typeof AuthenticatedMentoringRoute
+  '/_authenticated/pengaturan': typeof AuthenticatedPengaturanRoute
   '/_authenticated/progres': typeof AuthenticatedProgresRoute
   '/_authenticated/sos': typeof AuthenticatedSosRoute
 }
@@ -115,6 +124,7 @@ export interface FileRouteTypes {
     | '/jurnal'
     | '/komunitas'
     | '/mentoring'
+    | '/pengaturan'
     | '/progres'
     | '/sos'
   fileRoutesByTo: FileRoutesByTo
@@ -126,6 +136,7 @@ export interface FileRouteTypes {
     | '/jurnal'
     | '/komunitas'
     | '/mentoring'
+    | '/pengaturan'
     | '/progres'
     | '/sos'
   id:
@@ -138,6 +149,7 @@ export interface FileRouteTypes {
     | '/_authenticated/jurnal'
     | '/_authenticated/komunitas'
     | '/_authenticated/mentoring'
+    | '/_authenticated/pengaturan'
     | '/_authenticated/progres'
     | '/_authenticated/sos'
   fileRoutesById: FileRoutesById
@@ -185,6 +197,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProgresRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/pengaturan': {
+      id: '/_authenticated/pengaturan'
+      path: '/pengaturan'
+      fullPath: '/pengaturan'
+      preLoaderRoute: typeof AuthenticatedPengaturanRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/mentoring': {
       id: '/_authenticated/mentoring'
       path: '/mentoring'
@@ -229,6 +248,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedJurnalRoute: typeof AuthenticatedJurnalRoute
   AuthenticatedKomunitasRoute: typeof AuthenticatedKomunitasRoute
   AuthenticatedMentoringRoute: typeof AuthenticatedMentoringRoute
+  AuthenticatedPengaturanRoute: typeof AuthenticatedPengaturanRoute
   AuthenticatedProgresRoute: typeof AuthenticatedProgresRoute
   AuthenticatedSosRoute: typeof AuthenticatedSosRoute
 }
@@ -239,6 +259,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedJurnalRoute: AuthenticatedJurnalRoute,
   AuthenticatedKomunitasRoute: AuthenticatedKomunitasRoute,
   AuthenticatedMentoringRoute: AuthenticatedMentoringRoute,
+  AuthenticatedPengaturanRoute: AuthenticatedPengaturanRoute,
   AuthenticatedProgresRoute: AuthenticatedProgresRoute,
   AuthenticatedSosRoute: AuthenticatedSosRoute,
 }
