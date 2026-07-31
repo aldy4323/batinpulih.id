@@ -1,0 +1,106 @@
+import { useState, type ReactNode } from "react";
+import { Lock, ShieldCheck } from "lucide-react";
+import { toast } from "sonner";
+import { useAuth } from "@/hooks/useAuth";
+import { hashPin, PIN_SESSION_KEY } from "@/lib/pin";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+
+export function PinGate({ children }: { children: ReactNode }) {
+  const { profile, user, refresh, loading } = useAuth();
+  const [pin, setPin] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [unlocked, setUnlocked] = useState(
+    () => typeof window !== "undefined" && sessionStorage.getItem(PIN_SESSION_KEY) === "1",
+  );
+  const [skipped, setSkipped] = useState(false);
+
+  if (loading || !profile) {
+    return (
+      <div className="grid min-h-[60vh] place-items-center text-sm text-muted-foreground">
+        Menyiapkan ruang amanmu…
+      </div>
+    );
+  }
+
+  if (unlocked || (!profile.pin_hash && skipped)) return <>{children}</>;
+
+  const unlock = () => {
+    sessionStorage.setItem(PIN_SESSION_KEY, "1");
+    setUnlocked(true);
+  };
+
+  const submit = async () => {
+    if (pin.length !== 4) return;
+    setBusy(true);
+    try {
+      const hashed = await hashPin(pin);
+      if (profile.pin_hash) {
+        if (hashed === profile.pin_hash) {
+          unlock();
+        } else {
+          toast.error("PIN belum tepat. Coba lagi pelan-pelan, ya.");
+          setPin("");
+        }
+      } else {
+        const { error } = await supabase
+          .from("profiles")
+          .update({ pin_hash: hashed })
+          .eq("id", user!.id);
+        if (error) throw error;
+        await refresh();
+        toast.success("PIN berhasil dibuat. Jurnalmu kini terkunci rapat.");
+        unlock();
+      }
+    } catch {
+      toast.error("Ada kendala. Coba sebentar lagi, ya.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const creating = !profile.pin_hash;
+
+  return (
+    <div className="grid min-h-[70vh] place-items-center px-4">
+      <div className="w-full max-w-sm rounded-3xl border border-border/70 bg-card p-6 text-center shadow-[var(--shadow-soft)]">
+        <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-primary-soft text-primary">
+          {creating ? <ShieldCheck className="h-5 w-5" /> : <Lock className="h-5 w-5" />}
+        </span>
+        <h1 className="mt-4 font-display text-xl font-bold">
+          {creating ? "Buat PIN 4-Digit" : "Masukkan PIN Kamu"}
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {creating
+            ? "PIN ini menjaga jurnal emosimu tetap privat, bahkan jika ponselmu dipinjam orang lain."
+            : "Ruangmu terkunci. Masukkan PIN untuk melanjutkan."}
+        </p>
+
+        <div className="mt-6 flex justify-center">
+          <InputOTP maxLength={4} value={pin} onChange={setPin}>
+            <InputOTPGroup>
+              <InputOTPSlot index={0} />
+              <InputOTPSlot index={1} />
+              <InputOTPSlot index={2} />
+              <InputOTPSlot index={3} />
+            </InputOTPGroup>
+          </InputOTP>
+        </div>
+
+        <Button onClick={submit} disabled={pin.length !== 4 || busy} className="mt-6 w-full rounded-full">
+          {creating ? "Simpan PIN" : "Buka Ruang Aman"}
+        </Button>
+
+        {creating && (
+          <button
+            onClick={() => setSkipped(true)}
+            className="mt-3 text-xs font-medium text-muted-foreground underline underline-offset-4"
+          >
+            Nanti saja
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
