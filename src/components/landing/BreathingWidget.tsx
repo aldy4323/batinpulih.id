@@ -1,12 +1,30 @@
 import { useEffect, useRef, useState } from "react";
-import { Play, Pause, RotateCcw } from "lucide-react";
+import { Play, Pause, RotateCcw, Volume2, VolumeX } from "lucide-react";
 
 // 4-7-8 breathing: inhale 4s, hold 7s, exhale 8s = 19s cycle
-type Phase = { name: string; sub: string; seconds: number; color: string };
+type Phase = { name: string; sub: string; seconds: number; color: string; desc: string };
 const PHASES: Phase[] = [
-  { name: "Tarik Nafas", sub: "Melalui hidung", seconds: 4, color: "from-primary/80 to-primary" },
-  { name: "Tahan", sub: "Lembut dan tenang", seconds: 7, color: "from-lavender to-primary/40" },
-  { name: "Hembuskan", sub: "Melalui mulut", seconds: 8, color: "from-primary/40 to-lavender" },
+  {
+    name: "Tarik Nafas",
+    sub: "Hirup perlahan",
+    seconds: 4,
+    color: "from-teal-500/80 to-teal-700",
+    desc: "Rasakan udara memenuhi dadamu pelan-pelan melalui hidung.",
+  },
+  {
+    name: "Tahan",
+    sub: "Lembut & tenang",
+    seconds: 7,
+    color: "from-purple-500/80 to-teal-600",
+    desc: "Biarkan tubuhmu diam sejenak dan menyerap ketenangan.",
+  },
+  {
+    name: "Hembuskan",
+    sub: "Lepaskan beban",
+    seconds: 8,
+    color: "from-rose-400/80 to-purple-600",
+    desc: "Tiup perlahan lewat mulut. Lepaskan semua ketegangan.",
+  },
 ];
 
 export function BreathingWidget() {
@@ -14,7 +32,34 @@ export function BreathingWidget() {
   const [phaseIdx, setPhaseIdx] = useState(0);
   const [remaining, setRemaining] = useState(PHASES[0].seconds);
   const [cycles, setCycles] = useState(0);
+  const [soundEnabled, setSoundEnabled] = useState(false);
   const tickRef = useRef<number | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+
+  const playChime = (freq = 440) => {
+    if (!soundEnabled) return;
+    try {
+      if (!audioCtxRef.current) {
+        audioCtxRef.current = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+      }
+      const ctx = audioCtxRef.current;
+      if (ctx.state === "suspended") {
+        void ctx.resume();
+      }
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.2);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 1.2);
+    } catch {
+      // Audio context might be restricted before user interaction
+    }
+  };
 
   useEffect(() => {
     if (!running) return;
@@ -24,6 +69,9 @@ export function BreathingWidget() {
         setPhaseIdx((i) => {
           const next = (i + 1) % PHASES.length;
           if (next === 0) setCycles((c) => c + 1);
+          // Play a subtle calming chime on phase change
+          const freqs = [392, 523.25, 329.63]; // G4, C5, E4
+          playChime(freqs[next]);
           return next;
         });
         return 0;
@@ -32,20 +80,27 @@ export function BreathingWidget() {
     return () => {
       if (tickRef.current) window.clearInterval(tickRef.current);
     };
-  }, [running]);
+  }, [running, soundEnabled]);
 
   useEffect(() => {
     setRemaining(PHASES[phaseIdx].seconds);
   }, [phaseIdx]);
 
   const phase = PHASES[phaseIdx];
-  const scale = phase.name === "Tarik Nafas" ? 1.15 : phase.name === "Hembuskan" ? 0.75 : 1.15;
+  const scale = phase.name === "Tarik Nafas" ? 1.2 : phase.name === "Hembuskan" ? 0.8 : 1.15;
 
   const reset = () => {
     setRunning(false);
     setPhaseIdx(0);
     setRemaining(PHASES[0].seconds);
     setCycles(0);
+  };
+
+  const toggleSound = () => {
+    setSoundEnabled((s) => !s);
+    if (!soundEnabled) {
+      playChime(523.25);
+    }
   };
 
   return (
@@ -57,15 +112,41 @@ export function BreathingWidget() {
         <div className="flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-primary">
-              Live Demo · SOS
+              Pertolongan Pertama · SOS 4-7-8
             </p>
             <h3 className="mt-1 font-display text-lg font-bold sm:text-xl">
-              Panduan Nafas 4-7-8
+              Panduan Nafas Penenangan
             </h3>
           </div>
-          <span className="rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
-            Siklus: {cycles}
-          </span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={toggleSound}
+              title={soundEnabled ? "Matikan Nada Penenang" : "Aktifkan Nada Penenang"}
+              className="grid h-8 w-8 place-items-center rounded-full border border-border bg-background text-muted-foreground transition hover:text-foreground"
+            >
+              {soundEnabled ? <Volume2 className="h-4 w-4 text-primary" /> : <VolumeX className="h-4 w-4" />}
+            </button>
+            <span className="rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
+              Siklus: {cycles}
+            </span>
+          </div>
+        </div>
+
+        {/* Phase Indicator Pills */}
+        <div className="mt-4 flex items-center justify-center gap-2">
+          {PHASES.map((p, idx) => (
+            <div
+              key={p.name}
+              className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all ${
+                idx === phaseIdx && running
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "bg-muted text-muted-foreground"
+              }`}
+            >
+              <span>{p.name}</span>
+              <span className="text-[10px] opacity-75">({p.seconds}s)</span>
+            </div>
+          ))}
         </div>
 
         <div className="mt-6 grid place-items-center">
@@ -78,18 +159,18 @@ export function BreathingWidget() {
               }}
             />
             <div
-              className={`relative grid h-40 w-40 place-items-center rounded-full bg-gradient-to-br ${phase.color} text-primary-foreground shadow-[var(--shadow-soft)] transition-transform ease-in-out sm:h-48 sm:w-48`}
+              className={`relative grid h-44 w-44 place-items-center rounded-full bg-gradient-to-br ${phase.color} text-white shadow-[var(--shadow-soft)] transition-transform ease-in-out sm:h-52 sm:w-52`}
               style={{
                 transform: `scale(${scale})`,
                 transitionDuration: `${phase.seconds}s`,
               }}
             >
-              <div className="text-center">
-                <p className="text-xs font-medium uppercase tracking-widest opacity-90">
+              <div className="px-2 text-center">
+                <p className="text-[11px] font-medium uppercase tracking-wider opacity-90">
                   {phase.sub}
                 </p>
-                <p className="mt-1 font-display text-2xl font-bold sm:text-3xl">{phase.name}</p>
-                <p className="mt-2 text-4xl font-black tabular-nums sm:text-5xl">
+                <p className="mt-0.5 font-display text-2xl font-bold sm:text-3xl">{phase.name}</p>
+                <p className="mt-1 text-4xl font-black tabular-nums sm:text-5xl">
                   {running ? remaining : phase.seconds}
                 </p>
               </div>
@@ -97,13 +178,17 @@ export function BreathingWidget() {
           </div>
         </div>
 
+        <p className="mt-3 text-center text-xs text-muted-foreground transition-all">
+          {phase.desc}
+        </p>
+
         <div className="mt-6 flex items-center justify-center gap-3">
           <button
             onClick={() => setRunning((r) => !r)}
             className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition hover:scale-[1.02] hover:brightness-110"
           >
             {running ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-            {running ? "Jeda" : "Mulai Sekarang"}
+            {running ? "Jeda Sesi" : "Mulai Pemulihan"}
           </button>
           <button
             onClick={reset}
@@ -114,10 +199,11 @@ export function BreathingWidget() {
           </button>
         </div>
 
-        <p className="mt-4 text-center text-xs text-muted-foreground">
-          Coba 3 siklus untuk menenangkan sistem saraf. Aman digunakan kapan saja.
+        <p className="mt-4 text-center text-[11px] text-muted-foreground">
+          🌿 Lakukan 3-5 siklus saat cemas. Jantungmu akan melambat secara alami.
         </p>
       </div>
     </div>
   );
 }
+
