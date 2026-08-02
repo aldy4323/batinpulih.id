@@ -61,6 +61,23 @@ function AuthPage() {
     return parsed.data;
   };
 
+  const formatAuthError = (errMessage: string): string => {
+    const msg = errMessage.toLowerCase();
+    if (msg.includes("already registered") || msg.includes("already exists") || msg.includes("already_exists")) {
+      return "Email ini sudah terdaftar. Silakan pindah ke tab 'Masuk'.";
+    }
+    if (msg.includes("weak") || msg.includes("easy to guess") || msg.includes("pwned")) {
+      return "Kata sandi terlalu mudah ditebak. Gunakan minimal 6 karakter dengan variasi huruf/angka.";
+    }
+    if (msg.includes("invalid login credentials") || msg.includes("invalid credentials")) {
+      return "Email atau kata sandi belum cocok. Periksa kembali penulisanmu.";
+    }
+    if (msg.includes("rate limit") || msg.includes("too many requests")) {
+      return "Terlalu banyak percobaan pendaftaran. Tunggu beberapa saat lalu coba lagi.";
+    }
+    return errMessage || "Pendaftaran belum berhasil. Coba lagi dengan kata sandi yang lebih kuat.";
+  };
+
   const signIn = async () => {
     const data = validate(false);
     if (!data) return;
@@ -71,7 +88,8 @@ function AuthPage() {
     });
     setBusy(false);
     if (error) {
-      toast.error("Email atau kata sandi belum cocok.");
+      console.error("[SignIn Error]", error);
+      toast.error(formatAuthError(error.message));
       return;
     }
     toast.success("Selamat datang kembali. Kamu aman di sini.");
@@ -82,7 +100,7 @@ function AuthPage() {
     const data = validate(true);
     if (!data) return;
     setBusy(true);
-    const { error } = await supabase.auth.signUp({
+    const { data: resData, error } = await supabase.auth.signUp({
       email: data.email,
       password: data.password,
       options: {
@@ -91,15 +109,19 @@ function AuthPage() {
       },
     });
     setBusy(false);
+
     if (error) {
-      toast.error(
-        error.message.includes("already")
-          ? "Email ini sudah terdaftar. Silakan masuk."
-          : "Pendaftaran belum berhasil. Coba lagi, ya.",
-      );
+      console.error("[SignUp Error]", error);
+      toast.error(formatAuthError(error.message));
       return;
     }
-    toast.success("Akun dibuat. Cek emailmu untuk konfirmasi bila diminta.");
+
+    if (resData.session) {
+      toast.success("Akun berhasil dibuat! Selamat datang di Teman Pulih.");
+      navigate({ to: "/app", replace: true });
+    } else {
+      toast.success("Akun dibuat. Kamu bisa langsung masuk atau cek emailmu bila diminta konfirmasi.");
+    }
   };
 
   return (

