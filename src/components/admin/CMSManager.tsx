@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2, Edit3, ArrowUp, ArrowDown, Headphones, BookOpen, HelpCircle, X, Check } from "lucide-react";
+import { Plus, Trash2, Edit3, ArrowUp, ArrowDown, Headphones, BookOpen, HelpCircle, X, Check, Youtube, HardDrive, FileAudio } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AudioPlayer } from "@/components/common/AudioPlayer";
+import { parseAudioUrl } from "@/lib/audioUtils";
 
 export function CMSManager() {
   return (
@@ -112,7 +114,10 @@ function AudioCMS() {
         })
         .eq("id", editingItem.id);
 
-      if (error) return toast.error("Gagal memperbarui audio.");
+      if (error) {
+        console.error("Gagal update audio:", error);
+        return toast.error(`Gagal memperbarui audio: ${error.message}`);
+      }
       toast.success("Audio berhasil diperbarui.");
     } else {
       const { error } = await supabase.from("audio_first_aid").insert({
@@ -122,7 +127,10 @@ function AudioCMS() {
         duration_seconds: Number(form.duration_seconds) || 180,
       });
 
-      if (error) return toast.error("Gagal menambahkan audio.");
+      if (error) {
+        console.error("Gagal insert audio:", error);
+        return toast.error(`Gagal menambahkan audio: ${error.message}`);
+      }
       toast.success("Audio baru berhasil ditambahkan.");
     }
 
@@ -131,11 +139,20 @@ function AudioCMS() {
   };
 
   const deleteAudio = async (id: string) => {
-    const { error } = await supabase.from("audio_first_aid").delete().eq("id", id);
-    if (error) return toast.error("Gagal menghapus audio.");
-    toast.success("Audio berhasil dihapus.");
-    setDeleteConfirmId(null);
-    qc.invalidateQueries({ queryKey: ["admin-cms-audio"] });
+    try {
+      const { error } = await supabase.from("audio_first_aid").delete().eq("id", id);
+      if (error) {
+        console.error("Gagal menghapus audio:", error);
+        toast.error(`Gagal menghapus audio: ${error.message}`);
+        return;
+      }
+      toast.success("Audio berhasil dihapus.");
+      setDeleteConfirmId(null);
+      qc.invalidateQueries({ queryKey: ["admin-cms-audio"] });
+    } catch (err: any) {
+      console.error("Error deleting audio:", err);
+      toast.error(`Gagal menghapus audio: ${err.message || "Terjadi kesalahan"}`);
+    }
   };
 
   return (
@@ -149,15 +166,15 @@ function AudioCMS() {
         </Button>
       </div>
 
-      <div className="overflow-hidden rounded-3xl border border-border/70 bg-card shadow-[var(--shadow-soft)]">
-        <table className="w-full text-left text-xs">
+      <div className="w-full overflow-x-auto rounded-3xl border border-border/70 bg-card shadow-[var(--shadow-soft)]">
+        <table className="w-full min-w-[640px] text-left text-xs">
           <thead className="border-b border-border/70 bg-muted/50 text-muted-foreground">
             <tr>
               <th className="px-4 py-3 font-semibold">Judul Audio</th>
               <th className="px-4 py-3 font-semibold">Kategori Emosi</th>
               <th className="px-4 py-3 font-semibold">Durasi</th>
               <th className="px-4 py-3 font-semibold">URL File</th>
-              <th className="px-4 py-3 font-semibold text-right">Aksi</th>
+              <th className="px-4 py-3 font-semibold text-right min-w-[90px]">Aksi</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
@@ -166,30 +183,54 @@ function AudioCMS() {
                 <td colSpan={5} className="py-8 text-center text-muted-foreground">Memuat daftar audio…</td>
               </tr>
             )}
-            {query.data?.map((a) => (
-              <tr key={a.id} className="transition hover:bg-muted/40">
-                <td className="px-4 py-3 font-semibold text-foreground">{a.title}</td>
-                <td className="px-4 py-3">
-                  <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-[10px] font-bold text-primary">
-                    {a.category}
-                  </span>
-                </td>
-                <td className="px-4 py-3 text-muted-foreground">
-                  {Math.round((a.duration_seconds || 0) / 60)} menit ({a.duration_seconds}s)
-                </td>
-                <td className="max-w-[180px] truncate px-4 py-3 text-muted-foreground">{a.audio_url}</td>
-                <td className="px-4 py-3 text-right">
-                  <div className="flex items-center justify-end gap-1">
-                    <Button size="sm" variant="ghost" onClick={() => openEditModal(a)} className="rounded-full p-2">
-                      <Edit3 className="h-4 w-4 text-muted-foreground" />
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={() => setDeleteConfirmId(a.id)} className="rounded-full p-2">
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
-                  </div>
-                </td>
-              </tr>
-            ))}
+            {query.data?.map((a) => {
+              const info = parseAudioUrl(a.audio_url);
+              return (
+                <tr key={a.id} className="transition hover:bg-muted/40">
+                  <td className="px-4 py-3 font-semibold text-foreground">{a.title}</td>
+                  <td className="px-4 py-3">
+                    <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-[10px] font-bold text-primary">
+                      {a.category}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-muted-foreground">
+                    {Math.round((a.duration_seconds || 0) / 60)} menit ({a.duration_seconds}s)
+                  </td>
+                  <td className="max-w-[200px] px-4 py-3">
+                    <div className="flex items-center gap-1.5 overflow-hidden">
+                      {info.type === "youtube" && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700 dark:bg-red-950/60 dark:text-red-300 shrink-0">
+                          <Youtube className="h-3 w-3" /> YouTube
+                        </span>
+                      )}
+                      {info.type === "drive" && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 shrink-0">
+                          <HardDrive className="h-3 w-3" /> Drive
+                        </span>
+                      )}
+                      {info.type === "direct" && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground shrink-0">
+                          <FileAudio className="h-3 w-3" /> Direct
+                        </span>
+                      )}
+                      <span className="truncate text-muted-foreground text-[11px]" title={a.audio_url}>
+                        {a.audio_url}
+                      </span>
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <div className="flex items-center justify-end gap-1">
+                      <Button size="sm" variant="ghost" onClick={() => openEditModal(a)} className="h-8 w-8 rounded-full p-0" title="Edit Audio">
+                        <Edit3 className="h-4 w-4 text-muted-foreground hover:text-foreground" />
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => setDeleteConfirmId(a.id)} className="h-8 w-8 rounded-full p-0 text-destructive hover:bg-destructive/10 hover:text-destructive" title="Hapus Audio">
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -222,9 +263,25 @@ function AudioCMS() {
               </div>
 
               <div className="space-y-1">
-                <label className="font-semibold">Audio URL (Direct Link):</label>
-                <Input value={form.audio_url} onChange={(e) => setForm({ ...form, audio_url: e.target.value })} placeholder="https://..." className="rounded-xl" />
+                <label className="font-semibold">Audio URL (MP3, Google Drive, atau YouTube):</label>
+                <Input
+                  value={form.audio_url}
+                  onChange={(e) => setForm({ ...form, audio_url: e.target.value })}
+                  placeholder="https://drive.google.com/... atau https://youtube.com/watch?v=..."
+                  className="rounded-xl"
+                />
+                <p className="text-[10px] text-muted-foreground leading-tight">
+                  💡 Mendukung link MP3/WAV langsung, share link Google Drive (Public Access), dan link YouTube.
+                </p>
               </div>
+
+              {/* Live Preview Player */}
+              {form.audio_url.trim() && (
+                <div className="rounded-2xl border border-border/80 bg-muted/30 p-3 space-y-1.5">
+                  <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Preview Player:</span>
+                  <AudioPlayer src={form.audio_url} title={form.title || "Preview Audio"} compact />
+                </div>
+              )}
 
               <div className="space-y-1">
                 <label className="font-semibold">Durasi (Detik):</label>
@@ -329,7 +386,10 @@ function HealingCMS() {
         })
         .eq("id", editingItem.id);
 
-      if (error) return toast.error("Gagal memperbarui modul.");
+      if (error) {
+        console.error("Gagal update modul:", error);
+        return toast.error(`Gagal memperbarui modul: ${error.message}`);
+      }
       toast.success("Modul berhasil diperbarui.");
     } else {
       const { error } = await supabase.from("healing_modules").insert({
@@ -340,7 +400,10 @@ function HealingCMS() {
         order_index: Number(form.order_index),
       });
 
-      if (error) return toast.error("Gagal menambahkan modul.");
+      if (error) {
+        console.error("Gagal insert modul:", error);
+        return toast.error(`Gagal menambahkan modul: ${error.message}`);
+      }
       toast.success("Modul baru berhasil ditambahkan.");
     }
 
@@ -385,8 +448,8 @@ function HealingCMS() {
         </Button>
       </div>
 
-      <div className="overflow-hidden rounded-3xl border border-border/70 bg-card shadow-[var(--shadow-soft)]">
-        <table className="w-full text-left text-xs">
+      <div className="w-full overflow-x-auto rounded-3xl border border-border/70 bg-card shadow-[var(--shadow-soft)]">
+        <table className="w-full min-w-[640px] text-left text-xs">
           <thead className="border-b border-border/70 bg-muted/50 text-muted-foreground">
             <tr>
               <th className="px-4 py-3 font-semibold">Urutan</th>
@@ -459,9 +522,24 @@ function HealingCMS() {
               </div>
 
               <div className="space-y-1">
-                <label className="font-semibold">Media URL (Opsional Video/Audio):</label>
-                <Input value={form.media_url} onChange={(e) => setForm({ ...form, media_url: e.target.value })} placeholder="https://..." className="rounded-xl" />
+                <label className="font-semibold">Media URL (Opsional MP3, Google Drive, atau YouTube):</label>
+                <Input
+                  value={form.media_url}
+                  onChange={(e) => setForm({ ...form, media_url: e.target.value })}
+                  placeholder="https://drive.google.com/... atau https://youtube.com/watch?v=..."
+                  className="rounded-xl"
+                />
+                <p className="text-[10px] text-muted-foreground leading-tight">
+                  💡 Mendukung MP3/WAV, Google Drive, dan YouTube.
+                </p>
               </div>
+
+              {form.media_url.trim() && (
+                <div className="rounded-2xl border border-border/80 bg-muted/30 p-3 space-y-1.5">
+                  <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Preview Media:</span>
+                  <AudioPlayer src={form.media_url} title={form.title || "Preview Media"} compact />
+                </div>
+              )}
 
               <div className="flex items-center gap-2 pt-1">
                 <input
@@ -559,7 +637,10 @@ function PromptsCMS() {
         })
         .eq("id", editingItem.id);
 
-      if (error) return toast.error("Gagal memperbarui pertanyaan.");
+      if (error) {
+        console.error("Gagal update pertanyaan:", error);
+        return toast.error(`Gagal memperbarui pertanyaan: ${error.message}`);
+      }
       toast.success("Pertanyaan berhasil diperbarui.");
     } else {
       const { error } = await supabase.from("journal_prompts").insert({
@@ -567,7 +648,10 @@ function PromptsCMS() {
         question_text: form.question_text.trim(),
       });
 
-      if (error) return toast.error("Gagal menambahkan pertanyaan.");
+      if (error) {
+        console.error("Gagal insert pertanyaan:", error);
+        return toast.error(`Gagal menambahkan pertanyaan: ${error.message}`);
+      }
       toast.success("Pertanyaan baru berhasil ditambahkan.");
     }
 
@@ -594,8 +678,8 @@ function PromptsCMS() {
         </Button>
       </div>
 
-      <div className="overflow-hidden rounded-3xl border border-border/70 bg-card shadow-[var(--shadow-soft)]">
-        <table className="w-full text-left text-xs">
+      <div className="w-full overflow-x-auto rounded-3xl border border-border/70 bg-card shadow-[var(--shadow-soft)]">
+        <table className="w-full min-w-[550px] text-left text-xs">
           <thead className="border-b border-border/70 bg-muted/50 text-muted-foreground">
             <tr>
               <th className="px-4 py-3 font-semibold">Kategori Mood</th>

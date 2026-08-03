@@ -32,19 +32,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const loadProfile = async (userId: string) => {
-    const [{ data: prof }, { data: roles }] = await Promise.all([
+    let [{ data: prof }, { data: roles }] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
       supabase.from("user_roles").select("role").eq("user_id", userId),
     ]);
+
+    // Fallback: If profile row doesn't exist yet, create it from Supabase auth.getUser()
+    if (!prof) {
+      const { data: userData } = await supabase.auth.getUser();
+      if (userData?.user) {
+        const u = userData.user;
+        const newProf = {
+          id: u.id,
+          email: u.email || null,
+          full_name: (u.user_metadata?.full_name as string) || (u.email ? u.email.split("@")[0] : "Teman"),
+          membership_status: "free" as const,
+        };
+        const { data: createdProf } = await supabase
+          .from("profiles")
+          .upsert(newProf)
+          .select("*")
+          .maybeSingle();
+
+        if (createdProf) {
+          prof = createdProf;
+        }
+
+        // Ensure user_roles has entry
+        await supabase
+          .from("user_roles")
+          .upsert({ user_id: u.id, role: "user" }, { onConflict: "user_id,role" });
+        
+        roles = [{ role: "user" }];
+      }
+    }
+
     setProfile((prof as Profile) ?? null);
     const hasAdminRole = Boolean(roles?.some((r) => r.role === "admin"));
-    const isTargetAdmin = prof?.email?.toLowerCase() === "aldyaksan@gmail.com";
-    setIsAdmin(hasAdminRole || isTargetAdmin);
-
-    if (isTargetAdmin && !hasAdminRole) {
-      void supabase.from("user_roles").insert({ user_id: userId, role: "admin" });
-      void supabase.from("profiles").update({ membership_status: "premium" }).eq("id", userId);
-    }
+    setIsAdmin(hasAdminRole);
   };
 
   useEffect(() => {
@@ -88,9 +113,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const isPremium =
-    (profile?.membership_status === "premium" &&
-      (!profile.membership_expires_at || new Date(profile.membership_expires_at) > new Date())) ||
-    profile?.email?.toLowerCase() === "aldyaksan@gmail.com";
+    profile?.membership_status === "premium" &&
+    (!profile.membership_expires_at || new Date(profile.membership_expires_at) > new Date());
 
   return (
     <AuthContext.Provider

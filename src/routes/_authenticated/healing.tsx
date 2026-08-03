@@ -5,6 +5,8 @@ import { Lock, Sparkles, CheckCircle2, X, BookOpen, HeartHandshake } from "lucid
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
+import { AudioPlayer } from "@/components/common/AudioPlayer";
+import { parseAudioUrl } from "@/lib/audioUtils";
 
 export const Route = createFileRoute("/_authenticated/healing")({
   head: () => ({
@@ -73,6 +75,7 @@ function HealingPage() {
     order_index: number;
     title: string;
     description: string;
+    media_url?: string | null;
   } | null>(null);
 
   const [completedModules, setCompletedModules] = useState<number[]>(() => {
@@ -207,6 +210,7 @@ function HealingPage() {
                             order_index: day,
                             title: m.title,
                             description: m.description || "",
+                            media_url: m.media_url,
                           })
                         }
                         className="rounded-full text-xs font-semibold"
@@ -258,22 +262,38 @@ function HealingPage() {
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">{activeModule.description}</p>
 
+            {activeModule.media_url && (() => {
+              const mediaInfo = parseAudioUrl(activeModule.media_url);
+              const isVideo = mediaInfo.type === "youtube";
+
+              return (
+                <div className="mt-4 rounded-2xl border border-border/80 bg-muted/40 p-3">
+                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-2">
+                    {isVideo ? "📹 Video Pembelajaran LMS:" : "🎧 Audio / Panduan Suara:"}
+                  </span>
+                  <AudioPlayer src={activeModule.media_url} title={activeModule.title} />
+                </div>
+              );
+            })()}
+
             <hr className="my-4 border-border/60" />
 
             <div className="space-y-4 text-sm leading-relaxed">
               <div>
                 <h3 className="font-display font-bold text-primary">📖 Materi Pembelajaran</h3>
-                <p className="mt-1 text-muted-foreground">
-                  {MODULE_CONTENTS[activeModule.order_index]?.lesson}
+                <p className="mt-1 text-muted-foreground whitespace-pre-wrap">
+                  {activeModule.description || MODULE_CONTENTS[activeModule.order_index]?.lesson || "Materi pemulihan emosional untuk hari ini."}
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-lavender/60 p-4 dark:bg-lavender/20">
-                <h3 className="font-display font-bold text-foreground">💡 Latihan Refleksi Hari Ini</h3>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {MODULE_CONTENTS[activeModule.order_index]?.exercise}
-                </p>
-              </div>
+              {MODULE_CONTENTS[activeModule.order_index]?.exercise && (
+                <div className="rounded-2xl bg-lavender/60 p-4 dark:bg-lavender/20">
+                  <h3 className="font-display font-bold text-foreground">💡 Latihan Refleksi Hari Ini</h3>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {MODULE_CONTENTS[activeModule.order_index]?.exercise}
+                  </p>
+                </div>
+              )}
             </div>
 
             <div className="mt-6 flex gap-2">

@@ -1,9 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { hashPin, PIN_SESSION_KEY } from "@/lib/pin";
+import { formatPassword } from "@/lib/password";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,7 +14,7 @@ export const Route = createFileRoute("/_authenticated/pengaturan")({
   head: () => ({
     meta: [
       { title: "Pengaturan Akun & PIN — Teman Pulih" },
-      { name: "description", content: "Atur nama panggilan dan PIN 4-digit yang mengunci jurnal emosimu." },
+      { name: "description", content: "Atur nama panggilan, kata sandi, dan PIN 4-digit yang mengunci jurnal emosimu." },
       { property: "og:title", content: "Pengaturan Akun & PIN — Teman Pulih" },
       { property: "og:description", content: "Kelola akun dan kunci privasi jurnalmu." },
       { property: "og:type", content: "website" },
@@ -26,6 +28,8 @@ function PengaturanPage() {
   const { profile, user, refresh, isPremium } = useAuth();
   const [name, setName] = useState(profile?.full_name ?? "");
   const [pin, setPin] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const saveName = async () => {
@@ -64,6 +68,21 @@ function PengaturanPage() {
     toast.success("PIN dinonaktifkan.");
   };
 
+  const updatePassword = async () => {
+    if (!newPassword || newPassword.length < 4) {
+      return toast.error("Kata sandi minimal 4 karakter.");
+    }
+    setBusy(true);
+    const { error } = await supabase.auth.updateUser({ password: formatPassword(newPassword) });
+    setBusy(false);
+    if (error) {
+      console.error("[UpdatePassword Error]", error);
+      return toast.error(error.message || "Gagal memperbarui kata sandi.");
+    }
+    setNewPassword("");
+    toast.success("Kata sandi berhasil diperbarui!");
+  };
+
   return (
     <div className="space-y-6">
       <header>
@@ -81,12 +100,41 @@ function PengaturanPage() {
           className="rounded-xl"
         />
         <Button onClick={saveName} disabled={busy} className="rounded-full">
-          Simpan
+          Simpan Nama
         </Button>
       </section>
 
       <section className="space-y-3 rounded-3xl border border-border/70 bg-card p-5">
-        <Label htmlFor="pin">PIN 4-Digit</Label>
+        <Label htmlFor="new-password">Ubah Kata Sandi</Label>
+        <p className="text-xs text-muted-foreground">
+          Gunakan kata sandi sederhana (minimal 6 karakter) yang mudah Ibu ingat.
+        </p>
+        <div className="relative">
+          <Input
+            id="new-password"
+            type={showPassword ? "text" : "password"}
+            value={newPassword}
+            placeholder="Ketik kata sandi baru..."
+            onChange={(e) => setNewPassword(e.target.value)}
+            className="rounded-xl pr-10"
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword(!showPassword)}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground focus:outline-none"
+            title={showPassword ? "Sembunyikan kata sandi" : "Lihat kata sandi"}
+          >
+            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          </button>
+        </div>
+        <Button onClick={updatePassword} disabled={busy || !newPassword} className="rounded-full">
+          {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          Simpan Kata Sandi Baru
+        </Button>
+      </section>
+
+      <section className="space-y-3 rounded-3xl border border-border/70 bg-card p-5">
+        <Label htmlFor="pin">PIN 4-Digit Kunci Jurnal</Label>
         <p className="text-xs text-muted-foreground">
           Status saat ini: {profile?.pin_hash ? "aktif" : "belum diatur"}.
         </p>

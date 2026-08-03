@@ -1,10 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Heart, Loader2 } from "lucide-react";
+import { Eye, EyeOff, Heart, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { formatPassword } from "@/lib/password";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -34,7 +35,10 @@ export const Route = createFileRoute("/auth")({
 
 const schema = z.object({
   email: z.string().trim().email({ message: "Format email belum tepat" }).max(255),
-  password: z.string().min(6, { message: "Kata sandi minimal 6 karakter" }).max(72),
+  password: z
+    .string()
+    .min(4, { message: "Kata sandi minimal 4 karakter." })
+    .max(72),
   fullName: z.string().trim().max(80).optional(),
 });
 
@@ -67,7 +71,7 @@ function AuthPage() {
       return "Email ini sudah terdaftar. Silakan pindah ke tab 'Masuk'.";
     }
     if (msg.includes("weak") || msg.includes("easy to guess") || msg.includes("pwned")) {
-      return "Kata sandi terlalu mudah ditebak. Gunakan minimal 6 karakter dengan variasi huruf/angka.";
+      return "Kata sandi bisa menggunakan kata atau angka yang sederhana dan mudah diingat.";
     }
     if (msg.includes("invalid login credentials") || msg.includes("invalid credentials")) {
       return "Email atau kata sandi belum cocok. Periksa kembali penulisanmu.";
@@ -75,17 +79,31 @@ function AuthPage() {
     if (msg.includes("rate limit") || msg.includes("too many requests")) {
       return "Terlalu banyak percobaan pendaftaran. Tunggu beberapa saat lalu coba lagi.";
     }
-    return errMessage || "Pendaftaran belum berhasil. Coba lagi dengan kata sandi yang lebih kuat.";
+    return errMessage || "Pendaftaran belum berhasil. Silakan coba lagi.";
   };
 
   const signIn = async () => {
     const data = validate(false);
     if (!data) return;
     setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({
+
+    const formattedPass = formatPassword(data.password);
+    let { error } = await supabase.auth.signInWithPassword({
       email: data.email,
-      password: data.password,
+      password: formattedPass,
     });
+
+    // Fallback for older accounts created without formatPassword
+    if (error && data.password !== formattedPass) {
+      const fallbackRes = await supabase.auth.signInWithPassword({
+        email: data.email,
+        password: data.password,
+      });
+      if (!fallbackRes.error) {
+        error = null;
+      }
+    }
+
     setBusy(false);
     if (error) {
       console.error("[SignIn Error]", error);
@@ -100,9 +118,11 @@ function AuthPage() {
     const data = validate(true);
     if (!data) return;
     setBusy(true);
+
+    const formattedPass = formatPassword(data.password);
     const { data: resData, error } = await supabase.auth.signUp({
       email: data.email,
-      password: data.password,
+      password: formattedPass,
       options: {
         emailRedirectTo: window.location.origin + "/app",
         data: { full_name: data.fullName || null },
@@ -120,7 +140,18 @@ function AuthPage() {
       toast.success("Akun berhasil dibuat! Selamat datang di Teman Pulih.");
       navigate({ to: "/app", replace: true });
     } else {
-      toast.success("Akun dibuat. Kamu bisa langsung masuk atau cek emailmu bila diminta konfirmasi.");
+      // Auto sign in immediately so user never has to verify email
+      const { error: signInErr } = await supabase.auth.signInWithPassword({
+        email: data.email,
+        password: formattedPass,
+      });
+      if (signInErr) {
+        console.error("[Auto SignIn Error]", signInErr);
+        toast.error("Akun berhasil dibuat. Silakan klik 'Masuk' dengan kata sandimu.");
+        return;
+      }
+      toast.success("Akun berhasil dibuat! Selamat datang di Teman Pulih.");
+      navigate({ to: "/app", replace: true });
     }
   };
 
@@ -177,6 +208,7 @@ function AuthPage() {
                 label="Nama Panggilan"
                 value={form.fullName}
                 onChange={(v) => setForm({ ...form, fullName: v })}
+                hint="Nama atau sebutan yang nyaman untuk Ibu."
               />
               <Field
                 id="email-daftar"
@@ -191,6 +223,7 @@ function AuthPage() {
                 type="password"
                 value={form.password}
                 onChange={(v) => setForm({ ...form, password: v })}
+                hint="Gunakan kata sandi yang mudah diingat (minimal 6 karakter, misal: nama anak, tanggal lahir, atau kata sederhana). Tidak perlu huruf kapital atau simbol rumit."
               />
               <Button onClick={signUp} disabled={busy} className="w-full rounded-full">
                 {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -214,24 +247,42 @@ function Field({
   value,
   onChange,
   type = "text",
+  hint,
 }: {
   id: string;
   label: string;
   value: string;
   onChange: (v: string) => void;
   type?: string;
+  hint?: string;
 }) {
+  const [showPassword, setShowPassword] = useState(false);
+  const isPassword = type === "password";
+
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id}>{label}</Label>
-      <Input
-        id={id}
-        type={type}
-        value={value}
-        maxLength={255}
-        onChange={(e) => onChange(e.target.value)}
-        className="rounded-xl"
-      />
+      <div className="relative">
+        <Input
+          id={id}
+          type={isPassword ? (showPassword ? "text" : "password") : type}
+          value={value}
+          maxLength={255}
+          onChange={(e) => onChange(e.target.value)}
+          className={`rounded-xl ${isPassword ? "pr-10" : ""}`}
+        />
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setShowPassword(!showPassword)}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground focus:outline-none"
+            title={showPassword ? "Sembunyikan kata sandi" : "Lihat kata sandi"}
+          >
+            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          </button>
+        )}
+      </div>
+      {hint && <p className="text-xs text-muted-foreground leading-relaxed">{hint}</p>}
     </div>
   );
 }

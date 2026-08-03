@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Headphones, HeartPulse, Sparkles, Volume2 } from "lucide-react";
+import { Headphones, HeartPulse, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { BreathingWidget } from "@/components/landing/BreathingWidget";
+import { AudioPlayer } from "@/components/common/AudioPlayer";
 
 export const Route = createFileRoute("/_authenticated/sos")({
   head: () => ({
@@ -144,10 +145,7 @@ function SosPage() {
 
                 <div className="min-w-0 flex-1">
                   {t.audio_url ? (
-                    <div className="flex items-center gap-2">
-                      <Volume2 className="hidden h-4 w-4 shrink-0 text-muted-foreground sm:block" />
-                      <audio controls preload="metadata" src={t.audio_url} className="h-9 w-full" />
-                    </div>
+                    <AudioPlayer src={t.audio_url} title={t.title} />
                   ) : (
                     <p className="text-xs text-muted-foreground">Audio sedang disiapkan.</p>
                   )}
