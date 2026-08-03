@@ -1,4 +1,4 @@
-import { Link, useRouter } from "@tanstack/react-router";
+import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { Heart, Home, LifeBuoy, NotebookPen, TrendingUp, Sparkles, LogOut, Shield } from "lucide-react";
 import type { ReactNode } from "react";
 import { useAuth } from "@/hooks/useAuth";
@@ -15,12 +15,18 @@ const NAV = [
 export function AppShell({ children }: { children: ReactNode }) {
   const { profile, isAdmin, isPremium, signOut } = useAuth();
   const router = useRouter();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isAdminRoute = pathname.startsWith("/admin");
 
   const handleSignOut = async () => {
     sessionStorage.removeItem(PIN_SESSION_KEY);
     await signOut();
     router.navigate({ to: "/auth", replace: true });
   };
+
+  if (isAdminRoute) {
+    return <div className="min-h-screen w-full bg-background text-foreground">{children}</div>;
+  }
 
   return (
     <div className="min-h-screen bg-background pb-24">
