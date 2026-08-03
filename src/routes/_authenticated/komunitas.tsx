@@ -1,12 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
-import { Users, Lock, Heart, Send, MessageCircle, ShieldCheck } from "lucide-react";
+import { Users, Lock, Heart, Send, MessageCircle, ShieldCheck, Bell, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  fetchCommunityComments,
+  sendCommunityComment,
+  type CommunityCommentItem,
+} from "@/lib/communityComments";
 
 export const Route = createFileRoute("/_authenticated/komunitas")({
   head: () => ({
@@ -22,53 +27,8 @@ export const Route = createFileRoute("/_authenticated/komunitas")({
   component: KomunitasPage,
 });
 
-export type CommentItem = {
-  id: string;
-  post_id: string;
-  user_id: string;
-  content: string;
-  is_admin_reply: boolean;
-  created_at: string;
-};
-
-// Helper parser to handle embedded responses if community_comments table is missing on database
-export function parsePostContent(fullContent: string, postId: string, postUserId: string) {
-  if (!fullContent) return { mainContent: "", embeddedComments: [] as CommentItem[] };
-
-  let mainContent = fullContent;
-  const embeddedComments: CommentItem[] = [];
-
-  if (fullContent.includes("--- 🛡️ TANGGAPAN ADMIN 🛡️ ---") || fullContent.includes("--- 🌸 KOMENTAR TEMAN 🌸 ---")) {
-    const parts = fullContent.split(/\n\n--- (?:🛡️ TANGGAPAN ADMIN 🛡️|🌸 KOMENTAR TEMAN 🌸) ---\n/);
-    mainContent = parts[0];
-
-    const matches = Array.from(
-      fullContent.matchAll(/\n\n--- (🛡️ TANGGAPAN ADMIN 🛡️|🌸 KOMENTAR TEMAN 🌸) ---\n([\s\S]*?)(?=\n\n--- |$)/g)
-    );
-
-    let idx = 0;
-    for (const match of matches) {
-      idx++;
-      const isAdmin = match[1].includes("ADMIN");
-      const text = match[2].trim();
-      if (text) {
-        embeddedComments.push({
-          id: `embedded-${postId}-${idx}`,
-          post_id: postId,
-          user_id: postUserId,
-          content: text,
-          is_admin_reply: isAdmin,
-          created_at: new Date().toISOString(),
-        });
-      }
-    }
-  }
-
-  return { mainContent, embeddedComments };
-}
-
 export function KomunitasPage() {
-  const { isPremium, isAdmin } = useAuth();
+  const { isPremium, isAdmin, user } = useAuth();
   const qc = useQueryClient();
   const [content, setContent] = useState("");
   const [busy, setBusy] = useState(false);
@@ -105,6 +65,22 @@ export function KomunitasPage() {
         { event: "*", schema: "public", table: "community_comments" },
         () => {
           qc.invalidateQueries({ queryKey: ["community-comments"] });
+          toast.success("Notifikasi: Ada tanggapan baru dari Tim Teman Pulih! 🛡️");
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "journal_prompts" },
+        () => {
+          qc.invalidateQueries({ queryKey: ["community-comments"] });
+          toast.success("Notifikasi: Ada tanggapan baru dari Tim Teman Pulih! 🛡️");
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "mood_entries" },
+        () => {
+          qc.invalidateQueries({ queryKey: ["community-comments"] });
         }
       )
       .subscribe();
@@ -129,19 +105,12 @@ export function KomunitasPage() {
     },
   });
 
-  // Query community comments
+  // Query community comments using unified fetcher
   const commentsQuery = useQuery({
     queryKey: ["community-comments"],
     enabled: isPremium,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("community_comments")
-        .select("*")
-        .order("created_at", { ascending: true });
-      if (error) {
-        return [];
-      }
-      return data as CommentItem[];
+      return await fetchCommunityComments();
     },
   });
 
@@ -219,62 +188,49 @@ export function KomunitasPage() {
       return;
     }
 
-    // 1. Try community_comments table
-    const { error: commentErr } = await supabase.from("community_comments").insert({
-      post_id: postId,
-      user_id: userData.user.id,
-      content: text.slice(0, 500),
-      is_admin_reply: isAdmin,
-    });
-
-    if (!commentErr) {
-      setCommentInputMap((prev) => ({ ...prev, [postId]: "" }));
-      setSubmittingCommentPostId(null);
-      qc.invalidateQueries({ queryKey: ["community-comments"] });
-      toast.success("Komentar dukunganmu terkirim 💬");
-      return;
-    }
-
-    // 2. Fallback if table missing in schema cache
-    console.warn("community_comments table not in schema cache, using direct post content fallback:", commentErr.message);
-
-    const targetPost = rawPosts?.find((p) => p.id === postId);
-    if (!targetPost) {
-      toast.error("Postingan tidak ditemukan.");
-      setSubmittingCommentPostId(null);
-      return;
-    }
-
-    const marker = isAdmin ? "--- 🛡️ TANGGAPAN ADMIN 🛡️ ---" : "--- 🌸 KOMENTAR TEMAN 🌸 ---";
-    const updatedContent = `${targetPost.content}\n\n${marker}\n${text}`;
-
-    const { error: updateErr } = await supabase
-      .from("community_posts")
-      .update({ content: updatedContent })
-      .eq("id", postId);
-
+    const res = await sendCommunityComment(postId, userData.user.id, text, isAdmin);
     setSubmittingCommentPostId(null);
 
-    if (updateErr) {
-      toast.error("Gagal menyiarkan komentar: " + updateErr.message);
+    if (!res.success) {
+      toast.error("Gagal menyiarkan komentar: " + (res.error || ""));
       return;
     }
 
     setCommentInputMap((prev) => ({ ...prev, [postId]: "" }));
-    qc.invalidateQueries({ queryKey: ["community-posts"] });
+    qc.invalidateQueries({ queryKey: ["community-comments"] });
     toast.success("Komentar dukunganmu terkirim 💬");
   };
 
   const parsedPosts = (rawPosts ?? []).map((p) => {
-    const { mainContent, embeddedComments } = parsePostContent(p.content, p.id, p.user_id);
-    const tableComments = (commentsQuery.data ?? []).filter((c) => c.post_id === p.id);
-    const allComments = [...tableComments, ...embeddedComments];
+    const postComments = (commentsQuery.data ?? []).filter((c) => c.post_id === p.id);
+    const adminReplies = postComments.filter((c) => c.is_admin_reply);
+    const lastAdminReply = adminReplies[adminReplies.length - 1];
+
+    // Check if current post user has replied back after the last admin reply
+    const hasUserRepliedAfterAdmin = lastAdminReply
+      ? postComments.some(
+          (c) =>
+            !c.is_admin_reply &&
+            c.user_id === p.user_id &&
+            new Date(c.created_at).getTime() >= new Date(lastAdminReply.created_at).getTime()
+        )
+      : false;
+
+    const isMyPost = user?.id === p.user_id;
+    const needsUserReply = isMyPost && !!lastAdminReply && !hasUserRepliedAfterAdmin;
+
     return {
       ...p,
-      displayContent: mainContent,
-      comments: allComments,
+      displayContent: p.content,
+      comments: postComments,
+      adminReply: lastAdminReply,
+      hasAdminReply: !!lastAdminReply,
+      isMyPost,
+      needsUserReply,
     };
   });
+
+  const unrepliedAdminPosts = parsedPosts.filter((p) => p.needsUserReply);
 
   return (
     <div className="space-y-6">
@@ -287,6 +243,23 @@ export function KomunitasPage() {
           Semua postingan ditampilkan secara 100% anonim. Tempat aman untuk berbagi pencapaian kecil, saling menguatkan, atau menerima arahan konselor.
         </p>
       </header>
+
+      {/* Admin Reply Notification Banner for Users (Only visible if user hasn't replied back yet) */}
+      {unrepliedAdminPosts.length > 0 && (
+        <div className="flex items-start gap-3 rounded-3xl border border-primary/40 bg-primary/10 p-4.5 shadow-sm animate-fade-in">
+          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground">
+            <Bell className="h-5 w-5 animate-bounce" />
+          </div>
+          <div className="flex-1 text-xs">
+            <h3 className="font-display font-bold text-foreground text-sm flex items-center gap-1.5">
+              <Sparkles className="h-4 w-4 text-primary" /> Notifikasi Tanggapan Konselor
+            </h3>
+            <p className="mt-0.5 text-muted-foreground leading-relaxed">
+              {unrepliedAdminPosts.length} cerita kamu telah mendapatkan tanggapan hangat & arahan dari Tim Teman Pulih. Lihat tanggapan langsung pada kartu postingan di bawah. Notifikasi ini akan otomatis hilang setelah kamu membalas pesan konselor.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Post Form */}
       <section className="space-y-3 rounded-3xl border border-border/70 bg-card p-5 shadow-[var(--shadow-soft)]">
@@ -324,32 +297,67 @@ export function KomunitasPage() {
           const hugCount = (hugMap[p.id] || 0) + 1; // base seed count for warmth
           const postComments = p.comments;
           const isCommentsOpen = activeCommentPostId === p.id;
+          const adminReply = p.adminReply;
 
           return (
             <article
               key={p.id}
-              className="rounded-3xl border border-border/70 bg-card p-5 transition hover:border-primary/30"
+              className={`rounded-3xl border p-5 transition ${
+                p.hasAdminReply
+                  ? "border-primary/40 bg-card shadow-[0_4px_20px_-4px_rgba(20,184,166,0.12)]"
+                  : "border-border/70 bg-card hover:border-primary/30"
+              }`}
             >
+              {/* Main User Post Content */}
               <p className="text-sm leading-relaxed text-foreground whitespace-pre-wrap">{p.displayContent}</p>
 
+              {/* Prominent Official Admin / Counselor Response Card directly on post */}
+              {adminReply && (
+                <div className="mt-4 rounded-2xl border border-primary/30 bg-primary/10 p-4 shadow-sm">
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground shadow-xs">
+                      <ShieldCheck className="h-4 w-4" /> Tanggapan Tim Teman Pulih
+                    </span>
+                    <span className="text-[11px] text-muted-foreground font-medium">
+                      Konselor & Tim Admin
+                    </span>
+                  </div>
+                  <p className="text-xs leading-relaxed font-medium text-foreground whitespace-pre-wrap pl-1">
+                    {adminReply.content}
+                  </p>
+                </div>
+              )}
+
+              {/* Footer Actions */}
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/40 pt-3">
-                <span className="text-xs text-muted-foreground">
+                <span className="text-xs text-muted-foreground flex items-center gap-1">
                   🌸 Anonim ·{" "}
                   {new Date(p.created_at).toLocaleDateString("id-ID", {
                     day: "numeric",
                     month: "short",
                   })}
+                  {p.isMyPost && (
+                    <span className="ml-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                      (Ceritaku)
+                    </span>
+                  )}
                 </span>
 
                 <div className="flex items-center gap-2">
                   {/* Comments Toggle Button */}
                   <button
                     onClick={() => setActiveCommentPostId(isCommentsOpen ? null : p.id)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                      p.needsUserReply
+                        ? "border-primary bg-primary text-primary-foreground shadow-sm animate-pulse"
+                        : p.hasAdminReply
+                        ? "border-primary/30 bg-primary-soft/40 text-primary hover:bg-primary-soft"
+                        : "border-border bg-background text-foreground hover:bg-muted"
+                    }`}
                   >
-                    <MessageCircle className="h-3.5 w-3.5 text-primary" />
+                    <MessageCircle className="h-3.5 w-3.5" />
                     <span>
-                      Komentar ({postComments.length})
+                      {p.needsUserReply ? "Balas Konselor 💬" : `Diskusi (${postComments.length})`}
                     </span>
                   </button>
 
@@ -364,7 +372,7 @@ export function KomunitasPage() {
                 </div>
               </div>
 
-              {/* Expandable Comments Drawer */}
+              {/* Expandable Comments Drawer for User Comments */}
               {isCommentsOpen && (
                 <div className="mt-4 space-y-3 rounded-2xl border border-border/60 bg-muted/30 p-4">
                   <h4 className="text-xs font-bold text-foreground">Dukungan & Komentar Teman:</h4>

@@ -6,25 +6,17 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-
-export type CommunityCommentItem = {
-  id: string;
-  post_id: string;
-  user_id: string;
-  content: string;
-  is_admin_reply: boolean;
-  created_at: string;
-  profiles?: {
-    full_name: string | null;
-    email: string | null;
-  } | null;
-};
+import {
+  fetchCommunityComments,
+  sendCommunityComment,
+  deleteCommunityComment,
+  type CommunityCommentItem,
+} from "@/lib/communityComments";
 
 export type CommunityPostItem = {
   id: string;
   user_id: string;
   content: string;
-  raw_content?: string;
   is_anonymous: boolean;
   created_at: string;
   profiles?: {
@@ -34,45 +26,6 @@ export type CommunityPostItem = {
   comments?: CommunityCommentItem[];
 };
 
-// Helper parser to handle embedded responses if community_comments table is missing on database
-export function parsePostContent(fullContent: string, postId: string, postUserId: string) {
-  if (!fullContent) return { mainContent: "", embeddedComments: [] as CommunityCommentItem[] };
-
-  let mainContent = fullContent;
-  const embeddedComments: CommunityCommentItem[] = [];
-
-  if (fullContent.includes("--- 🛡️ TANGGAPAN ADMIN 🛡️ ---") || fullContent.includes("--- 🌸 KOMENTAR TEMAN 🌸 ---")) {
-    const parts = fullContent.split(/\n\n--- (?:🛡️ TANGGAPAN ADMIN 🛡️|🌸 KOMENTAR TEMAN 🌸) ---\n/);
-    mainContent = parts[0];
-
-    const matches = Array.from(
-      fullContent.matchAll(/\n\n--- (🛡️ TANGGAPAN ADMIN 🛡️|🌸 KOMENTAR TEMAN 🌸) ---\n([\s\S]*?)(?=\n\n--- |$)/g)
-    );
-
-    let idx = 0;
-    for (const match of matches) {
-      idx++;
-      const isAdmin = match[1].includes("ADMIN");
-      const text = match[2].trim();
-      if (text) {
-        embeddedComments.push({
-          id: `embedded-${postId}-${idx}`,
-          post_id: postId,
-          user_id: postUserId,
-          content: text,
-          is_admin_reply: isAdmin,
-          created_at: new Date().toISOString(),
-          profiles: isAdmin
-            ? { full_name: "Tim Teman Pulih (Admin)", email: "admin@temanpulih.com" }
-            : { full_name: "Teman Pulih", email: "user@temanpulih.com" },
-        });
-      }
-    }
-  }
-
-  return { mainContent, embeddedComments };
-}
-
 export function CommunityModeration() {
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
@@ -81,7 +34,7 @@ export function CommunityModeration() {
   const [submittingReplyPostId, setSubmittingReplyPostId] = useState<string | null>(null);
   const [deleteConfirmPost, setDeleteConfirmPost] = useState<CommunityPostItem | null>(null);
 
-  // Real-time subscription
+  // Real-time subscription to auto-update admin dashboard
   useEffect(() => {
     const channel = supabase
       .channel("admin-community-realtime")
@@ -96,6 +49,20 @@ export function CommunityModeration() {
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "community_comments" },
+        () => {
+          qc.invalidateQueries({ queryKey: ["admin-community-comments"] });
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "journal_prompts" },
+        () => {
+          qc.invalidateQueries({ queryKey: ["admin-community-comments"] });
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "mood_entries" },
         () => {
           qc.invalidateQueries({ queryKey: ["admin-community-comments"] });
         }
@@ -127,53 +94,25 @@ export function CommunityModeration() {
 
       const profileMap = new Map(profilesData?.map((p) => [p.id, p]));
 
-      return postsData.map((p) => {
-        const { mainContent } = parsePostContent(p.content, p.id, p.user_id);
-        return {
-          ...p,
-          raw_content: p.content,
-          content: mainContent,
-          profiles: profileMap.get(p.user_id) || null,
-        };
-      }) as CommunityPostItem[];
+      return postsData.map((p) => ({
+        ...p,
+        profiles: profileMap.get(p.user_id) || null,
+      })) as CommunityPostItem[];
     },
   });
 
-  // Query comments from community_comments table if available
+  // Query comments using unified communityComments module
   const commentsQuery = useQuery({
     queryKey: ["admin-community-comments"],
     queryFn: async () => {
-      const { data: commentsData, error: commentsErr } = await supabase
-        .from("community_comments")
-        .select("*")
-        .order("created_at", { ascending: true });
-
-      if (commentsErr) {
-        return [];
-      }
-      if (!commentsData || commentsData.length === 0) return [];
-
-      const userIds = Array.from(new Set(commentsData.map((c) => c.user_id)));
-      const { data: profilesData } = await supabase
-        .from("profiles")
-        .select("id, full_name, email")
-        .in("id", userIds);
-
-      const profileMap = new Map(profilesData?.map((p) => [p.id, p]));
-
-      return commentsData.map((c) => ({
-        ...c,
-        profiles: profileMap.get(c.user_id) || null,
-      })) as CommunityCommentItem[];
+      return await fetchCommunityComments();
     },
   });
 
-  // Combine comments from database table AND embedded content responses
+  // Combine comments with posts
   const postsWithComments = (postsQuery.data ?? []).map((post) => {
-    const tableComments = (commentsQuery.data ?? []).filter((c) => c.post_id === post.id);
-    const { embeddedComments } = parsePostContent(post.raw_content || post.content, post.id, post.user_id);
-    const allComments = [...tableComments, ...embeddedComments];
-    return { ...post, comments: allComments };
+    const postComments = (commentsQuery.data ?? []).filter((c) => c.post_id === post.id);
+    return { ...post, comments: postComments };
   });
 
   const deletePost = async (id: string) => {
@@ -188,25 +127,10 @@ export function CommunityModeration() {
     qc.invalidateQueries({ queryKey: ["admin-community-comments"] });
   };
 
-  const deleteComment = async (commentId: string, postId?: string) => {
-    if (commentId.startsWith("embedded-") && postId) {
-      // Remove embedded comment from raw_content
-      const targetPost = postsQuery.data?.find((p) => p.id === postId);
-      if (targetPost?.raw_content) {
-        const cleanedContent = targetPost.raw_content.replace(
-          /\n\n--- (?:🛡️ TANGGAPAN ADMIN 🛡️|🌸 KOMENTAR TEMAN 🌸) ---\n[\s\S]*?(?=\n\n--- |$)/,
-          ""
-        );
-        await supabase.from("community_posts").update({ content: cleanedContent }).eq("id", postId);
-        toast.success("Komentar berhasil dihapus.");
-        qc.invalidateQueries({ queryKey: ["admin-community-posts"] });
-        return;
-      }
-    }
-
-    const { error } = await supabase.from("community_comments").delete().eq("id", commentId);
-    if (error) {
-      toast.error("Gagal menghapus komentar: " + error.message);
+  const handleDeleteComment = async (commentId: string) => {
+    const success = await deleteCommunityComment(commentId);
+    if (!success) {
+      toast.error("Gagal menghapus komentar.");
       return;
     }
     toast.success("Komentar berhasil dihapus.");
@@ -228,52 +152,18 @@ export function CommunityModeration() {
       return;
     }
 
-    // 1. Try community_comments table first
-    const { error: commentErr } = await supabase.from("community_comments").insert({
-      post_id: postId,
-      user_id: userData.user.id,
-      content: text,
-      is_admin_reply: true,
-    });
-
-    if (!commentErr) {
-      toast.success("Tanggapan Admin berhasil dikirim ke postingan ini! 🛡️");
-      setReplyTextMap((prev) => ({ ...prev, [postId]: "" }));
-      setSubmittingReplyPostId(null);
-      qc.invalidateQueries({ queryKey: ["admin-community-comments"] });
-      qc.invalidateQueries({ queryKey: ["admin-community-posts"] });
-      qc.invalidateQueries({ queryKey: ["community-posts"] });
-      qc.invalidateQueries({ queryKey: ["community-comments"] });
-      return;
-    }
-
-    // 2. Fallback if table missing in schema cache: append structured reply directly to community_posts content
-    console.warn("community_comments table not in schema cache, using direct post content fallback:", commentErr.message);
-
-    const targetPost = postsQuery.data?.find((p) => p.id === postId);
-    if (!targetPost) {
-      toast.error("Postingan tidak ditemukan.");
-      setSubmittingReplyPostId(null);
-      return;
-    }
-
-    const updatedContent = `${targetPost.raw_content || targetPost.content}\n\n--- 🛡️ TANGGAPAN ADMIN 🛡️ ---\n${text}`;
-
-    const { error: updateErr } = await supabase
-      .from("community_posts")
-      .update({ content: updatedContent })
-      .eq("id", postId);
-
+    const res = await sendCommunityComment(postId, userData.user.id, text, true);
     setSubmittingReplyPostId(null);
 
-    if (updateErr) {
-      toast.error("Gagal mengirim tanggapan admin: " + updateErr.message);
+    if (!res.success) {
+      toast.error("Gagal mengirim tanggapan admin: " + (res.error || ""));
       return;
     }
 
-    toast.success("Tanggapan Admin berhasil dikirim & disimpan! 🛡️");
+    toast.success("Tanggapan Admin berhasil dikirim ke postingan pengguna! 🛡️");
     setReplyTextMap((prev) => ({ ...prev, [postId]: "" }));
-    qc.invalidateQueries({ queryKey: ["admin-community-posts"] });
+    qc.invalidateQueries({ queryKey: ["admin-community-comments"] });
+    qc.invalidateQueries({ queryKey: ["community-comments"] });
     qc.invalidateQueries({ queryKey: ["community-posts"] });
   };
 
@@ -479,7 +369,7 @@ export function CommunityModeration() {
                               </div>
 
                               <button
-                                onClick={() => deleteComment(comment.id, post.id)}
+                                onClick={() => handleDeleteComment(comment.id)}
                                 className="text-[10px] text-destructive hover:underline"
                                 title="Hapus komentar ini"
                               >
