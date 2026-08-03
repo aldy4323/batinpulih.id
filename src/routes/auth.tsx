@@ -7,6 +7,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { formatPassword } from "@/lib/password";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -47,6 +54,40 @@ function AuthPage() {
   const { session, loading } = useAuth();
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ email: "", password: "", fullName: "" });
+
+  // Forgot password state
+  const [isForgotPasswordOpen, setIsForgotPasswordOpen] = useState(false);
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
+
+  const handleResetPassword = async () => {
+    const parsed = z.string().trim().email({ message: "Format email belum tepat" }).safeParse(resetEmail);
+    if (!parsed.success) {
+      toast.error(parsed.error.issues[0].message);
+      return;
+    }
+
+    setResetBusy(true);
+    const redirectTo = `${window.location.origin}/reset-password`;
+    const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, {
+      redirectTo,
+    });
+    setResetBusy(false);
+
+    if (error) {
+      console.error("[ResetPassword Error]", error);
+      if (error.message.toLowerCase().includes("rate limit")) {
+        toast.error("Terlalu banyak permintaan. Silakan tunggu beberapa saat lagi.");
+      } else {
+        toast.error(error.message || "Gagal mengirim link reset kata sandi.");
+      }
+      return;
+    }
+
+    setResetSent(true);
+    toast.success("Tautan reset kata sandi telah dikirim ke email kamu.");
+  };
 
   useEffect(() => {
     if (!loading && session) navigate({ to: "/app", replace: true });
@@ -189,13 +230,28 @@ function AuthPage() {
                 value={form.email}
                 onChange={(v) => setForm({ ...form, email: v })}
               />
-              <Field
-                id="pass-masuk"
-                label="Kata Sandi"
-                type="password"
-                value={form.password}
-                onChange={(v) => setForm({ ...form, password: v })}
-              />
+              <div className="space-y-1">
+                <Field
+                  id="pass-masuk"
+                  label="Kata Sandi"
+                  type="password"
+                  value={form.password}
+                  onChange={(v) => setForm({ ...form, password: v })}
+                />
+                <div className="flex justify-end pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetEmail(form.email);
+                      setResetSent(false);
+                      setIsForgotPasswordOpen(true);
+                    }}
+                    className="text-xs font-medium text-primary hover:underline focus:outline-none"
+                  >
+                    Lupa kata sandi?
+                  </button>
+                </div>
+              </div>
               <Button onClick={signIn} disabled={busy} className="w-full rounded-full">
                 {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Masuk ke Ruang Aman
@@ -237,6 +293,69 @@ function AuthPage() {
           </p>
         </div>
       </div>
+
+      <Dialog open={isForgotPasswordOpen} onOpenChange={setIsForgotPasswordOpen}>
+        <DialogContent className="sm:max-w-md rounded-3xl p-6">
+          <DialogHeader>
+            <DialogTitle className="font-display text-xl">Lupa Kata Sandi</DialogTitle>
+            <DialogDescription className="text-sm text-muted-foreground">
+              Masukkan alamat email yang terdaftar pada akun Teman Pulih kamu. Kami akan mengirimkan tautan untuk mengatur ulang kata sandimu.
+            </DialogDescription>
+          </DialogHeader>
+
+          {resetSent ? (
+            <div className="my-2 rounded-2xl bg-primary/10 p-4 text-center space-y-2">
+              <p className="text-sm font-semibold text-primary">Tautan Terkirim!</p>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Silakan periksa kotak masuk (inbox) atau folder spam pada email <strong className="text-foreground">{resetEmail}</strong>. Klik tautan tersebut untuk membuat kata sandi baru.
+              </p>
+              <Button
+                variant="outline"
+                onClick={() => setIsForgotPasswordOpen(false)}
+                className="mt-3 w-full rounded-full"
+              >
+                Tutup
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-4 my-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="reset-email">Alamat Email</Label>
+                <Input
+                  id="reset-email"
+                  type="email"
+                  placeholder="nama@email.com"
+                  value={resetEmail}
+                  onChange={(e) => setResetEmail(e.target.value)}
+                  className="rounded-xl"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") handleResetPassword();
+                  }}
+                />
+              </div>
+              <div className="flex gap-2 justify-end pt-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setIsForgotPasswordOpen(false)}
+                  className="rounded-full"
+                >
+                  Batal
+                </Button>
+                <Button
+                  type="button"
+                  onClick={handleResetPassword}
+                  disabled={resetBusy || !resetEmail.trim()}
+                  className="rounded-full"
+                >
+                  {resetBusy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Kirim Tautan Reset
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
