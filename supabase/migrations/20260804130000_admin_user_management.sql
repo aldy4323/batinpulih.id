@@ -60,17 +60,21 @@ CREATE POLICY "user_roles_update_admin" ON public.user_roles
   USING (public.has_role(auth.uid(), 'admin'))
   WITH CHECK (public.has_role(auth.uid(), 'admin'));
 
--- 7. RPC function for deleting a user account (removes auth user + public records safely)
+-- 7. RPC function for deleting a user account (removes auth user + public records permanently)
 CREATE OR REPLACE FUNCTION public.admin_delete_user(target_user_id UUID)
-RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, auth AS $$
+DECLARE
+  caller_uid UUID;
 BEGIN
+  caller_uid := auth.uid();
+
   -- Verify calling user is an admin
-  IF NOT public.has_role(auth.uid(), 'admin') THEN
+  IF NOT public.has_role(caller_uid, 'admin') THEN
     RAISE EXCEPTION 'Akses ditolak: Hanya admin yang dapat menghapus pengguna.';
   END IF;
 
   -- Prevent admin from deleting their own account
-  IF target_user_id = auth.uid() THEN
+  IF target_user_id = caller_uid THEN
     RAISE EXCEPTION 'Gagal: Anda tidak dapat menghapus akun Anda sendiri.';
   END IF;
 
@@ -82,13 +86,8 @@ BEGIN
   DELETE FROM public.user_roles WHERE user_id = target_user_id;
   DELETE FROM public.profiles WHERE id = target_user_id;
 
-  -- 2. Attempt deleting from auth.users safely
-  BEGIN
-    DELETE FROM auth.users WHERE id = target_user_id;
-  EXCEPTION WHEN OTHERS THEN
-    -- Public tables are already cleaned up above if auth.users schema permissions restrict SQL DELETE
-    NULL;
-  END;
+  -- 2. Delete from auth.users (permanently removes user account from Supabase Auth)
+  DELETE FROM auth.users WHERE id = target_user_id;
 END;
 $$;
 

@@ -35,17 +35,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const loadProfile = async (userId: string) => {
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+
+    // If user was deleted from auth.users or auth session is invalid
+    if (userError || !userData?.user) {
+      await supabase.auth.signOut();
+      setSession(null);
+      setProfile(null);
+      setIsAdmin(false);
+      setIsBanned(false);
+      return;
+    }
+
     let [{ data: prof }, { data: roles }] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
       supabase.from("user_roles").select("role").eq("user_id", userId),
     ]);
 
-    const { data: userData } = await supabase.auth.getUser();
-    const userEmail = prof?.email || userData?.user?.email;
+    const userEmail = prof?.email || userData.user.email;
     const isHardcodedAdmin = Boolean(userEmail && userEmail.toLowerCase() === "aldyaksan@gmail.com");
 
     // Fallback: If profile row doesn't exist yet, create it from Supabase auth.getUser()
-    if (!prof && userData?.user) {
+    if (!prof && userData.user) {
       const u = userData.user;
       const newProf = {
         id: u.id,
@@ -74,12 +85,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const currentProfile = (prof as Profile) ?? null;
+
+    // Check if account is banned
+    if (currentProfile?.is_banned) {
+      setIsBanned(true);
+      await supabase.auth.signOut();
+      setSession(null);
+      setProfile(null);
+      setIsAdmin(false);
+      return;
+    }
+
     setProfile(currentProfile);
 
     // Hardcode aldyaksan@gmail.com or check if roles array contains 'admin'
     const hasAdminRole = isHardcodedAdmin || Boolean(roles?.some((r) => r.role === "admin"));
     setIsAdmin(hasAdminRole);
-    setIsBanned(Boolean(currentProfile?.is_banned));
+    setIsBanned(false);
 
     // Ensure aldyaksan@gmail.com is persisted in user_roles table
     if (isHardcodedAdmin && !roles?.some((r) => r.role === "admin")) {

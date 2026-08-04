@@ -208,7 +208,7 @@ export function UserDirectory() {
     setIsProcessingAction(true);
 
     try {
-      // 1. Try calling the SECURITY DEFINER RPC function for complete deletion
+      // 1. Try calling the SECURITY DEFINER RPC function for complete permanent deletion
       const { error: rpcError } = await supabase.rpc("admin_delete_user", {
         target_user_id: confirmDeleteUser.id,
       });
@@ -223,18 +223,29 @@ export function UserDirectory() {
         await supabase.from("mood_entries").delete().eq("user_id", confirmDeleteUser.id);
         await supabase.from("mentoring_leads").delete().eq("user_id", confirmDeleteUser.id);
 
-        const { error: deleteProfileErr } = await supabase
+        const { data: deletedRows, error: deleteProfileErr } = await supabase
           .from("profiles")
           .delete()
-          .eq("id", confirmDeleteUser.id);
+          .eq("id", confirmDeleteUser.id)
+          .select();
 
-        if (deleteProfileErr) throw deleteProfileErr;
+        if (deleteProfileErr) {
+          throw new Error(deleteProfileErr.message);
+        }
+
+        // Verify that at least 1 profile row was actually deleted by RLS/PostgREST
+        if (!deletedRows || deletedRows.length === 0) {
+          throw new Error(
+            "Fungsi RPC 'admin_delete_user' belum terpasang di Supabase Database. Silakan jalankan script SQL Migration di Supabase SQL Editor."
+          );
+        }
       }
 
       toast.success(`Akun ${confirmDeleteUser.email || confirmDeleteUser.full_name || "pengguna"} berhasil dihapus permanen.`);
       setConfirmDeleteUser(null);
       qc.invalidateQueries({ queryKey: ["admin-user-directory"] });
     } catch (err: any) {
+      console.error("Gagal menghapus pengguna:", err);
       toast.error(`Gagal menghapus pengguna: ${err.message || "Terjadi kesalahan"}`);
     } finally {
       setIsProcessingAction(false);
