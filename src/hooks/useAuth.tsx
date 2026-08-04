@@ -9,6 +9,7 @@ export type Profile = {
   membership_status: "free" | "premium";
   membership_expires_at: string | null;
   pin_hash: string | null;
+  is_banned?: boolean;
   created_at: string;
 };
 
@@ -18,6 +19,7 @@ type AuthContextValue = {
   profile: Profile | null;
   isAdmin: boolean;
   isPremium: boolean;
+  isBanned: boolean;
   loading: boolean;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -29,6 +31,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isBanned, setIsBanned] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const loadProfile = async (userId: string) => {
@@ -37,39 +40,53 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       supabase.from("user_roles").select("role").eq("user_id", userId),
     ]);
 
+    const { data: userData } = await supabase.auth.getUser();
+    const userEmail = prof?.email || userData?.user?.email;
+    const isHardcodedAdmin = Boolean(userEmail && userEmail.toLowerCase() === "aldyaksan@gmail.com");
+
     // Fallback: If profile row doesn't exist yet, create it from Supabase auth.getUser()
-    if (!prof) {
-      const { data: userData } = await supabase.auth.getUser();
-      if (userData?.user) {
-        const u = userData.user;
-        const newProf = {
-          id: u.id,
-          email: u.email || null,
-          full_name: (u.user_metadata?.full_name as string) || (u.email ? u.email.split("@")[0] : "Teman"),
-          membership_status: "free" as const,
-        };
-        const { data: createdProf } = await supabase
-          .from("profiles")
-          .upsert(newProf)
-          .select("*")
-          .maybeSingle();
+    if (!prof && userData?.user) {
+      const u = userData.user;
+      const newProf = {
+        id: u.id,
+        email: u.email || null,
+        full_name: (u.user_metadata?.full_name as string) || (u.email ? u.email.split("@")[0] : "Teman"),
+        membership_status: "free" as const,
+        is_banned: false,
+      };
+      const { data: createdProf } = await supabase
+        .from("profiles")
+        .upsert(newProf)
+        .select("*")
+        .maybeSingle();
 
-        if (createdProf) {
-          prof = createdProf;
-        }
-
-        // Ensure user_roles has entry
-        await supabase
-          .from("user_roles")
-          .upsert({ user_id: u.id, role: "user" }, { onConflict: "user_id,role" });
-        
-        roles = [{ role: "user" }];
+      if (createdProf) {
+        prof = createdProf;
       }
+
+      // Ensure user_roles has entry
+      const initialRole = isHardcodedAdmin ? "admin" : "user";
+      await supabase
+        .from("user_roles")
+        .upsert({ user_id: u.id, role: initialRole }, { onConflict: "user_id,role" });
+      
+      roles = [{ role: initialRole }];
     }
 
-    setProfile((prof as Profile) ?? null);
-    const hasAdminRole = Boolean(roles?.some((r) => r.role === "admin"));
+    const currentProfile = (prof as Profile) ?? null;
+    setProfile(currentProfile);
+
+    // Hardcode aldyaksan@gmail.com or check if roles array contains 'admin'
+    const hasAdminRole = isHardcodedAdmin || Boolean(roles?.some((r) => r.role === "admin"));
     setIsAdmin(hasAdminRole);
+    setIsBanned(Boolean(currentProfile?.is_banned));
+
+    // Ensure aldyaksan@gmail.com is persisted in user_roles table
+    if (isHardcodedAdmin && !roles?.some((r) => r.role === "admin")) {
+      await supabase
+        .from("user_roles")
+        .upsert({ user_id: userId, role: "admin" }, { onConflict: "user_id,role" });
+    }
   };
 
   useEffect(() => {
@@ -87,6 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (event === "SIGNED_OUT") {
         setProfile(null);
         setIsAdmin(false);
+        setIsBanned(false);
         return;
       }
       if (newSession?.user) {
@@ -110,6 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut();
     setProfile(null);
     setIsAdmin(false);
+    setIsBanned(false);
   };
 
   const isPremium =
@@ -124,6 +143,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         profile,
         isAdmin,
         isPremium: Boolean(isPremium),
+        isBanned,
         loading,
         refresh,
         signOut,

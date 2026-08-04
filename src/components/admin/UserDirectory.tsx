@@ -1,8 +1,22 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search, Calendar, ShieldCheck, Eye, X, Filter } from "lucide-react";
+import {
+  Search,
+  Calendar,
+  ShieldCheck,
+  ShieldAlert,
+  Eye,
+  X,
+  Filter,
+  Ban,
+  Trash2,
+  AlertTriangle,
+  CheckCircle2,
+  Sparkles,
+} from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -12,29 +26,67 @@ export type UserProfile = {
   full_name: string | null;
   membership_status: "free" | "premium";
   membership_expires_at: string | null;
+  is_banned: boolean;
+  isAdmin?: boolean;
   created_at: string;
 };
 
 export function UserDirectory() {
   const qc = useQueryClient();
+  const { user: currentAuthUser } = useAuth();
+
   const [search, setSearch] = useState("");
-  const [filterStatus, setFilterStatus] = useState<"all" | "free" | "premium">("all");
+  const [filterStatus, setFilterStatus] = useState<"all" | "free" | "premium" | "admin" | "banned">("all");
+  
+  // Modals state
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
   const [editingExpiryUser, setEditingExpiryUser] = useState<UserProfile | null>(null);
   const [expiryDateInput, setExpiryDateInput] = useState("");
 
+  const [confirmAdminUser, setConfirmAdminUser] = useState<UserProfile | null>(null);
+  const [confirmBanUser, setConfirmBanUser] = useState<UserProfile | null>(null);
+  const [confirmDeleteUser, setConfirmDeleteUser] = useState<UserProfile | null>(null);
+  const [isProcessingAction, setIsProcessingAction] = useState(false);
+
   const usersQuery = useQuery({
     queryKey: ["admin-user-directory"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data: profilesData, error: profError } = await supabase
         .from("profiles")
-        .select("id, email, full_name, membership_status, membership_expires_at, created_at")
+        .select("*")
         .order("created_at", { ascending: false });
-      if (error) throw error;
-      return data as UserProfile[];
+
+      if (profError) {
+        console.error("Error fetching profiles:", profError);
+        throw profError;
+      }
+
+      const { data: rolesData, error: rolesError } = await supabase
+        .from("user_roles")
+        .select("user_id, role");
+
+      if (rolesError) {
+        console.warn("Could not fetch user_roles:", rolesError.message);
+      }
+
+      const adminUserIds = new Set(
+        rolesData?.filter((r) => r.role === "admin").map((r) => r.user_id) || []
+      );
+
+      return (profilesData || []).map((u: any) => ({
+        id: u.id,
+        email: u.email,
+        full_name: u.full_name,
+        membership_status: u.membership_status || "free",
+        membership_expires_at: u.membership_expires_at || null,
+        is_banned: Boolean(u.is_banned),
+        created_at: u.created_at || new Date().toISOString(),
+        isAdmin: adminUserIds.has(u.id) || (u.email && u.email.toLowerCase() === "aldyaksan@gmail.com"),
+      })) as UserProfile[];
     },
   });
 
+  // Toggle Premium Membership
   const toggleMembership = async (user: UserProfile) => {
     const nextStatus = user.membership_status === "premium" ? "free" : "premium";
     const nextExpiry = nextStatus === "premium" ? new Date(Date.now() + 30 * 864e5).toISOString() : null;
@@ -52,6 +104,7 @@ export function UserDirectory() {
     qc.invalidateQueries({ queryKey: ["admin-user-directory"] });
   };
 
+  // Save Membership Expiry Date
   const saveExpiryDate = async () => {
     if (!editingExpiryUser) return;
     const newDate = expiryDateInput ? new Date(expiryDateInput).toISOString() : null;
@@ -74,11 +127,124 @@ export function UserDirectory() {
     qc.invalidateQueries({ queryKey: ["admin-user-directory"] });
   };
 
+  // Toggle Admin Role
+  const handleToggleAdmin = async () => {
+    if (!confirmAdminUser) return;
+    setIsProcessingAction(true);
+
+    try {
+      if (confirmAdminUser.isAdmin) {
+        // Revoke admin role
+        const { error } = await supabase
+          .from("user_roles")
+          .delete()
+          .eq("user_id", confirmAdminUser.id)
+          .eq("role", "admin");
+
+        if (error) throw error;
+        toast.success(`Akses Admin untuk ${confirmAdminUser.email || "pengguna"} telah dicabut.`);
+      } else {
+        // Grant admin role
+        const { error } = await supabase
+          .from("user_roles")
+          .upsert({ user_id: confirmAdminUser.id, role: "admin" }, { onConflict: "user_id,role" });
+
+        if (error) throw error;
+        toast.success(`${confirmAdminUser.email || "Pengguna"} berhasil dijadikan Admin!`);
+      }
+
+      setConfirmAdminUser(null);
+      qc.invalidateQueries({ queryKey: ["admin-user-directory"] });
+    } catch (err: any) {
+      toast.error(`Gagal mengubah role admin: ${err.message || "Terjadi kesalahan"}`);
+    } finally {
+      setIsProcessingAction(false);
+    }
+  };
+
+  // Toggle Ban / Unban User
+  const handleToggleBan = async () => {
+    if (!confirmBanUser) return;
+    if (confirmBanUser.id === currentAuthUser?.id) {
+      toast.error("Anda tidak dapat memblokir akun Anda sendiri.");
+      setConfirmBanUser(null);
+      return;
+    }
+
+    setIsProcessingAction(true);
+    const nextBanned = !confirmBanUser.is_banned;
+
+    try {
+      const { error } = await supabase
+        .from("profiles")
+        .update({ is_banned: nextBanned })
+        .eq("id", confirmBanUser.id);
+
+      if (error) throw error;
+
+      toast.success(
+        nextBanned
+          ? `Akun ${confirmBanUser.email || "pengguna"} berhasil diblokir (banned).`
+          : `Blokir akun ${confirmBanUser.email || "pengguna"} telah dibuka.`
+      );
+      setConfirmBanUser(null);
+      qc.invalidateQueries({ queryKey: ["admin-user-directory"] });
+    } catch (err: any) {
+      toast.error(`Gagal mengubah status pemblokiran: ${err.message || "Terjadi kesalahan"}`);
+    } finally {
+      setIsProcessingAction(false);
+    }
+  };
+
+  // Delete User Account
+  const handleDeleteUser = async () => {
+    if (!confirmDeleteUser) return;
+    if (confirmDeleteUser.id === currentAuthUser?.id) {
+      toast.error("Anda tidak dapat menghapus akun Anda sendiri.");
+      setConfirmDeleteUser(null);
+      return;
+    }
+
+    setIsProcessingAction(true);
+
+    try {
+      // 1. Try calling the SECURITY DEFINER RPC function for complete deletion from auth.users
+      const { error: rpcError } = await supabase.rpc("admin_delete_user", {
+        target_user_id: confirmDeleteUser.id,
+      });
+
+      if (rpcError) {
+        console.warn("RPC admin_delete_user failed, falling back to profile deletion:", rpcError.message);
+        // Fallback: Delete from public.profiles directly
+        const { error: deleteProfileErr } = await supabase
+          .from("profiles")
+          .delete()
+          .eq("id", confirmDeleteUser.id);
+
+        if (deleteProfileErr) throw deleteProfileErr;
+      }
+
+      toast.success(`Akun ${confirmDeleteUser.email || confirmDeleteUser.full_name} berhasil dihapus permanen.`);
+      setConfirmDeleteUser(null);
+      qc.invalidateQueries({ queryKey: ["admin-user-directory"] });
+    } catch (err: any) {
+      toast.error(`Gagal menghapus pengguna: ${err.message || "Terjadi kesalahan"}`);
+    } finally {
+      setIsProcessingAction(false);
+    }
+  };
+
   const filteredUsers = (usersQuery.data ?? []).filter((u) => {
     const matchesSearch =
       (u.email?.toLowerCase() ?? "").includes(search.toLowerCase()) ||
       (u.full_name?.toLowerCase() ?? "").includes(search.toLowerCase());
-    const matchesStatus = filterStatus === "all" ? true : u.membership_status === filterStatus;
+    
+    let matchesStatus = true;
+    if (filterStatus === "free") matchesStatus = u.membership_status === "free";
+    if (filterStatus === "premium") matchesStatus = u.membership_status === "premium";
+    if (filterStatus === "admin") matchesStatus = Boolean(u.isAdmin);
+    if (filterStatus === "banned") matchesStatus = Boolean(u.is_banned);
+
     return matchesSearch && matchesStatus;
   });
 
@@ -96,9 +262,9 @@ export function UserDirectory() {
           />
         </div>
 
-        <div className="flex items-center gap-1.5 rounded-2xl border border-border bg-card p-1">
+        <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-border bg-card p-1">
           <Filter className="ml-2 h-3.5 w-3.5 text-muted-foreground" />
-          {(["all", "free", "premium"] as const).map((st) => (
+          {(["all", "free", "premium", "admin", "banned"] as const).map((st) => (
             <button
               key={st}
               onClick={() => setFilterStatus(st)}
@@ -108,7 +274,7 @@ export function UserDirectory() {
                   : "text-muted-foreground hover:bg-muted"
               }`}
             >
-              {st}
+              {st === "all" ? "Semua" : st}
             </button>
           ))}
         </div>
@@ -121,7 +287,7 @@ export function UserDirectory() {
             <thead className="border-b border-border/70 bg-muted/50 text-muted-foreground">
               <tr>
                 <th className="px-4 py-3 font-semibold">Pengguna</th>
-                <th className="px-4 py-3 font-semibold">Status Keanggotaan</th>
+                <th className="px-4 py-3 font-semibold">Role & Status</th>
                 <th className="px-4 py-3 font-semibold">Kadaluarsa Membership</th>
                 <th className="px-4 py-3 font-semibold">Tgl Terdaftar</th>
                 <th className="px-4 py-3 font-semibold text-right">Aksi Kelola</th>
@@ -145,21 +311,45 @@ export function UserDirectory() {
               )}
 
               {filteredUsers.map((u) => (
-                <tr key={u.id} className="transition hover:bg-muted/40">
+                <tr key={u.id} className={`transition ${u.is_banned ? "bg-red-500/5 hover:bg-red-500/10" : "hover:bg-muted/40"}`}>
                   <td className="px-4 py-3">
-                    <p className="font-semibold text-foreground">{u.full_name || "Tanpa Nama"}</p>
-                    <p className="text-[11px] text-muted-foreground">{u.email}</p>
+                    <div className="flex items-center gap-2">
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <p className="font-semibold text-foreground">{u.full_name || "Tanpa Nama"}</p>
+                          {u.isAdmin && (
+                            <span className="inline-flex items-center gap-0.5 rounded-full bg-purple-500/15 px-2 py-0.5 text-[9px] font-bold text-purple-700 dark:text-purple-300">
+                              <ShieldCheck className="h-3 w-3" /> ADMIN
+                            </span>
+                          )}
+                          {u.id === currentAuthUser?.id && (
+                            <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[9px] font-bold text-emerald-700 dark:text-emerald-300">
+                              Anda
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-muted-foreground">{u.email}</p>
+                      </div>
+                    </div>
                   </td>
                   <td className="px-4 py-3">
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                        u.membership_status === "premium"
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-muted text-muted-foreground"
-                      }`}
-                    >
-                      {u.membership_status === "premium" ? "★ PREMIUM" : "FREE"}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                          u.membership_status === "premium"
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-muted text-muted-foreground"
+                        }`}
+                      >
+                        {u.membership_status === "premium" ? "★ PREMIUM" : "FREE"}
+                      </span>
+
+                      {u.is_banned && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-destructive/15 px-2.5 py-0.5 text-[10px] font-bold text-destructive">
+                          <Ban className="h-3 w-3" /> DIBLOKIR
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">
                     {u.membership_expires_at
@@ -178,7 +368,8 @@ export function UserDirectory() {
                     })}
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <div className="flex items-center justify-end gap-1.5">
+                    <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                      {/* Premium Toggle */}
                       <Button
                         size="sm"
                         variant={u.membership_status === "premium" ? "outline" : "default"}
@@ -188,6 +379,37 @@ export function UserDirectory() {
                         {u.membership_status === "premium" ? "Turunkan Ke Gratis" : "Jadikan Premium"}
                       </Button>
 
+                      {/* Admin Toggle */}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setConfirmAdminUser(u)}
+                        className={`rounded-full text-[11px] ${
+                          u.isAdmin
+                            ? "border-purple-300 bg-purple-50 hover:bg-purple-100 text-purple-700 dark:border-purple-800 dark:bg-purple-950/40 dark:text-purple-300"
+                            : "hover:bg-purple-50 hover:text-purple-700 dark:hover:bg-purple-950/40 dark:hover:text-purple-300"
+                        }`}
+                        title={u.isAdmin ? "Cabut Status Admin" : "Jadikan Admin"}
+                      >
+                        <ShieldCheck className="h-3.5 w-3.5 mr-1" />
+                        {u.isAdmin ? "Cabut Admin" : "Jadikan Admin"}
+                      </Button>
+
+                      {/* Ban/Unban Toggle */}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setConfirmBanUser(u)}
+                        className={`rounded-full p-2 ${
+                          u.is_banned ? "text-destructive hover:bg-destructive/10" : "text-muted-foreground hover:text-destructive"
+                        }`}
+                        title={u.is_banned ? "Buka Blokir Pengguna" : "Blokir / Banned Pengguna"}
+                        disabled={u.id === currentAuthUser?.id}
+                      >
+                        <Ban className="h-4 w-4" />
+                      </Button>
+
+                      {/* Expiry Calendar */}
                       <Button
                         size="sm"
                         variant="ghost"
@@ -196,15 +418,16 @@ export function UserDirectory() {
                           setExpiryDateInput(
                             u.membership_expires_at
                               ? new Date(u.membership_expires_at).toISOString().split("T")[0]
-                              : "",
+                              : ""
                           );
                         }}
                         className="rounded-full p-2"
-                        title="Atur Kadaluarsa"
+                        title="Atur Kadaluarsa Premium"
                       >
                         <Calendar className="h-4 w-4 text-muted-foreground" />
                       </Button>
 
+                      {/* Detail Modal */}
                       <Button
                         size="sm"
                         variant="ghost"
@@ -213,6 +436,18 @@ export function UserDirectory() {
                         title="Lihat Detail Ringkasan"
                       >
                         <Eye className="h-4 w-4 text-muted-foreground" />
+                      </Button>
+
+                      {/* Delete Account */}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setConfirmDeleteUser(u)}
+                        className="rounded-full p-2 text-destructive hover:bg-destructive/10"
+                        title="Hapus Akun Pengguna"
+                        disabled={u.id === currentAuthUser?.id}
+                      >
+                        <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
                   </td>
@@ -256,6 +491,141 @@ export function UserDirectory() {
           </div>
         </div>
       )}
+
+      {/* Confirm Toggle Admin Modal */}
+      {confirmAdminUser && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-2xl">
+            <div className="flex items-center gap-3">
+              <div className="grid h-10 w-10 place-items-center rounded-2xl bg-purple-500/15 text-purple-600">
+                <ShieldCheck className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="font-display font-bold text-foreground">
+                  {confirmAdminUser.isAdmin ? "Cabut Role Admin" : "Jadikan Admin"}
+                </h3>
+                <p className="text-xs text-muted-foreground">{confirmAdminUser.email}</p>
+              </div>
+            </div>
+
+            <p className="mt-4 text-xs text-muted-foreground leading-relaxed">
+              {confirmAdminUser.isAdmin
+                ? `Apakah Anda yakin ingin mencabut hak akses Admin dari ${confirmAdminUser.full_name || confirmAdminUser.email}? Pengguna tidak akan bisa lagi mengakses Back-Office Dashboard.`
+                : `Apakah Anda yakin ingin menjadikan ${confirmAdminUser.full_name || confirmAdminUser.email} sebagai Admin? Pengguna ini akan memiliki akses penuh ke seluruh fitur Back-Office Admin Portal.`}
+            </p>
+
+            <div className="mt-6 flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setConfirmAdminUser(null)}
+                className="rounded-full"
+                disabled={isProcessingAction}
+              >
+                Batal
+              </Button>
+              <Button
+                onClick={handleToggleAdmin}
+                className="rounded-full bg-purple-600 text-white hover:bg-purple-700"
+                disabled={isProcessingAction}
+              >
+                {isProcessingAction ? "Memproses…" : confirmAdminUser.isAdmin ? "Ya, Cabut Admin" : "Ya, Jadikan Admin"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm Ban / Unban Modal */}
+      {confirmBanUser && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-2xl">
+            <div className="flex items-center gap-3">
+              <div className={`grid h-10 w-10 place-items-center rounded-2xl ${confirmBanUser.is_banned ? "bg-emerald-500/15 text-emerald-600" : "bg-red-500/15 text-red-600"}`}>
+                {confirmBanUser.is_banned ? <CheckCircle2 className="h-5 w-5" /> : <Ban className="h-5 w-5" />}
+              </div>
+              <div>
+                <h3 className="font-display font-bold text-foreground">
+                  {confirmBanUser.is_banned ? "Buka Pemblokiran Akun" : "Blokir (Banned) Akun"}
+                </h3>
+                <p className="text-xs text-muted-foreground">{confirmBanUser.email}</p>
+              </div>
+            </div>
+
+            <p className="mt-4 text-xs text-muted-foreground leading-relaxed">
+              {confirmBanUser.is_banned
+                ? `Apakah Anda yakin ingin membuka blokir akun ${confirmBanUser.full_name || confirmBanUser.email}? Pengguna akan dapat masuk dan menggunakan aplikasi kembali.`
+                : `Apakah Anda yakin ingin memblokir akun ${confirmBanUser.full_name || confirmBanUser.email}? Pengguna tidak akan dapat mengakses fitur aplikasi saat diblokir.`}
+            </p>
+
+            <div className="mt-6 flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setConfirmBanUser(null)}
+                className="rounded-full"
+                disabled={isProcessingAction}
+              >
+                Batal
+              </Button>
+              <Button
+                onClick={handleToggleBan}
+                variant={confirmBanUser.is_banned ? "default" : "destructive"}
+                className="rounded-full"
+                disabled={isProcessingAction}
+              >
+                {isProcessingAction
+                  ? "Memproses…"
+                  : confirmBanUser.is_banned
+                  ? "Ya, Buka Blokir"
+                  : "Ya, Blokir Pengguna"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm Delete Account Modal */}
+      {confirmDeleteUser && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="w-full max-w-md rounded-3xl border border-destructive/40 bg-card p-6 shadow-2xl">
+            <div className="flex items-center gap-3">
+              <div className="grid h-10 w-10 place-items-center rounded-2xl bg-destructive/15 text-destructive">
+                <AlertTriangle className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="font-display font-bold text-destructive">Hapus Akun Pengguna</h3>
+                <p className="text-xs text-muted-foreground">{confirmDeleteUser.email}</p>
+              </div>
+            </div>
+
+            <div className="mt-4 rounded-2xl bg-destructive/10 p-3 text-xs text-destructive leading-relaxed">
+              ⚠️ <strong>Peringatan Tindakan Permanen:</strong> Menghapus akun ini akan menghapus seluruh data profil, catatan jurnal emosi, postingan komunitas, dan riwayat pengguna dari sistem secara permanen.
+            </div>
+
+            <p className="mt-3 text-xs text-muted-foreground">
+              Apakah Anda benar-benar yakin ingin menghapus akun <strong>{confirmDeleteUser.full_name || confirmDeleteUser.email}</strong>?
+            </p>
+
+            <div className="mt-6 flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setConfirmDeleteUser(null)}
+                className="rounded-full"
+                disabled={isProcessingAction}
+              >
+                Batal
+              </Button>
+              <Button
+                onClick={handleDeleteUser}
+                variant="destructive"
+                className="rounded-full"
+                disabled={isProcessingAction}
+              >
+                {isProcessingAction ? "Menghapus…" : "Ya, Hapus Permanen"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -265,7 +635,11 @@ function UserProfileModal({ user, onClose }: { user: UserProfile; onClose: () =>
     queryKey: ["admin-user-modal-stats", user.id],
     queryFn: async () => {
       const [{ data: journals }, { data: leads }] = await Promise.all([
-        supabase.from("mood_entries").select("id").eq("user_id", user.id),
+        supabase
+          .from("mood_entries")
+          .select("id")
+          .eq("user_id", user.id)
+          .neq("initial_mood", "COMMUNITY_COMMENT"),
         supabase.from("mentoring_leads").select("id").eq("user_id", user.id),
       ]);
       return {
@@ -280,14 +654,27 @@ function UserProfileModal({ user, onClose }: { user: UserProfile; onClose: () =>
       <div className="relative w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-2xl">
         <button
           onClick={onClose}
-          className="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-full bg-muted text-muted-foreground"
+          className="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-full bg-muted text-muted-foreground hover:bg-muted/80"
         >
           <X className="h-4 w-4" />
         </button>
 
-        <span className="rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
-          Ringkasan Profil Pengguna
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
+            Ringkasan Profil Pengguna
+          </span>
+          {user.isAdmin && (
+            <span className="rounded-full bg-purple-500/15 px-3 py-1 text-xs font-bold text-purple-700 dark:text-purple-300">
+              Admin
+            </span>
+          )}
+          {user.is_banned && (
+            <span className="rounded-full bg-destructive/15 px-3 py-1 text-xs font-bold text-destructive">
+              Diblokir
+            </span>
+          )}
+        </div>
+
         <h2 className="mt-3 font-display text-xl font-bold">{user.full_name || "Tanpa Nama"}</h2>
         <p className="text-xs text-muted-foreground">{user.email}</p>
 
@@ -312,7 +699,13 @@ function UserProfileModal({ user, onClose }: { user: UserProfile; onClose: () =>
             <span className="font-bold text-primary uppercase">{user.membership_status}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-muted-foreground">Kadaluarsa:</span>
+            <span className="text-muted-foreground">Status Akun:</span>
+            <span className={`font-bold ${user.is_banned ? "text-destructive" : "text-emerald-600"}`}>
+              {user.is_banned ? "DIBLOKIR" : "AKTIF"}
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Kadaluarsa Premium:</span>
             <span>
               {user.membership_expires_at
                 ? new Date(user.membership_expires_at).toLocaleDateString("id-ID")

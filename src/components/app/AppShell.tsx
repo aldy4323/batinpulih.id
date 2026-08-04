@@ -13,7 +13,7 @@ const NAV = [
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { profile, isAdmin, isPremium, signOut } = useAuth();
+  const { profile, isAdmin, isPremium, isBanned, signOut } = useAuth();
   const router = useRouter();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isAdminRoute = pathname.startsWith("/admin");
@@ -23,6 +23,29 @@ export function AppShell({ children }: { children: ReactNode }) {
     await signOut();
     router.navigate({ to: "/auth", replace: true });
   };
+
+  if (isBanned) {
+    return (
+      <div className="min-h-screen w-full grid place-items-center bg-background p-4 text-center">
+        <div className="max-w-md space-y-4 rounded-3xl border border-destructive/30 bg-card p-6 shadow-2xl">
+          <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-destructive/15 text-destructive">
+            <Shield className="h-8 w-8" />
+          </div>
+          <h2 className="font-display text-xl font-bold text-foreground">Akun Dinonaktifkan</h2>
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            Akun Anda (<strong>{profile?.email}</strong>) saat ini ditangguhkan / diblokir oleh administrator Teman Pulih.
+            Anda tidak memiliki akses ke fitur aplikasi.
+          </p>
+          <button
+            onClick={handleSignOut}
+            className="w-full rounded-2xl bg-destructive py-3 text-xs font-bold text-destructive-foreground transition hover:opacity-90"
+          >
+            Keluar dari Akun
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (isAdminRoute) {
     return <div className="min-h-screen w-full bg-background text-foreground">{children}</div>;

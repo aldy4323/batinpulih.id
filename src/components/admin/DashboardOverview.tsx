@@ -21,6 +21,7 @@ export function DashboardOverview() {
       const { data, error } = await supabase
         .from("mood_entries")
         .select("*")
+        .neq("initial_mood", "COMMUNITY_COMMENT")
         .order("created_at", { ascending: true });
       if (error) throw error;
       return data;

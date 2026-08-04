@@ -26,6 +26,7 @@ export function ProgresPage() {
       const { data, error } = await supabase
         .from("mood_entries")
         .select("created_at, initial_intensity, post_intensity, initial_mood")
+        .neq("initial_mood", "COMMUNITY_COMMENT")
         .gte("created_at", since)
         .order("created_at", { ascending: true });
       if (error) throw error;

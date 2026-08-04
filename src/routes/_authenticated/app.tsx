@@ -28,6 +28,7 @@ function Dashboard() {
       const { data, error } = await supabase
         .from("mood_entries")
         .select("id, initial_mood, initial_intensity, post_intensity, created_at")
+        .neq("initial_mood", "COMMUNITY_COMMENT")
         .order("created_at", { ascending: false })
         .limit(5);
       if (error) throw error;
