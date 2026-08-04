@@ -159,7 +159,7 @@ export function KomunitasPage() {
 
     const { error } = await supabase.from("community_posts").insert({
       user_id: userData.user.id,
-      content: content.trim().slice(0, 800),
+      content: content.trim().slice(0, 50000),
       is_anonymous: true,
     });
     setBusy(false);
@@ -266,14 +266,14 @@ export function KomunitasPage() {
         <Textarea
           value={content}
           onChange={(e) => setContent(e.target.value)}
-          maxLength={800}
-          rows={4}
+          maxLength={50000}
+          rows={6}
           placeholder="Hari ini aku belajar bahwa tidak apa-apa jika belum sepenuhnya sembuh…"
           className="rounded-2xl border-border/70 text-sm"
         />
         <div className="flex items-center justify-between">
           <span className="text-[11px] text-muted-foreground">
-            🔒 Otomatis Anonim · {content.length}/800
+            🔒 Otomatis Anonim · {content.length.toLocaleString("id-ID")}/50.000 karakter
           </span>
           <Button
             onClick={submit}
