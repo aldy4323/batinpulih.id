@@ -203,6 +203,7 @@ export type Database = {
           email: string | null
           full_name: string | null
           id: string
+          is_banned: boolean
           membership_expires_at: string | null
           membership_status: Database["public"]["Enums"]["membership_status"]
           pin_hash: string | null
@@ -212,6 +213,7 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id: string
+          is_banned?: boolean
           membership_expires_at?: string | null
           membership_status?: Database["public"]["Enums"]["membership_status"]
           pin_hash?: string | null
@@ -221,6 +223,7 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id?: string
+          is_banned?: boolean
           membership_expires_at?: string | null
           membership_status?: Database["public"]["Enums"]["membership_status"]
           pin_hash?: string | null
@@ -250,6 +253,12 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_delete_user: {
+        Args: {
+          target_user_id: string
+        }
+        Returns: undefined
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

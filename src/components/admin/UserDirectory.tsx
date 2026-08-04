@@ -208,14 +208,21 @@ export function UserDirectory() {
     setIsProcessingAction(true);
 
     try {
-      // 1. Try calling the SECURITY DEFINER RPC function for complete deletion from auth.users
+      // 1. Try calling the SECURITY DEFINER RPC function for complete deletion
       const { error: rpcError } = await supabase.rpc("admin_delete_user", {
         target_user_id: confirmDeleteUser.id,
       });
 
       if (rpcError) {
-        console.warn("RPC admin_delete_user failed, falling back to profile deletion:", rpcError.message);
-        // Fallback: Delete from public.profiles directly
+        console.warn("RPC admin_delete_user failed, executing client-side fallback deletion:", rpcError.message);
+        
+        // Manual fallback: Delete user data across all tables where admin has DELETE permissions
+        await supabase.from("user_roles").delete().eq("user_id", confirmDeleteUser.id);
+        await supabase.from("community_comments").delete().eq("user_id", confirmDeleteUser.id);
+        await supabase.from("community_posts").delete().eq("user_id", confirmDeleteUser.id);
+        await supabase.from("mood_entries").delete().eq("user_id", confirmDeleteUser.id);
+        await supabase.from("mentoring_leads").delete().eq("user_id", confirmDeleteUser.id);
+
         const { error: deleteProfileErr } = await supabase
           .from("profiles")
           .delete()
@@ -224,7 +231,7 @@ export function UserDirectory() {
         if (deleteProfileErr) throw deleteProfileErr;
       }
 
-      toast.success(`Akun ${confirmDeleteUser.email || confirmDeleteUser.full_name} berhasil dihapus permanen.`);
+      toast.success(`Akun ${confirmDeleteUser.email || confirmDeleteUser.full_name || "pengguna"} berhasil dihapus permanen.`);
       setConfirmDeleteUser(null);
       qc.invalidateQueries({ queryKey: ["admin-user-directory"] });
     } catch (err: any) {
