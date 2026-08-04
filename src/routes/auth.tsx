@@ -128,31 +128,54 @@ function AuthPage() {
     if (!data) return;
     setBusy(true);
 
-    const formattedPass = formatPassword(data.password);
-    let { error } = await supabase.auth.signInWithPassword({
-      email: data.email,
-      password: formattedPass,
-    });
-
-    // Fallback for older accounts created without formatPassword
-    if (error && data.password !== formattedPass) {
-      const fallbackRes = await supabase.auth.signInWithPassword({
+    try {
+      const formattedPass = formatPassword(data.password);
+      let { error } = await supabase.auth.signInWithPassword({
         email: data.email,
-        password: data.password,
+        password: formattedPass,
       });
-      if (!fallbackRes.error) {
-        error = null;
-      }
-    }
 
-    setBusy(false);
-    if (error) {
-      console.error("[SignIn Error]", error);
-      toast.error(formatAuthError(error.message));
-      return;
+      // Fallback for older accounts created without formatPassword
+      if (error && data.password !== formattedPass) {
+        const fallbackRes = await supabase.auth.signInWithPassword({
+          email: data.email,
+          password: data.password,
+        });
+        if (!fallbackRes.error) {
+          error = null;
+        }
+      }
+
+      if (error) {
+        console.error("[SignIn Error]", error);
+        toast.error(formatAuthError(error.message));
+        return;
+      }
+
+      // Guard: Verify user profile exists and is active (not deleted or banned)
+      const { data: userRes } = await supabase.auth.getUser();
+      if (userRes?.user) {
+        const { data: prof } = await supabase
+          .from("profiles")
+          .select("id, is_banned")
+          .eq("id", userRes.user.id)
+          .maybeSingle();
+
+        if (!prof || prof.is_banned) {
+          await supabase.auth.signOut();
+          toast.error("Akun Anda telah dihapus atau diblokir oleh Admin dan tidak dapat digunakan lagi.");
+          return;
+        }
+      }
+
+      toast.success("Selamat datang kembali. Kamu aman di sini.");
+      navigate({ to: "/app", replace: true });
+    } catch (err: any) {
+      console.error("[SignIn Unexpected Error]", err);
+      toast.error("Terjadi kesalahan saat masuk. Silakan coba lagi.");
+    } finally {
+      setBusy(false);
     }
-    toast.success("Selamat datang kembali. Kamu aman di sini.");
-    navigate({ to: "/app", replace: true });
   };
 
   const signUp = async () => {
@@ -160,39 +183,45 @@ function AuthPage() {
     if (!data) return;
     setBusy(true);
 
-    const formattedPass = formatPassword(data.password);
-    const { data: resData, error } = await supabase.auth.signUp({
-      email: data.email,
-      password: formattedPass,
-      options: {
-        emailRedirectTo: window.location.origin + "/app",
-        data: { full_name: data.fullName || null },
-      },
-    });
-    setBusy(false);
-
-    if (error) {
-      console.error("[SignUp Error]", error);
-      toast.error(formatAuthError(error.message));
-      return;
-    }
-
-    if (resData.session) {
-      toast.success("Akun berhasil dibuat! Selamat datang di Teman Pulih.");
-      navigate({ to: "/app", replace: true });
-    } else {
-      // Auto sign in immediately so user never has to verify email
-      const { error: signInErr } = await supabase.auth.signInWithPassword({
+    try {
+      const formattedPass = formatPassword(data.password);
+      const { data: resData, error } = await supabase.auth.signUp({
         email: data.email,
         password: formattedPass,
+        options: {
+          emailRedirectTo: window.location.origin + "/app",
+          data: { full_name: data.fullName || null },
+        },
       });
-      if (signInErr) {
-        console.error("[Auto SignIn Error]", signInErr);
-        toast.error("Akun berhasil dibuat. Silakan klik 'Masuk' dengan kata sandimu.");
+
+      if (error) {
+        console.error("[SignUp Error]", error);
+        toast.error(formatAuthError(error.message));
         return;
       }
-      toast.success("Akun berhasil dibuat! Selamat datang di Teman Pulih.");
-      navigate({ to: "/app", replace: true });
+
+      if (resData.session) {
+        toast.success("Akun berhasil dibuat! Selamat datang di Teman Pulih.");
+        navigate({ to: "/app", replace: true });
+      } else {
+        // Auto sign in immediately so user never has to verify email
+        const { error: signInErr } = await supabase.auth.signInWithPassword({
+          email: data.email,
+          password: formattedPass,
+        });
+        if (signInErr) {
+          console.error("[Auto SignIn Error]", signInErr);
+          toast.error("Akun berhasil dibuat. Silakan klik 'Masuk' dengan kata sandimu.");
+          return;
+        }
+        toast.success("Akun berhasil dibuat! Selamat datang di Teman Pulih.");
+        navigate({ to: "/app", replace: true });
+      }
+    } catch (err: any) {
+      console.error("[SignUp Unexpected Error]", err);
+      toast.error("Terjadi kesalahan saat mendaftar. Silakan coba lagi.");
+    } finally {
+      setBusy(false);
     }
   };
 

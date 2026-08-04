@@ -92,3 +92,17 @@ END;
 $$;
 
 GRANT EXECUTE ON FUNCTION public.admin_delete_user(UUID) TO authenticated, service_role;
+
+-- 8. Automatic Trigger: When a profile is deleted, purge the corresponding auth.users row
+CREATE OR REPLACE FUNCTION public.handle_deleted_user_cleanup()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, auth AS $$
+BEGIN
+  DELETE FROM auth.users WHERE id = OLD.id;
+  RETURN OLD;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS tr_on_profile_deleted ON public.profiles;
+CREATE TRIGGER tr_on_profile_deleted
+  AFTER DELETE ON public.profiles
+  FOR EACH ROW EXECUTE FUNCTION public.handle_deleted_user_cleanup();
