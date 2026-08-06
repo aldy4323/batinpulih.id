@@ -19,7 +19,7 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
     {
       id: "welcome",
       sender: "assistant",
-      content: "Halo! Saya Life Coach & Psikolog AI Teman Pulih. Bagaimana kondisi hatimu hari ini? Ceritakan apa saja yang sedang kamu rasakan, saya siap mendengarkan dan mendampingimu dengan empati tanpa menghakimi. 🌿",
+      content: "Halo Sahabat, aku Teman Pulih AI — representasi digital dari Aldi Wonk Aksan (Professional Life Coach & Certified Clinical Hypnotherapist). Aku hadir 24/7 untuk mendampingi dan mendengarkan keluh kesahmu di ruang aman yang tenang tanpa penghakiman ini. 🌿\n\nBagaimana kondisi batin dan pikiranmu hari ini? Silakan ceritakan apa saja yang sedang membuat dadamu terasa berat atau sesak...",
       created_at: new Date().toISOString(),
     },
   ]);
@@ -61,6 +61,7 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
         userEmail: activeEmail,
         userName: activeName,
         userContent: text,
+        history: messages,
       });
 
       setSessionId(res.sessionId);

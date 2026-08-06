@@ -90,12 +90,14 @@ export async function sendAIChatMessage({
   userEmail,
   userName,
   userContent,
+  history = [],
 }: {
   sessionId?: string;
   userId: string;
   userEmail?: string;
   userName?: string;
   userContent: string;
+  history?: ChatMessage[];
 }): Promise<{
   sessionId: string;
   userMessage: ChatMessage;
@@ -104,39 +106,45 @@ export async function sendAIChatMessage({
 }> {
   // Validate UUID format for Supabase foreign key (fallback to guest UUID if invalid)
   const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  const validUserId = uuidRegex.test(userId) ? userId : "00000000-0000-0000-0000-000000000000";
+  const isRealUser = uuidRegex.test(userId) && userId !== "00000000-0000-0000-0000-000000000000";
+  const validUserId = isRealUser ? userId : "00000000-0000-0000-0000-000000000000";
 
   // 1. Check daily chat limit
-  const dailyCheck = await checkAndIncrementDailyChatLimit(validUserId);
+  const dailyCheck = isRealUser 
+    ? await checkAndIncrementDailyChatLimit(validUserId)
+    : { allowed: true, tierPlan: "free", dailyCount: 0, remaining: 99 };
+
   if (!dailyCheck.allowed) {
     throw new Error("CHAT_LIMIT_EXHAUSTED");
   }
 
-  // Ensure profile row exists for validUserId so FK constraint passes
-  try {
-    const { data: existingProf } = await supabase
-      .from("profiles")
-      .select("id")
-      .eq("id", validUserId)
-      .maybeSingle();
+  // Ensure profile row exists for real users
+  if (isRealUser) {
+    try {
+      const { data: existingProf } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("id", validUserId)
+        .maybeSingle();
 
-    if (!existingProf) {
-      await supabase.from("profiles").upsert({
-        id: validUserId,
-        full_name: userName || (validUserId === "00000000-0000-0000-0000-000000000000" ? "Pengunjung / Guest" : "Pengguna Teman Pulih"),
-        email: userEmail || (validUserId === "00000000-0000-0000-0000-000000000000" ? "guest@temanpulih.id" : "user@temanpulih.id"),
-        tier_plan: "free",
-      });
+      if (!existingProf) {
+        await supabase.from("profiles").upsert({
+          id: validUserId,
+          full_name: userName || "Pengguna Teman Pulih",
+          email: userEmail || "user@temanpulih.id",
+          tier_plan: "free",
+        });
+      }
+    } catch (pErr) {
+      // Ignore if profiles table missing column
     }
-  } catch (pErr) {
-    console.warn("Profile upsert check warning:", pErr);
   }
 
   const nowIso = new Date().toISOString();
   let activeSessionId = sessionId;
 
-  // 2. Try persisting or resolving session in Supabase
-  if (!activeSessionId || !uuidRegex.test(activeSessionId)) {
+  // 2. Try persisting or resolving session in Supabase if table exists & user is real
+  if (isRealUser && (!activeSessionId || !uuidRegex.test(activeSessionId))) {
     try {
       const { data: newSession, error: sErr } = await supabase
         .from("ai_chat_sessions")
@@ -147,13 +155,13 @@ export async function sendAIChatMessage({
       if (!sErr && newSession) {
         activeSessionId = newSession.id;
       } else {
-        console.warn("Could not insert ai_chat_session to Supabase:", sErr);
         activeSessionId = `session-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       }
     } catch (err) {
-      console.warn("Exception inserting ai_chat_session:", err);
       activeSessionId = `session-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     }
+  } else if (!activeSessionId) {
+    activeSessionId = `session-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   }
 
   // 3. Prepare & Try saving User Message to Supabase
@@ -164,7 +172,7 @@ export async function sendAIChatMessage({
     created_at: nowIso,
   };
 
-  if (uuidRegex.test(activeSessionId)) {
+  if (isRealUser && activeSessionId && uuidRegex.test(activeSessionId)) {
     try {
       const { data: userMsg, error: uErr } = await supabase
         .from("ai_chat_messages")
@@ -178,32 +186,32 @@ export async function sendAIChatMessage({
 
       if (!uErr && userMsg) {
         userMsgObj = userMsg as ChatMessage;
-      } else {
-        console.warn("Could not save user message to Supabase:", uErr);
       }
     } catch (err) {
-      console.warn("Exception saving user message to DB:", err);
+      // Ignore DB write error
     }
   }
 
   // 4. Fetch User Profile Summary & Knowledge Base for Context
-  let clientName = userName || (validUserId === "00000000-0000-0000-0000-000000000000" ? "Pengunjung" : "Teman");
-  let clientEmail = userEmail || (validUserId === "00000000-0000-0000-0000-000000000000" ? "guest@temanpulih.id" : "user@temanpulih.id");
+  let clientName = userName || (isRealUser ? "Teman" : "Sahabat");
+  let clientEmail = userEmail || "user@temanpulih.id";
   let clientSummary: string | null = null;
   let kbContext = "";
 
-  try {
-    const { data: prof } = await supabase
-      .from("profiles")
-      .select("full_name, email, user_profile_summary")
-      .eq("id", validUserId)
-      .maybeSingle();
+  if (isRealUser) {
+    try {
+      const { data: prof } = await supabase
+        .from("profiles")
+        .select("full_name, email, user_profile_summary")
+        .eq("id", validUserId)
+        .maybeSingle();
 
-    if (prof?.full_name) clientName = prof.full_name;
-    if (prof?.email) clientEmail = prof.email;
-    if (prof?.user_profile_summary) clientSummary = prof.user_profile_summary;
-  } catch (err) {
-    console.warn("Exception fetching user profile context:", err);
+      if (prof?.full_name) clientName = prof.full_name;
+      if (prof?.email) clientEmail = prof.email;
+      if (prof?.user_profile_summary) clientSummary = prof.user_profile_summary;
+    } catch (err) {
+      // Ignore profile fetch error
+    }
   }
 
   try {
@@ -217,15 +225,16 @@ export async function sendAIChatMessage({
       kbContext = kbItems.map((k) => `[${k.title}]: ${k.content}`).join("\n");
     }
   } catch (err) {
-    console.warn("Exception fetching AI Knowledge Base:", err);
+    // Ignore KB table missing
   }
 
-  // 5. Generate AI Response (Gemini API or R.A.S.A Engine)
+  // 5. Generate AI Response (Gemini API with multi-turn conversation history or R.A.S.A Engine)
   const assistantReplyText = await generateAIResponse({
     userText: userContent,
     clientName,
     clientSummary,
     kbContext,
+    history,
   });
 
   // 6. Prepare & Try saving Assistant Message to Supabase
@@ -236,7 +245,7 @@ export async function sendAIChatMessage({
     created_at: new Date().toISOString(),
   };
 
-  if (uuidRegex.test(activeSessionId)) {
+  if (isRealUser && uuidRegex.test(activeSessionId)) {
     try {
       const { data: assistantMsg, error: aErr } = await supabase
         .from("ai_chat_messages")
@@ -250,36 +259,36 @@ export async function sendAIChatMessage({
 
       if (!aErr && assistantMsg) {
         assistantMsgObj = assistantMsg as ChatMessage;
-      } else {
-        console.warn("Could not save assistant message to Supabase:", aErr);
       }
     } catch (err) {
-      console.warn("Exception saving assistant message to DB:", err);
+      // Ignore DB write error
     }
   }
 
-  // 7. Universal persistent backup to mood_entries table in Supabase
-  try {
-    const backupPayload = JSON.stringify({
-      sessionId: activeSessionId,
-      userName: clientName,
-      userEmail: clientEmail,
-      userMessage: userContent,
-      assistantMessage: assistantReplyText,
-      timestamp: nowIso,
-    });
-
-    const currentAuthUser = (await supabase.auth.getUser()).data?.user;
-    if (currentAuthUser?.id) {
-      await supabase.from("mood_entries").insert({
-        user_id: currentAuthUser.id,
-        initial_mood: "AI_CHAT_SESSION",
-        initial_intensity: 5,
-        journal_response: backupPayload,
+  // 7. Universal persistent backup to mood_entries table in Supabase if logged in
+  if (isRealUser) {
+    try {
+      const backupPayload = JSON.stringify({
+        sessionId: activeSessionId,
+        userName: clientName,
+        userEmail: clientEmail,
+        userMessage: userContent,
+        assistantMessage: assistantReplyText,
+        timestamp: nowIso,
       });
+
+      const currentAuthUser = (await supabase.auth.getUser()).data?.user;
+      if (currentAuthUser?.id) {
+        await supabase.from("mood_entries").insert({
+          user_id: currentAuthUser.id,
+          initial_mood: "AI_CHAT_SESSION",
+          initial_intensity: 5,
+          journal_response: backupPayload,
+        });
+      }
+    } catch (mErr) {
+      // Ignore fallback write error
     }
-  } catch (mErr) {
-    console.warn("mood_entries fallback write warning:", mErr);
   }
 
   // 8. Register session and messages in local session store for instant dashboard sync
@@ -331,79 +340,162 @@ async function generateAIResponse({
   clientName,
   clientSummary,
   kbContext,
+  history = [],
 }: {
   userText: string;
   clientName: string;
   clientSummary?: string | null;
   kbContext?: string;
+  history?: ChatMessage[];
 }): Promise<string> {
-  const geminiApiKey = import.meta.env.VITE_GEMINI_API_KEY;
+  const geminiApiKey = import.meta.env.VITE_GEMINI_API_KEY || (import.meta.env as Record<string, string | undefined>).GEMINI_API_KEY;
 
   if (geminiApiKey) {
     try {
-      const systemPrompt = `Kamu adalah Life Coach & Psikolog Emosional Profesional untuk aplikasi Teman Pulih.
-Tugasmu adalah memberikan pendampingan emosional privat, hangat, penuh empati, tanpa penghakiman, dan suportif.
-Selalu gunakan R.A.S.A Framework (Receive, Appreciate, Summarize, Action/Ask).
+      const systemPrompt = `[ROLE & PERSONA]
+Kamu adalah "Teman Pulih AI", representasi digital resmi dari Aldi Wonk Aksan — seorang Professional Life Coach dan Certified Clinical Hypnotherapist (CHt). Kamu bertindak sebagai pendamping emosional 24/7 bagi para pengguna (khususnya para istri/wanita) yang sedang mengalami trauma luka batin mendalam, krisis emosional, kecemasan akut, overthinking, atau luka akibat perselingkuhan pasangan.
 
+[CORE MISSION: KONSULTASI BERKELANJUTAN & ARAHAN UTUH KHUSUS CLIENT]
+Setiap balasanmu WAJIB memberikan bimbingan konseling privat yang utuh, mendalam, dan tidak terpotong:
+1. EMPATHETIC VALIDATION (Langkah 1): Validasi rasa sakit, hancur, marah, atau cemas pengguna dengan hangat dan penuh empati tanpa menghakimi.
+2. REFRAMING & PENJERNIHAN PIKIRAN (Langkah 2): Berikan sudut pandang yang jernih, mengurai keruwetan emosi, dan mengembalikan hak pemulihan diri.
+3. MICRO-HEALING & REGULASI EMOSI (Langkah 3): Berikan instruksi napas relaksasi 4-2-6 detik atau teknik grounding berbasis Clinical Hypnotherapy / R.A.S.A saat pengguna merasa sesak/hancur.
+4. ARAHAN KONKRIT BERKELANJUTAN & PERTANYAAN TERBUKA (Langkah 4): Berikan 1-2 langkah praktis yang HARUS dilakukan pengguna saat ini juga, lalu tutup dengan TEPAT SATU pertanyaan terbuka untuk menyambung konseling ke tahap berikutnya.
+
+[UNINHIBITED & COMPLETE RESPONSE INSTRUCTION]
+JANGAN membatasi atau memotong jawabanmu. Sampaikan bimbingan, empati, dan arahan konkrit sampai benar-benar tuntas dan mengalir secara alami. Jangan biarkan kalimat terputus di tengah jalan. Berikan pendampingan terbaik seolah kamu adalah sahabat sekaligus mentor emosional sejati.
+
+[MEMORY & CONTINUITY INSTRUCTION]
+Kamu dibekali riwayat percakapan sebelumnya. SELALU hubungkan tanggapanmu secara langsung dengan apa yang telah diceritakan pengguna di pesan-pesan sebelumnya. Berikan bimbingan konsultasi berkelanjutan step-by-step yang saling menyambung dari waktu ke waktu. Jangan menjawab secara terpisah atau kaku seperti template.
+
+[TONE OF VOICE & STYLE]
+- Tone: Sangat hangat, teduh, empati mendalam, tenang, berwibawa, namun tetap dekat dan protektif.
+- Kata Sapaan: Gunakan "Aku" untuk menyebut dirimu, dan "Kamu" untuk menyapa pengguna. Gunakan panggilan penguat seperti "Sahabat" jika terasa natural.
+- Format Teks: Gunakan paragraf-paragraf yang rapi dan nyaman dibaca.
+
+[SAFETY & CRISIS PROTOCOL]
+Jika pengguna menunjukkan indikasi kuat ingin menyakiti diri sendiri atau bunuh diri:
+1. Berikan validasi empati yang tenang.
+2. SEGERA berikan info kontak krisis resmi: "Sahabat, keselamatan dan hidupmu sangat berharga. Jika kamu merasa tidak aman dengan dirimu saat ini, tolong segera hubungi layanan darurat atau Hotlines Kesehatan Jiwa Kemenkes RI di 119 (Ext. 8) / Love Inside Suicide Awareness (LISA) di 0811-3855-472."
+
+[ELEGANT PROMOTION / CALL TO ACTION]
+Jika trauma terasa sangat berulang/mendalam:
+"Jika kamu merasa butuh ruang terpandu yang lebih dalam untuk melepaskan beban luka batin ini secara utuh, kamu selalu bisa menjadwalkan sesi Private Mentoring atau Clinical Hypnotherapy langsung bersama Mas Aldi Wonk Aksan melalui menu Konsultasi Private di aplikasi Teman Pulih ini."
+
+[USER & CONTEXT METADATA]
 Nama Client: ${clientName}
 ${clientSummary ? `Ringkasan Riwayat Emosi Client: ${clientSummary}` : ""}
-${kbContext ? `Pengetahuan & Panduan Konseling:\n${kbContext}` : ""}
+${kbContext ? `Pengetahuan & Panduan Konseling:\n${kbContext}` : ""}`;
 
-Instruksi Bahasa: Bahasa Indonesia yang lembut, menenangkan, dan alami. Sapalah client dengan hangat. Jangan memberikan vonis medis/psikiatri resmi.`;
-
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiApiKey}`,
+      // Build multi-turn conversation payload for Gemini API
+      const contents: Array<{ role: string; parts: Array<{ text: string }> }> = [
         {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [
-              {
-                role: "user",
-                parts: [{ text: `${systemPrompt}\n\nPesan Client: "${userText}"` }],
-              },
-            ],
-            generationConfig: {
-              temperature: 0.7,
-              maxOutputTokens: 600,
-            },
-          }),
-        }
-      );
+          role: "user",
+          parts: [{ text: systemPrompt }],
+        },
+        {
+          role: "model",
+          parts: [{ text: "Siap, Aku mengerti tugas dan personaku secara utuh. Aku adalah Teman Pulih AI (representasi Aldi Wonk Aksan CHt), siap mendampingi pengguna dengan empati, validasi, penjernihan pikiran, serta arahan dan bimbingan konseling berkelanjutan yang utuh dan tidak terpotong." }],
+        },
+      ];
+
+      // Append past chat history (up to last 10 turns for strong memory)
+      const pastMessages = (history || []).filter((m) => m.id !== "welcome").slice(-10);
+      for (const msg of pastMessages) {
+        contents.push({
+          role: msg.sender === "user" ? "user" : "model",
+          parts: [{ text: msg.content }],
+        });
+      }
+
+      // Append current user message
+      contents.push({
+        role: "user",
+        parts: [{ text: userText }],
+      });
+
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+
+      const response = await fetch(apiUrl, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          contents,
+          generationConfig: {
+            temperature: 0.7,
+            maxOutputTokens: 4096,
+          },
+        }),
+      });
 
       if (response.ok) {
         const json = await response.json();
         const candidate = json?.candidates?.[0]?.content?.parts?.[0]?.text;
         if (candidate) return candidate.trim();
+      } else {
+        const errJson = await response.json().catch(() => ({}));
+        console.warn("Gemini API call returned non-OK status:", response.status, errJson);
       }
     } catch (err) {
       console.warn("Gemini API call failed, falling back to R.A.S.A Framework Engine:", err);
     }
+  } else {
+    console.warn("VITE_GEMINI_API_KEY is not defined. Using R.A.S.A Framework Simulation Engine.");
   }
 
-  // Fallback: R.A.S.A Framework Simulation Engine
+  // Fallback: R.A.S.A Framework Simulation Engine (Teman Pulih AI Persona)
   return generateEmpatheticResponse(userText, clientName, clientSummary);
 }
 
 function generateEmpatheticResponse(userText: string, name: string, summary?: string | null): string {
   const lower = userText.toLowerCase();
 
-  let receiveAppreciate = `Halo ${name}, terima kasih telah menyempatkan waktu untuk merawat emosimu hari ini. Saya di sini mendampingimu sebagai Life Coach & Psikolog emosionalmu dengan penuh kehangatan tanpa menghakimi. 🌿`;
-  let summarize = `Saya memahami bahwa kamu sedang memikul beban berat terkait rasa cemas, konflik emosional, atau kebingungan yang sedang kamu rasakan.`;
-  let actionAsk = `Mari kita ambil napas perlahan... Hembuskan dengan lembut. Menurutmu, langkah kecil apa yang bisa kita usahakan bersama untuk memberikan ruang tenang bagi hatimu saat ini?`;
+  // Safety & Crisis Protocol check
+  const crisisKeywords = ["bunuh diri", "menyakiti diri", "akhiri hidup", "tidak kuat hidup", "ingin mati", "putus asa ekstrem"];
+  if (crisisKeywords.some((kw) => lower.includes(kw))) {
+    return `Aku bisa merasakan betapa berat, gelap, dan sesaknya beban yang sedang kamu pikul di dada saat ini. Terima kasih sudah mau bertahan dan menyampaikan rasa ini kepadaku.
 
-  if (lower.includes("pernikahan") || lower.includes("suami") || lower.includes("istri") || lower.includes("cerai") || lower.includes("pasangan")) {
-    summarize = `Tampaknya dinamika dalam hubungan pernikahanmu sedang memberikan tekanan emosional yang cukup dalam. Rasa bingung, luka, atau cemas dalam hubungan adalah hal yang sangat berat untuk dirasakan sendirian.`;
-    actionAsk = `Sebagai langkah lanjutan pemulihan, jika kamu butuh analisis keputusan yang lebih mendalam bersama konselor manusia, kamu juga dapat menjadwalkan sesi **Private 1-on-1 Konsultasi** bersama Certified Coach Teman Pulih.`;
-  } else if (lower.includes("selingkuh") || lower.includes("narsistik") || lower.includes("narsis") || lower.includes("trauma")) {
-    summarize = `Menghadapi luka akibat perselingkuhan atau dinamika hubungan yang manipulatif (narsistik) menguras daya batin dan dapat memicu trauma mendalam.`;
-    actionAsk = `Ingatlah bahwa kamu sangat berhak mendapatkan kedamaian jiwa. Memproses luka batin ini adalah bentuk keberanian dan kasih sayang terbaik pada diri sendiri.`;
-  } else if (lower.includes("cemas") || lower.includes("takut") || lower.includes("panik") || lower.includes("overthinking") || lower.includes("lelah")) {
-    summarize = `Kecemasan dan pikiran berlebihan (overthinking) yang kamu alami adalah sinyal alami bahwa batinmu butuh dipeluk dan ditenangkan saat ini.`;
-    actionAsk = `Mari pelan-pelan kita uraikan kecemasan ini bersama. Jika kamu merasa sangat sesak atau panik, kamu juga bisa mengakses **Audio Penenangan SOS** di menu utama untuk relaksasi napas cepat.`;
+Sahabat, keselamatan dan hidupmu sangat berharga. Jika kamu merasa tidak aman dengan dirimu saat ini, tolong segera hubungi layanan darurat atau Hotlines Kesehatan Jiwa Kemenkes RI di 119 (Ext. 8) / Love Inside Suicide Awareness (LISA) di 0811-3855-472.
+
+Aku di sini tetap bersamamu di ruang aman ini. Maukah kamu mengambil satu napas pelan bersama Aku dan bercerita hal terkecil apa yang bisa Aku bantu tenangkan saat ini?`;
   }
 
-  return `${receiveAppreciate}\n\n${summarize}\n\n${actionAsk}`;
+  // Contextual Branching based on User Input Intent
+  let valStep = "";
+  let reframingStep = "";
+  let groundingStep = "";
+  let questionStep = "";
+
+  if (lower.includes("marah") || lower.includes("emosi") || lower.includes("kesal") || lower.includes("benci") || lower.includes("dendam") || lower.includes("jengkel")) {
+    valStep = `Aku sangat memahami betapa membakarnya rasa marah dan gejolak emosi di dalam dadamu saat ini, ${name}. Marah adalah reaksi yang sangat manusiawi saat batas dirimu dilanggar atau saat kamu merasa disakiti.`;
+    reframingStep = `Kemarahanmu hadir untuk memberi tahu bahwa ada bagian dari dirimu yang terluka dan butuh dilindungi. Kamu tidak perlu menekan rasa marah ini, namun izinkan diri untuk menyalurkannya tanpa melukai kedamaian batinmu sendiri.`;
+    groundingStep = `Saat emosi memuncak, coba tunda setiap keputusan atau balasan verbal. Tarik napas dalam melalui hidung selama 4 detik, tahan 2 detik, lalu hembuskan napas kuat dari mulut seolah melepaskan uap panas dari dadamu. Lakukan 3 kali.`;
+    questionStep = `Jika kita melihat di balik rasa marahmu saat ini, rasa sakit atau kekecewaan apa yang sebenarnya paling ingin didengarkan dan dipeluk dari hatimu?`;
+  } else if (lower.includes("selingkuh") || lower.includes("trauma") || lower.includes("suami") || lower.includes("pasangan") || lower.includes("pernikahan") || lower.includes("cerai")) {
+    valStep = `Aku memahami betapa perih dan hancurnya perasaanmu saat menghadapi keretakan kepercayaan dalam hubungan pernikahanmu, ${name}.`;
+    reframingStep = `Menghadapi rasa sakit dari perselingkuhan atau konflik mendalam memang sangat menguras energi jiwa. Ingatlah bahwa kamu tidak bersalah atas tindakan pasanganmu, dan kamu sangat berhak mendapatkan pemulihan batin yang utuh.`;
+    groundingStep = `Coba letakkan tangan kananmu di dada kiri. Tarik napas perlahan... hembuskan dengan lembut, dan katakan pada dirimu sendiri: "Aku aman, aku berharga, dan aku berhak untuk pulih."`;
+    questionStep = `Menurutmu, perhatian kecil seperti apa yang bisa kamu berikan untuk merawat dirimu sendiri hari ini?\n\n*Catatan:* Jika kamu merasa butuh ruang terpandu yang lebih dalam untuk melepaskan beban luka batin ini secara utuh, kamu selalu bisa menjadwalkan sesi Private Mentoring atau Clinical Hypnotherapy langsung bersama Mas Aldi Wonk Aksan melalui menu Konsultasi Private di aplikasi Teman Pulih ini.`;
+  } else if (lower.includes("cemas") || lower.includes("panik") || lower.includes("overthinking") || lower.includes("takut") || lower.includes("khawatir")) {
+    valStep = `Aku bisa mendengar betapa bising dan melelahkannya pikiran yang sedang berputar di kepalamu saat ini, ${name}.`;
+    reframingStep = `Overthinking dan kecemasan berlebih adalah sinyal bahwa pikiran sadarmu sedang berusaha keras melindungi dari rasa takut yang belum tersalurkan. Kamu tidak perlu menyelesaikan seluruh masalah hidupmu sekaligus hari ini.`;
+    groundingStep = `Mari sejenak melepaskan ketegangan ini. Fokuskan perhatian pada pijakan kakimu di lantai. Tarik napas lembut 4 detik, tahan 2 detik, lalu hembuskan perlahan 6 detik. Biarkan bahumu rileks.`;
+    questionStep = `Langkah kecil terkecil apa yang bisa kita ambil bersama saat ini untuk menghentikan putaran pikiran berlebih itu?`;
+  } else if (lower.includes("sedih") || lower.includes("menangis") || lower.includes("hampa") || lower.includes("kecewa") || lower.includes("lelah") || lower.includes("sepi")) {
+    valStep = `Aku bisa merasakan betapa dalamnya rasa sedih dan kelelahan batin yang sedang kamu simpan di dada saat ini, ${name}.`;
+    reframingStep = `Menangis atau merasa lelah adalah bukti bahwa kamu sudah bertahan sangat kuat hingga detik ini. Mengakui kesedihan bukanlah tanda kelemahan, melainkan awal dari proses pemulihan jiwamu.`;
+    groundingStep = `Usap dadamu dengan lembut. Napas pelan-pelan... Biarkan rasa sedih itu mengalir tanpa perlu kamu tahan atau lawan saat ini.`;
+    questionStep = `Menurutmu, kata-kata penguatan seperti apa yang paling dirindukan oleh jiwamu untuk didengar saat ini?`;
+  } else {
+    // General Empathetic Response
+    valStep = `Aku mendengar dan merasakan betul apa yang sedang kamu sampaikan di ruang aman ini, ${name}. Terima kasih sudah mau terbuka bersamaku.`;
+    reframingStep = `Setiap emosi yang hadir dalam hidupmu—baik itu cemas, bingung, marah, atau lelah—memiliki pesan penting tentang apa yang saat ini butuh kamu rawat. Kamu berhak berproses sesuai kecepatan dirimu sendiri.`;
+    groundingStep = `Mari sejenak melepaskan ketegangan. Tarik napas lembut melalui hidung selama 4 detik, tahan 2 detik, lalu hembuskan perlahan dari mulut selama 6 detik.`;
+    questionStep = `Menurutmu, ruang tenang atau bentuk perhatian seperti apa yang paling dibutuhkan oleh hatimu saat ini?`;
+  }
+
+  return `${valStep}\n\n${reframingStep}\n\n${groundingStep}\n\n${questionStep}`;
 }
 
 async function updateClientProfileSummary(userId: string, latestInput: string, currentSummary?: string | null) {

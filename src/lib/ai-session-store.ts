@@ -123,7 +123,7 @@ const INITIAL_SEED_MESSAGES: Record<string, ChatMessageRow[]> = {
       id: "msg-1-2",
       session_id: "seed-session-1",
       sender: "assistant",
-      content: "Halo Siti, terima kasih telah menyempatkan waktu untuk merawat emosimu hari ini. Saya di sini mendampingimu sebagai Life Coach & Psikolog emosionalmu dengan penuh kehangatan tanpa menghakimi. 🌿\n\nSaya memahami bahwa dinamika komunikasi dalam hubungan pernikahanmu sedang memberikan tekanan emosional yang cukup dalam. Rasa bingung, luka, atau cemas dalam hubungan adalah hal yang sangat berat untuk dirasakan sendirian.\n\nMari kita ambil napas perlahan... Hembuskan dengan lembut. Menurutmu, langkah kecil apa yang bisa kita usahakan bersama untuk memberikan ruang tenang bagi hatimu saat ini?",
+      content: "Aku bisa merasakan betapa berat dan sesaknya beban yang sedang kamu pikul di dada saat ini, Siti. Terima kasih sudah berani membuka ruang aman ini bersamaku. 🌿\n\nAku memahami betapa perih dan hancurnya perasaanmu saat menghadapi keretakan kepercayaan dalam hubungan pernikahanmu. Menghadapi luka trauma perselingkuhan memang menguras energi jiwa, namun ingatlah bahwa kamu tidak bersalah atas tindakan pasanganmu, dan kamu sangat berhak atas pemulihan yang utuh.\n\nMari sejenak melepaskan ketegangan ini. Tarik napas lembut melalui hidung selama 4 detik... tahan 2 detik... lalu hembuskan perlahan dari mulut selama 6 detik. Biarkan bahumu rileks dan rasakan dadamu menjadi sedikit lebih lapang.\n\nMenurutmu, perhatian kecil seperti apa yang bisa kamu berikan untuk dirimu sendiri hari ini?",
       created_at: new Date(Date.now() - 1000 * 60 * 24).toISOString(),
     },
   ],
@@ -139,7 +139,7 @@ const INITIAL_SEED_MESSAGES: Record<string, ChatMessageRow[]> = {
       id: "msg-2-2",
       session_id: "seed-session-2",
       sender: "assistant",
-      content: "Halo Dian, terima kasih sudah mau jujur pada diri sendiri dan bercerita di sini. 🌿\n\nKelelahan batin yang kamu rasakan adalah sinyal bahwa daya emosionalmu sudah terlalu banyak terkuras. Sangat wajar jika kamu merasa terluka saat pengorbananmu terasa kurang dihargai.\n\nMari pelan-pelan kita uraikan beban ini. Ingatlah bahwa kamu sangat berhak mendapatkan kedamaian jiwa.",
+      content: "Aku bisa mendengar betapa lelah dan sesaknya perasaan yang sedang kamu simpan di dada saat ini, Dian. Terima kasih sudah mau jujur pada diri sendiri dan bercerita bersamaku. 🌿\n\nKelelahan batin yang kamu rasakan adalah sinyal alami bahwa daya emosionalmu sudah terlalu banyak terkuras. Sangat wajar jika kamu merasa terluka saat pengorbananmu tidak dihargai, namun ingatlah bahwa nilai dirimu tidak pernah berkurang hanya karena orang lain belum mampu menghargainya.\n\nCoba letakkan tangan kananmu di dada kiri. Tarik napas perlahan... hembuskan dengan lembut, dan bisikkan pada hatimu: 'Aku aman, aku berharga, dan aku berhak untuk pulih.'\n\nMenurutmu, kebutuhan emosional apa yang paling dirindukan oleh hatimu saat ini agar bisa merasa lebih tenang?",
       created_at: new Date(Date.now() - 1000 * 60 * 119).toISOString(),
     },
   ],
@@ -220,46 +220,23 @@ export async function fetchAllAISessions(): Promise<SessionWithProfile[]> {
     sessionMap.set(s.id, s);
   }
 
-  // 3. Try fetching from Supabase DB
+  // 3. Try fetching from Supabase DB only if authenticated user session is active
   try {
-    const { data: dbSessions, error } = await supabase
-      .from("ai_chat_sessions")
-      .select("*, profiles(full_name, email, user_profile_summary)")
-      .order("created_at", { ascending: false });
-
-    if (!error && dbSessions && dbSessions.length > 0) {
-      for (const s of dbSessions) {
-        sessionMap.set(s.id, s as SessionWithProfile);
-      }
-    } else {
-      // Fallback query without profiles join
-      const { data: rawSessions } = await supabase
+    const authSession = (await supabase.auth.getSession()).data?.session;
+    if (authSession?.user?.id) {
+      const { data: dbSessions, error } = await supabase
         .from("ai_chat_sessions")
-        .select("*")
+        .select("*, profiles(full_name, email, user_profile_summary)")
         .order("created_at", { ascending: false });
 
-      if (rawSessions && rawSessions.length > 0) {
-        const userIds = Array.from(new Set(rawSessions.map((r) => r.user_id)));
-        const { data: userProfiles } = await supabase
-          .from("profiles")
-          .select("id, full_name, email, user_profile_summary")
-          .in("id", userIds);
-
-        const profMap = new Map((userProfiles || []).map((p) => [p.id, p]));
-
-        for (const s of rawSessions) {
-          const prof = profMap.get(s.user_id);
-          sessionMap.set(s.id, {
-            ...s,
-            profiles: prof
-              ? { full_name: prof.full_name, email: prof.email, user_profile_summary: prof.user_profile_summary }
-              : { full_name: "Client", email: null, user_profile_summary: null },
-          } as SessionWithProfile);
+      if (!error && dbSessions && dbSessions.length > 0) {
+        for (const s of dbSessions) {
+          sessionMap.set(s.id, s as SessionWithProfile);
         }
       }
     }
   } catch (err) {
-    console.warn("Supabase fetchAllAISessions error, using local fallback:", err);
+    // Ignore DB query errors for session list
   }
 
   // 4. Also fetch fail-safe backup sessions stored in mood_entries table

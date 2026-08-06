@@ -13,6 +13,12 @@
       "skillPath": "skills/fullstack-guardian/SKILL.md",
       "computedHash": "2d3533f91951f2c8626eaeb7ffb33e40727bca85545a8e63f97e35939957e1a4"
     },
+    "gemini-live-api-dev": {
+      "source": "google-gemini/gemini-skills",
+      "sourceType": "github",
+      "skillPath": "skills/gemini-live-api-dev/SKILL.md",
+      "computedHash": "d4d52c9a639bd79fe5eeef0722a9d4d6ed256b99172375b60e96920c8b111836"
+    },
     "supabase": {
       "source": "supabase/agent-skills",
       "sourceType": "github",

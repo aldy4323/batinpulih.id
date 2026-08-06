@@ -49,7 +49,7 @@ function KonsultasiAIPage() {
     {
       id: "welcome",
       sender: "assistant",
-      content: "Selamat datang di Ruang Konsultasi AI Teman Pulih. Saya adalah Life Coach & Psikolog emosionalmu. Bagaimana kondisi batin dan pikiranmu hari ini? Silakan ceritakan apa saja yang sedang membebanimu — di sini adalah ruang aman tanpa penghakiman. 🌿",
+      content: "Halo Sahabat, aku Teman Pulih AI — representasi digital dari Aldi Wonk Aksan (Professional Life Coach & Certified Clinical Hypnotherapist). Aku hadir 24/7 untuk mendampingi dan mendengarkan keluh kesahmu di ruang aman yang tenang tanpa penghakiman ini. 🌿\n\nBagaimana kondisi batin dan pikiranmu hari ini? Silakan ceritakan apa saja yang sedang membuat dadamu terasa berat atau sesak...",
       created_at: new Date().toISOString(),
     },
   ]);
@@ -89,6 +89,7 @@ function KonsultasiAIPage() {
         userEmail: activeEmail,
         userName: activeName,
         userContent: text,
+        history: messages,
       });
 
       setSessionId(res.sessionId);
