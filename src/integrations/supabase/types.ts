@@ -207,6 +207,11 @@ export type Database = {
           membership_expires_at: string | null
           membership_status: Database["public"]["Enums"]["membership_status"]
           pin_hash: string | null
+          tier_plan: string | null
+          tier_expires_at: string | null
+          daily_chat_count: number
+          last_chat_reset: string | null
+          user_profile_summary: string | null
         }
         Insert: {
           created_at?: string
@@ -217,6 +222,11 @@ export type Database = {
           membership_expires_at?: string | null
           membership_status?: Database["public"]["Enums"]["membership_status"]
           pin_hash?: string | null
+          tier_plan?: string | null
+          tier_expires_at?: string | null
+          daily_chat_count?: number
+          last_chat_reset?: string | null
+          user_profile_summary?: string | null
         }
         Update: {
           created_at?: string
@@ -227,6 +237,86 @@ export type Database = {
           membership_expires_at?: string | null
           membership_status?: Database["public"]["Enums"]["membership_status"]
           pin_hash?: string | null
+          tier_plan?: string | null
+          tier_expires_at?: string | null
+          daily_chat_count?: number
+          last_chat_reset?: string | null
+          user_profile_summary?: string | null
+        }
+        Relationships: []
+      }
+      ai_chat_sessions: {
+        Row: {
+          id: string
+          user_id: string
+          title: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          title?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          title?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      ai_chat_messages: {
+        Row: {
+          id: string
+          session_id: string
+          sender: "user" | "assistant"
+          content: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          session_id: string
+          sender: "user" | "assistant"
+          content: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          session_id?: string
+          sender?: "user" | "assistant"
+          content?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
+      ai_knowledge_base: {
+        Row: {
+          id: string
+          title: string
+          category: string | null
+          content: string
+          is_active: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          title: string
+          category?: string | null
+          content: string
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          title?: string
+          category?: string | null
+          content?: string
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -245,6 +335,135 @@ export type Database = {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
+        }
+        Relationships: []
+      }
+      material_categories: {
+        Row: {
+          id: string
+          emoji: string
+          name: string
+          description: string | null
+          order_index: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          emoji?: string
+          name: string
+          description?: string | null
+          order_index?: number
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          emoji?: string
+          name?: string
+          description?: string | null
+          order_index?: number
+          created_at?: string
+        }
+        Relationships: []
+      }
+      user_conditions: {
+        Row: {
+          id: string
+          emoji: string
+          label_text: string
+          order_index: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          emoji?: string
+          label_text: string
+          order_index?: number
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          emoji?: string
+          label_text?: string
+          order_index?: number
+          created_at?: string
+        }
+        Relationships: []
+      }
+      questions_discovery: {
+        Row: {
+          id: string
+          question_text: string
+          order_index: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          question_text: string
+          order_index?: number
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          question_text?: string
+          order_index?: number
+          created_at?: string
+        }
+        Relationships: []
+      }
+      materials: {
+        Row: {
+          id: string
+          title: string
+          slug: string
+          content_body: string
+          media_url: string | null
+          is_premium: boolean
+          category_id: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          title: string
+          slug: string
+          content_body: string
+          media_url?: string | null
+          is_premium?: boolean
+          category_id?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          title?: string
+          slug?: string
+          content_body?: string
+          media_url?: string | null
+          is_premium?: boolean
+          category_id?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      material_mappings: {
+        Row: {
+          id: string
+          material_id: string
+          condition_id: string | null
+          question_id: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          material_id: string
+          condition_id?: string | null
+          question_id?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          material_id?: string
+          condition_id?: string | null
+          question_id?: string | null
+          created_at?: string
         }
         Relationships: []
       }

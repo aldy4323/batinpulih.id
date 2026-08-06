@@ -15,13 +15,16 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
+import { Route as AuthenticatedDiscoveryRouteImport } from './routes/_authenticated/discovery'
 import { Route as AuthenticatedHealingRouteImport } from './routes/_authenticated/healing'
 import { Route as AuthenticatedJurnalRouteImport } from './routes/_authenticated/jurnal'
 import { Route as AuthenticatedKomunitasRouteImport } from './routes/_authenticated/komunitas'
+import { Route as AuthenticatedKonsultasiAiRouteImport } from './routes/_authenticated/konsultasi-ai'
 import { Route as AuthenticatedMentoringRouteImport } from './routes/_authenticated/mentoring'
 import { Route as AuthenticatedPengaturanRouteImport } from './routes/_authenticated/pengaturan'
 import { Route as AuthenticatedProgresRouteImport } from './routes/_authenticated/progres'
 import { Route as AuthenticatedSosRouteImport } from './routes/_authenticated/sos'
+import { Route as ApiWebhooksMayarRouteImport } from './routes/api/webhooks/mayar'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -52,6 +55,11 @@ const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
   path: '/app',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedDiscoveryRoute = AuthenticatedDiscoveryRouteImport.update({
+  id: '/discovery',
+  path: '/discovery',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedHealingRoute = AuthenticatedHealingRouteImport.update({
   id: '/healing',
   path: '/healing',
@@ -67,6 +75,12 @@ const AuthenticatedKomunitasRoute = AuthenticatedKomunitasRouteImport.update({
   path: '/komunitas',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedKonsultasiAiRoute =
+  AuthenticatedKonsultasiAiRouteImport.update({
+    id: '/konsultasi-ai',
+    path: '/konsultasi-ai',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedMentoringRoute = AuthenticatedMentoringRouteImport.update({
   id: '/mentoring',
   path: '/mentoring',
@@ -87,6 +101,11 @@ const AuthenticatedSosRoute = AuthenticatedSosRouteImport.update({
   path: '/sos',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiWebhooksMayarRoute = ApiWebhooksMayarRouteImport.update({
+  id: '/api/webhooks/mayar',
+  path: '/api/webhooks/mayar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -94,13 +113,16 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/app': typeof AuthenticatedAppRoute
+  '/discovery': typeof AuthenticatedDiscoveryRoute
   '/healing': typeof AuthenticatedHealingRoute
   '/jurnal': typeof AuthenticatedJurnalRoute
   '/komunitas': typeof AuthenticatedKomunitasRoute
+  '/konsultasi-ai': typeof AuthenticatedKonsultasiAiRoute
   '/mentoring': typeof AuthenticatedMentoringRoute
   '/pengaturan': typeof AuthenticatedPengaturanRoute
   '/progres': typeof AuthenticatedProgresRoute
   '/sos': typeof AuthenticatedSosRoute
+  '/api/webhooks/mayar': typeof ApiWebhooksMayarRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -108,13 +130,16 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/app': typeof AuthenticatedAppRoute
+  '/discovery': typeof AuthenticatedDiscoveryRoute
   '/healing': typeof AuthenticatedHealingRoute
   '/jurnal': typeof AuthenticatedJurnalRoute
   '/komunitas': typeof AuthenticatedKomunitasRoute
+  '/konsultasi-ai': typeof AuthenticatedKonsultasiAiRoute
   '/mentoring': typeof AuthenticatedMentoringRoute
   '/pengaturan': typeof AuthenticatedPengaturanRoute
   '/progres': typeof AuthenticatedProgresRoute
   '/sos': typeof AuthenticatedSosRoute
+  '/api/webhooks/mayar': typeof ApiWebhooksMayarRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -124,13 +149,16 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/app': typeof AuthenticatedAppRoute
+  '/_authenticated/discovery': typeof AuthenticatedDiscoveryRoute
   '/_authenticated/healing': typeof AuthenticatedHealingRoute
   '/_authenticated/jurnal': typeof AuthenticatedJurnalRoute
   '/_authenticated/komunitas': typeof AuthenticatedKomunitasRoute
+  '/_authenticated/konsultasi-ai': typeof AuthenticatedKonsultasiAiRoute
   '/_authenticated/mentoring': typeof AuthenticatedMentoringRoute
   '/_authenticated/pengaturan': typeof AuthenticatedPengaturanRoute
   '/_authenticated/progres': typeof AuthenticatedProgresRoute
   '/_authenticated/sos': typeof AuthenticatedSosRoute
+  '/api/webhooks/mayar': typeof ApiWebhooksMayarRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -140,13 +168,16 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/admin'
     | '/app'
+    | '/discovery'
     | '/healing'
     | '/jurnal'
     | '/komunitas'
+    | '/konsultasi-ai'
     | '/mentoring'
     | '/pengaturan'
     | '/progres'
     | '/sos'
+    | '/api/webhooks/mayar'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -154,13 +185,16 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/admin'
     | '/app'
+    | '/discovery'
     | '/healing'
     | '/jurnal'
     | '/komunitas'
+    | '/konsultasi-ai'
     | '/mentoring'
     | '/pengaturan'
     | '/progres'
     | '/sos'
+    | '/api/webhooks/mayar'
   id:
     | '__root__'
     | '/'
@@ -169,13 +203,16 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/_authenticated/admin'
     | '/_authenticated/app'
+    | '/_authenticated/discovery'
     | '/_authenticated/healing'
     | '/_authenticated/jurnal'
     | '/_authenticated/komunitas'
+    | '/_authenticated/konsultasi-ai'
     | '/_authenticated/mentoring'
     | '/_authenticated/pengaturan'
     | '/_authenticated/progres'
     | '/_authenticated/sos'
+    | '/api/webhooks/mayar'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -183,6 +220,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiWebhooksMayarRoute: typeof ApiWebhooksMayarRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -229,6 +267,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/discovery': {
+      id: '/_authenticated/discovery'
+      path: '/discovery'
+      fullPath: '/discovery'
+      preLoaderRoute: typeof AuthenticatedDiscoveryRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/healing': {
       id: '/_authenticated/healing'
       path: '/healing'
@@ -248,6 +293,13 @@ declare module '@tanstack/react-router' {
       path: '/komunitas'
       fullPath: '/komunitas'
       preLoaderRoute: typeof AuthenticatedKomunitasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/konsultasi-ai': {
+      id: '/_authenticated/konsultasi-ai'
+      path: '/konsultasi-ai'
+      fullPath: '/konsultasi-ai'
+      preLoaderRoute: typeof AuthenticatedKonsultasiAiRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/mentoring': {
@@ -278,15 +330,24 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/webhooks/mayar': {
+      id: '/api/webhooks/mayar'
+      path: '/api/webhooks/mayar'
+      fullPath: '/api/webhooks/mayar'
+      preLoaderRoute: typeof ApiWebhooksMayarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedAppRoute: typeof AuthenticatedAppRoute
+  AuthenticatedDiscoveryRoute: typeof AuthenticatedDiscoveryRoute
   AuthenticatedHealingRoute: typeof AuthenticatedHealingRoute
   AuthenticatedJurnalRoute: typeof AuthenticatedJurnalRoute
   AuthenticatedKomunitasRoute: typeof AuthenticatedKomunitasRoute
+  AuthenticatedKonsultasiAiRoute: typeof AuthenticatedKonsultasiAiRoute
   AuthenticatedMentoringRoute: typeof AuthenticatedMentoringRoute
   AuthenticatedPengaturanRoute: typeof AuthenticatedPengaturanRoute
   AuthenticatedProgresRoute: typeof AuthenticatedProgresRoute
@@ -296,9 +357,11 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedAppRoute: AuthenticatedAppRoute,
+  AuthenticatedDiscoveryRoute: AuthenticatedDiscoveryRoute,
   AuthenticatedHealingRoute: AuthenticatedHealingRoute,
   AuthenticatedJurnalRoute: AuthenticatedJurnalRoute,
   AuthenticatedKomunitasRoute: AuthenticatedKomunitasRoute,
+  AuthenticatedKonsultasiAiRoute: AuthenticatedKonsultasiAiRoute,
   AuthenticatedMentoringRoute: AuthenticatedMentoringRoute,
   AuthenticatedPengaturanRoute: AuthenticatedPengaturanRoute,
   AuthenticatedProgresRoute: AuthenticatedProgresRoute,
@@ -313,6 +376,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ApiWebhooksMayarRoute: ApiWebhooksMayarRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

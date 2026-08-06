@@ -1,6 +1,15 @@
-import { LayoutDashboard, Users, FileText, MessageCircleHeart, ShieldAlert, Leaf } from "lucide-react";
+import { LayoutDashboard, Users, FileText, MessageCircleHeart, ShieldAlert, Leaf, CreditCard, Bot, BookOpen, Compass } from "lucide-react";
 
-export type AdminTab = "overview" | "users" | "cms" | "leads" | "community";
+export type AdminTab =
+  | "overview"
+  | "users"
+  | "discovery"
+  | "cms"
+  | "leads"
+  | "transactions"
+  | "ai-monitoring"
+  | "ai-knowledge"
+  | "community";
 
 interface AdminSidebarProps {
   activeTab: AdminTab;
@@ -16,8 +25,12 @@ export function AdminSidebar({ activeTab, setActiveTab, counts }: AdminSidebarPr
   const menuItems = [
     { id: "overview" as AdminTab, label: "Overview Analitik", icon: LayoutDashboard },
     { id: "users" as AdminTab, label: "Manajemen Pengguna", icon: Users, badge: counts.users },
-    { id: "cms" as AdminTab, label: "CMS Konten", icon: FileText },
-    { id: "leads" as AdminTab, label: "Leads Konseling", icon: MessageCircleHeart, badge: counts.leads },
+    { id: "discovery" as AdminTab, label: "Discovery & Materi CMS", icon: Compass },
+    { id: "leads" as AdminTab, label: "1-on-1 Booking & CMS", icon: MessageCircleHeart, badge: counts.leads },
+    { id: "transactions" as AdminTab, label: "Membership & Transaksi", icon: CreditCard },
+    { id: "ai-monitoring" as AdminTab, label: "AI Chat Monitoring", icon: Bot },
+    { id: "ai-knowledge" as AdminTab, label: "AI Knowledge Base", icon: BookOpen },
+    { id: "cms" as AdminTab, label: "CMS Konten Audio/Modul", icon: FileText },
     { id: "community" as AdminTab, label: "Moderasi Komunitas", icon: ShieldAlert, badge: counts.posts },
   ];
 
@@ -29,7 +42,7 @@ export function AdminSidebar({ activeTab, setActiveTab, counts }: AdminSidebarPr
         </span>
         <div>
           <p className="font-display font-bold text-foreground">Teman Pulih</p>
-          <p className="text-[11px] text-muted-foreground">Admin Portal v1.1</p>
+          <p className="text-[11px] text-muted-foreground">Admin Portal v2.0</p>
         </div>
       </div>
 

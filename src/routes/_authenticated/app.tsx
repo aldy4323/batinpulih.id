@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { LifeBuoy, NotebookPen, TrendingUp, Sparkles, Users, MessageCircleHeart, Bell } from "lucide-react";
+import { LifeBuoy, NotebookPen, TrendingUp, Sparkles, Users, MessageCircleHeart, Bell, HeartHandshake, Settings, Compass } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { fetchCommunityComments } from "@/lib/communityComments";
@@ -138,13 +138,16 @@ function Dashboard() {
         </div>
       </Link>
 
+      {/* Primary Tools Grid */}
       <div className="grid grid-cols-2 gap-3">
+        <Tile to="/discovery" icon={Compass} title="Penemuan Materi" desc="3 Cara Temukan Panduan" badge="Finder" />
+        <Tile to="/konsultasi-ai" icon={HeartHandshake} title="Konsultasi AI" desc="Life Coach & Psikolog 24/7" badge="R.A.S.A" />
         <Tile to="/jurnal" icon={NotebookPen} title="Tulis Jurnal" desc="Panduan R.A.S.A" />
-        <Tile to="/progres" icon={TrendingUp} title="Progres" desc="Tren mood 30 hari" />
         <Tile to="/healing" icon={Sparkles} title="Healing Path" desc="7 hari pemulihan" />
+        <Tile to="/progres" icon={TrendingUp} title="Progres" desc="Tren mood 30 hari" />
         <Tile to="/mentoring" icon={MessageCircleHeart} title="Konsultasi 1-on-1" desc="Pendampingan privat" />
         <Tile to="/komunitas" icon={Users} title="Komunitas" desc={isPremium ? "Dinding dukungan" : "Khusus Premium"} />
-        <Tile to="/pengaturan" icon={NotebookPen} title="Pengaturan" desc="PIN & akun" />
+        <Tile to="/pengaturan" icon={Settings} title="Pengaturan" desc="PIN & akun" />
       </div>
 
       <section className="rounded-3xl border border-border/70 bg-card p-5">
@@ -177,25 +180,57 @@ function Dashboard() {
 
 function Tile({
   to,
+  onClick,
   icon: Icon,
   title,
   desc,
+  badge,
+  className = "",
 }: {
-  to: string;
-  icon: typeof LifeBuoy;
+  to?: string;
+  onClick?: () => void;
+  icon: React.ComponentType<{ className?: string }>;
   title: string;
   desc: string;
+  badge?: string;
+  className?: string;
 }) {
+  const content = (
+    <>
+      <div className="flex items-center justify-between">
+        <span className="grid h-10 w-10 place-items-center rounded-2xl bg-primary-soft text-primary">
+          <Icon className="h-5 w-5" />
+        </span>
+        {badge && (
+          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-bold text-primary">
+            {badge}
+          </span>
+        )}
+      </div>
+      <p className="mt-3 font-display text-sm font-bold text-foreground">{title}</p>
+      <p className="text-xs text-muted-foreground">{desc}</p>
+    </>
+  );
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className={`rounded-3xl border border-border/70 bg-card p-4 shadow-[var(--shadow-soft)] transition hover:-translate-y-0.5 text-left cursor-pointer ${className}`}
+      >
+        {content}
+      </button>
+    );
+  }
+
   return (
     <Link
-      to={to}
-      className="rounded-3xl border border-border/70 bg-card p-4 shadow-[var(--shadow-soft)] transition hover:-translate-y-0.5"
+      to={to!}
+      className={`rounded-3xl border border-border/70 bg-card p-4 shadow-[var(--shadow-soft)] transition hover:-translate-y-0.5 ${className}`}
     >
-      <span className="grid h-10 w-10 place-items-center rounded-2xl bg-primary-soft text-primary">
-        <Icon className="h-5 w-5" />
-      </span>
-      <p className="mt-3 font-display text-sm font-bold">{title}</p>
-      <p className="text-xs text-muted-foreground">{desc}</p>
+      {content}
     </Link>
   );
 }
+

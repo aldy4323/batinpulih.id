@@ -9,8 +9,12 @@ import { type AdminTab } from "@/components/admin/AdminSidebar";
 import { DashboardOverview } from "@/components/admin/DashboardOverview";
 import { UserDirectory } from "@/components/admin/UserDirectory";
 import { CMSManager } from "@/components/admin/CMSManager";
-import { MentoringLeadsManager } from "@/components/admin/MentoringLeadsManager";
 import { CommunityModeration } from "@/components/admin/CommunityModeration";
+import { ConsultationBookingManager } from "@/components/admin/ConsultationBookingManager";
+import { MembershipTransactionManager } from "@/components/admin/MembershipTransactionManager";
+import { AIChatMonitoring } from "@/components/admin/AIChatMonitoring";
+import { AIKnowledgeBaseManager } from "@/components/admin/AIKnowledgeBaseManager";
+import { DiscoveryCMSManager } from "@/components/admin/DiscoveryCMSManager";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -58,9 +62,9 @@ function AdminPage() {
     enabled: isAdmin,
     queryFn: async () => {
       const { count, error } = await supabase
-        .from("mentoring_leads")
+        .from("consultation_bookings")
         .select("id", { count: "exact", head: true })
-        .eq("status", "new");
+        .eq("follow_up_status", "new");
       if (error) throw error;
       return count ?? 0;
     },
@@ -94,10 +98,13 @@ function AdminPage() {
     <AdminLayout activeTab={activeTab} setActiveTab={setActiveTab} counts={counts}>
       {activeTab === "overview" && <DashboardOverview />}
       {activeTab === "users" && <UserDirectory />}
+      {activeTab === "discovery" && <DiscoveryCMSManager />}
+      {activeTab === "leads" && <ConsultationBookingManager />}
+      {activeTab === "transactions" && <MembershipTransactionManager />}
+      {activeTab === "ai-monitoring" && <AIChatMonitoring />}
+      {activeTab === "ai-knowledge" && <AIKnowledgeBaseManager />}
       {activeTab === "cms" && <CMSManager />}
-      {activeTab === "leads" && <MentoringLeadsManager />}
       {activeTab === "community" && <CommunityModeration />}
     </AdminLayout>
   );
 }
-

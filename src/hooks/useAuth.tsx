@@ -8,6 +8,11 @@ export type Profile = {
   full_name: string | null;
   membership_status: "free" | "premium";
   membership_expires_at: string | null;
+  tier_plan?: "free" | "starter" | "basic" | "premium";
+  tier_expires_at?: string | null;
+  daily_chat_count?: number;
+  last_chat_reset?: string | null;
+  user_profile_summary?: string | null;
   pin_hash: string | null;
   is_banned?: boolean;
   created_at: string;
