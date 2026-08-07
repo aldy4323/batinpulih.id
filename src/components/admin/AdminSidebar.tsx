@@ -27,7 +27,7 @@ export function AdminSidebar({ activeTab, setActiveTab, counts }: AdminSidebarPr
     { id: "overview" as AdminTab, label: "Overview Analitik", icon: LayoutDashboard },
     { id: "users" as AdminTab, label: "Manajemen Pengguna", icon: Users, badge: counts.users },
     { id: "discovery" as AdminTab, label: "Discovery & Materi CMS", icon: Compass },
-    { id: "leads" as AdminTab, label: "1-on-1 Booking & CMS", icon: MessageCircleHeart, badge: counts.leads },
+    { id: "leads" as AdminTab, label: "Konsultasi Privat & CMS", icon: MessageCircleHeart, badge: counts.leads },
     { id: "transactions" as AdminTab, label: "Membership & Transaksi", icon: CreditCard },
     { id: "ai-monitoring" as AdminTab, label: "AI Chat Monitoring", icon: Bot, liveCount: counts.liveChats },
     { id: "ai-knowledge" as AdminTab, label: "AI Knowledge Base", icon: BookOpen },

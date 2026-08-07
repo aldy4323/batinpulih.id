@@ -24,7 +24,7 @@ export function AdminLayout({ activeTab, setActiveTab, counts, children }: Admin
       case "cms":
         return "CMS Kelola Konten & Modul";
       case "leads":
-        return "Leads & Reservasi Konseling Privat";
+        return "Konsultasi Privat 1-on-1 & CMS Program";
       case "community":
         return "Moderasi Dinding Komunitas";
       default:

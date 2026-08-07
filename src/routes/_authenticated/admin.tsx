@@ -76,12 +76,16 @@ function AdminPage() {
     queryKey: ["admin-badge-leads"],
     enabled: isAdmin,
     queryFn: async () => {
-      const { count, error } = await supabase
-        .from("consultation_bookings")
-        .select("id", { count: "exact", head: true })
-        .eq("follow_up_status", "new");
-      if (error) throw error;
-      return count ?? 0;
+      try {
+        const { count, error } = await supabase
+          .from("consultation_bookings")
+          .select("id", { count: "exact", head: true })
+          .eq("follow_up_status", "new");
+        if (error) return 0;
+        return count ?? 0;
+      } catch (e) {
+        return 0;
+      }
     },
   });
 

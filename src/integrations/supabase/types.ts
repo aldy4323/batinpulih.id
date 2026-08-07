@@ -471,8 +471,12 @@ export type Database = {
           id: string
           name: string
           price: number
+          original_price: number | null
           duration_days: number
           is_free_trial: boolean
+          badge: string | null
+          is_popular: boolean
+          order_index: number
           benefits: Json
           is_active: boolean
           created_at: string
@@ -481,8 +485,12 @@ export type Database = {
           id: string
           name: string
           price: number
+          original_price?: number | null
           duration_days: number
           is_free_trial?: boolean
+          badge?: string | null
+          is_popular?: boolean
+          order_index?: number
           benefits?: Json
           is_active?: boolean
           created_at?: string
@@ -491,8 +499,12 @@ export type Database = {
           id?: string
           name?: string
           price?: number
+          original_price?: number | null
           duration_days?: number
           is_free_trial?: boolean
+          badge?: string | null
+          is_popular?: boolean
+          order_index?: number
           benefits?: Json
           is_active?: boolean
           created_at?: string

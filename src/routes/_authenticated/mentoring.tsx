@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { MessageCircleHeart, CheckCircle2, ShieldCheck, Sparkles, Phone, Video, Calendar, Clock, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -34,6 +34,7 @@ type Program = {
   duration_text: string;
   platform_text: string;
   benefits: string[];
+  is_active?: boolean;
 };
 
 const DEFAULT_PROGRAMS: Program[] = [
@@ -51,6 +52,7 @@ const DEFAULT_PROGRAMS: Program[] = [
       "Mendapat kejelasan arah dan langkah selanjutnya",
       "Membantu melepaskan beban emosi agar hati lebih tenang",
     ],
+    is_active: true,
   },
   {
     id: "p2",
@@ -69,6 +71,23 @@ const DEFAULT_PROGRAMS: Program[] = [
       "Menghadapi Narsistic",
       "Mendapatkan keputusan terbaik dalam pernikahan",
     ],
+    is_active: true,
+  },
+  {
+    id: "p3",
+    slug: "mentoring",
+    title: "🌿 Mentoring Privat 1-on-1",
+    badge_tag: null,
+    price: 599000,
+    normal_price: 2000000,
+    duration_text: "⏱ 45–60 Menit",
+    platform_text: "WhatsApp Call",
+    benefits: [
+      "Membahas masalah luka batin & trauma secara personal",
+      "Pendampingan intensif & langkah pemulihan 30 hari",
+      "Menjadikan diri Bunda sumber kekuatan & ketenangan",
+    ],
+    is_active: true,
   },
 ];
 
@@ -90,17 +109,72 @@ export function MentoringPage() {
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  // Fetch active programs from database
+  // Listen for admin program updates
+  useEffect(() => {
+    const handler = () => {
+      qc.invalidateQueries({ queryKey: ["consultation-programs"] });
+    };
+    window.addEventListener("teman_pulih_programs_updated", handler);
+    window.addEventListener("storage", handler);
+    return () => {
+      window.removeEventListener("teman_pulih_programs_updated", handler);
+      window.removeEventListener("storage", handler);
+    };
+  }, [qc]);
+
+  // Fetch active programs from database and localStorage (merged)
   const { data: dbPrograms } = useQuery({
     queryKey: ["consultation-programs"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("consultation_programs")
-        .select("*")
-        .eq("is_active", true)
-        .order("order_index", { ascending: true });
-      if (error || !data || data.length === 0) return DEFAULT_PROGRAMS;
-      return data as Program[];
+      let remoteData: Program[] | null = null;
+      try {
+        const { data, error } = await supabase
+          .from("consultation_programs")
+          .select("*")
+          .order("order_index", { ascending: true });
+
+        if (!error && data && data.length > 0) {
+          remoteData = data as Program[];
+        }
+      } catch (err) {
+        console.warn("Supabase consultation-programs error:", err);
+      }
+
+      // Check local storage
+      let localProgs: Program[] = [];
+      const localStr = localStorage.getItem("teman_pulih_consultation_programs");
+      if (localStr) {
+        try {
+          const parsed = JSON.parse(localStr);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            localProgs = parsed as Program[];
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      }
+
+      // Merge remote + local programs
+      let mergedList: Program[] = remoteData ? [...remoteData] : [...localProgs];
+      if (remoteData && localProgs.length > 0) {
+        for (const lp of localProgs) {
+          if (!mergedList.some((mp) => mp.slug === lp.slug || mp.id === lp.id)) {
+            mergedList.push(lp);
+          }
+        }
+      }
+
+      if (mergedList.length === 0) {
+        mergedList = [...DEFAULT_PROGRAMS];
+      }
+
+      // Filter active items only for user view
+      const activePrograms = mergedList.filter((p: any) => p.is_active !== false);
+
+      // Sort by order_index if present
+      activePrograms.sort((a: any, b: any) => (a.order_index || 0) - (b.order_index || 0));
+
+      return activePrograms;
     },
   });
 
@@ -110,12 +184,25 @@ export function MentoringPage() {
   const { data: myBookings } = useQuery({
     queryKey: ["my-consultation-bookings"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("consultation_bookings")
-        .select("*, consultation_programs(title)")
-        .order("created_at", { ascending: false });
-      if (error) return [];
-      return data;
+      try {
+        const { data, error } = await supabase
+          .from("consultation_bookings")
+          .select("*, consultation_programs(title)")
+          .order("created_at", { ascending: false });
+        if (!error && data) return data;
+      } catch (e) {
+        console.warn("Supabase my-consultation-bookings error:", e);
+      }
+
+      const localStr = localStorage.getItem("teman_pulih_consultation_bookings");
+      if (localStr) {
+        try {
+          return JSON.parse(localStr);
+        } catch (e) {
+          console.error(e);
+        }
+      }
+      return [];
     },
   });
 
@@ -144,29 +231,66 @@ export function MentoringPage() {
     }
 
     try {
-      // 1. Create Consultation Booking Record
-      const { data: booking, error: bErr } = await supabase
-        .from("consultation_bookings")
-        .insert({
-          user_id: userData.user.id,
-          program_id: selectedProgram.id.startsWith("p") ? null : selectedProgram.id,
-          preferred_date: preferredDate,
-          preferred_time_slot: preferredTimeSlot,
-          phone_number: phoneNumber.trim(),
-          client_notes: notes.trim(),
-          payment_status: "pending",
-          follow_up_status: "new",
-        })
-        .select("*")
-        .single();
+      let bookingId = `book_${Date.now()}`;
+      const bookingRecord = {
+        id: bookingId,
+        user_id: userData.user.id,
+        program_id: selectedProgram.id.startsWith("p") || selectedProgram.id.startsWith("prog_") ? null : selectedProgram.id,
+        preferred_date: preferredDate,
+        preferred_time_slot: preferredTimeSlot,
+        phone_number: phoneNumber.trim(),
+        client_notes: notes.trim(),
+        payment_status: "pending" as const,
+        follow_up_status: "new" as const,
+        created_at: new Date().toISOString(),
+        profiles: {
+          full_name: userData.user.user_metadata?.full_name || userData.user.email?.split("@")[0] || "Client",
+          email: userData.user.email,
+        },
+        consultation_programs: {
+          title: selectedProgram.title,
+          price: selectedProgram.price,
+          normal_price: selectedProgram.normal_price,
+          duration_text: selectedProgram.duration_text,
+          platform_text: selectedProgram.platform_text,
+        },
+      };
 
-      if (bErr || !booking) throw bErr;
+      // 1. Create Consultation Booking Record in Supabase
+      try {
+        const { data: booking, error: bErr } = await supabase
+          .from("consultation_bookings")
+          .insert({
+            user_id: userData.user.id,
+            program_id: selectedProgram.id.startsWith("p") || selectedProgram.id.startsWith("prog_") ? null : selectedProgram.id,
+            preferred_date: preferredDate,
+            preferred_time_slot: preferredTimeSlot,
+            phone_number: phoneNumber.trim(),
+            client_notes: notes.trim(),
+            payment_status: "pending",
+            follow_up_status: "new",
+          })
+          .select("*")
+          .single();
+
+        if (!bErr && booking) {
+          bookingId = booking.id;
+          bookingRecord.id = bookingId;
+        }
+      } catch (dbErr) {
+        console.warn("Supabase booking insert warning:", dbErr);
+      }
+
+      // Save to local storage cache
+      const localBookingsStr = localStorage.getItem("teman_pulih_consultation_bookings");
+      const localBookings = localBookingsStr ? JSON.parse(localBookingsStr) : [];
+      localStorage.setItem("teman_pulih_consultation_bookings", JSON.stringify([bookingRecord, ...localBookings]));
 
       // 2. Generate Transaction & Mayar Payment Link
       const res = await createMayarTransaction({
         userId: userData.user.id,
         itemType: "consultation_1on1",
-        referenceId: booking.id,
+        referenceId: bookingId,
         amount: selectedProgram.price,
         customerEmail: userData.user.email || "",
         customerPhone: phoneNumber.trim(),
@@ -187,6 +311,7 @@ export function MentoringPage() {
       setNotes("");
       toast.success("Booking berhasil dibuat! Membuka halaman pembayaran...");
       qc.invalidateQueries({ queryKey: ["my-consultation-bookings"] });
+      qc.invalidateQueries({ queryKey: ["admin-consultation-bookings"] });
 
       // Open payment URL or WA fallback
       window.open(res.paymentUrl || waUrl, "_blank");
@@ -294,7 +419,7 @@ export function MentoringPage() {
         <section className="max-w-4xl mx-auto space-y-4 pt-6">
           <h2 className="font-display text-lg font-bold">Riwayat Booking Konsultasimu</h2>
           <div className="grid gap-3">
-            {myBookings.map((b) => (
+            {myBookings.map((b: any) => (
               <div key={b.id} className="rounded-2xl border border-border/70 bg-card p-4 text-xs sm:text-sm space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-foreground">

@@ -67,10 +67,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     return <div className="min-h-screen w-full bg-background text-foreground">{children}</div>;
   }
 
+  const isUpgradeRoute = pathname.startsWith("/upgrade");
+  const containerClass = isUpgradeRoute ? "max-w-6xl" : "max-w-3xl";
+
   return (
     <div className="min-h-screen bg-background pb-24">
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
+        <div className={`mx-auto flex ${containerClass} items-center justify-between px-4 py-3 transition-all duration-300`}>
           <Link to="/app" className="flex items-center gap-2">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground">
               <Heart className="h-4 w-4" />
@@ -133,7 +136,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-4 py-5">
+      <main className={`mx-auto ${containerClass} px-4 py-5 transition-all duration-300`}>
         <p className="sr-only">{profile?.email}</p>
         {children}
       </main>

@@ -24,7 +24,7 @@ export const Route = createFileRoute("/_authenticated/app")({
 
 function Dashboard() {
   const navigate = useNavigate();
-  const { user, profile, isPremium } = useAuth();
+  const { user, profile, isPremium, tierPlan } = useAuth();
   const [pricingModalOpen, setPricingModalOpen] = useState(false);
 
   const { data: entries } = useQuery({
@@ -86,18 +86,26 @@ function Dashboard() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-display text-sm font-bold text-foreground">Status Membership: Premium Aktif</h3>
+                <h3 className="font-display text-sm font-bold text-foreground">
+                  Status Membership: <span className="capitalize">{tierPlan === "premium" ? "Premium VIP" : tierPlan}</span> Aktif
+                </h3>
                 <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-600">Aktif</span>
               </div>
-              <p className="text-xs text-muted-foreground">Kamu menikmati akses penuh seluruh fitur & AI tanpa batas.</p>
+              <p className="text-xs text-muted-foreground">
+                {tierPlan === "starter"
+                  ? "Kamu menikmati akses paket Starter (Trial 7 Hari)."
+                  : tierPlan === "basic"
+                  ? "Kamu menikmati akses paket Basic (14 Hari)."
+                  : "Kamu menikmati akses penuh seluruh fitur & AI tanpa batas."}
+              </p>
             </div>
           </div>
-          <button
-            onClick={() => setPricingModalOpen(true)}
+          <Link
+            to="/upgrade"
             className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition hover:bg-muted cursor-pointer"
           >
             <span>Detail Paket</span>
-          </button>
+          </Link>
         </div>
       )}
 

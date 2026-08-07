@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Check, Sparkles, Zap, Shield, ArrowRight } from "lucide-react";
+import { Check, Sparkles, Zap, Shield, ArrowRight, Crown } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { createMayarTransaction, formatRupiah } from "@/lib/mayar";
+import { fetchMergedMembershipPlans } from "@/lib/membershipPlans";
 import { toast } from "sonner";
 
 interface PlanItem {
@@ -67,44 +68,23 @@ export function Pricing() {
   const { user, profile } = useAuth();
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
 
-  // Fetch live plans from Supabase if available
+  // Fetch live active plans from database and localStorage merged
   const { data: dbPlans } = useQuery({
     queryKey: ["landing-membership-plans"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("membership_plans" as any)
-        .select("*")
-        .eq("is_active", true)
-        .order("price", { ascending: true });
-      if (error) throw error;
-      return data as any[];
-    },
-    staleTime: 1000 * 60 * 5,
+    queryFn: () => fetchMergedMembershipPlans(true),
   });
 
   // Combine DB data with defaults if available
   const plans: PlanItem[] = dbPlans && dbPlans.length > 0
-    ? dbPlans.map((p: any) => {
-        let benefitsArr: string[] = [];
-        if (Array.isArray(p.benefits)) {
-          benefitsArr = p.benefits.map(String);
-        } else if (typeof p.benefits === "string") {
-          try {
-            benefitsArr = JSON.parse(p.benefits);
-          } catch {
-            benefitsArr = [p.benefits];
-          }
-        }
-        return {
-          id: p.id,
-          name: p.name,
-          price: p.price,
-          duration_days: p.duration_days,
-          badge: p.id === "basic" ? "Paling Populer" : p.id === "premium" ? "Best Value" : "Trial 7 Hari",
-          is_popular: p.id === "basic",
-          benefits: benefitsArr.length > 0 ? benefitsArr : (DEFAULT_PLANS.find(dp => dp.id === p.id)?.benefits || []),
-        };
-      })
+    ? dbPlans.map((p) => ({
+        id: p.id,
+        name: p.name,
+        price: p.price,
+        duration_days: p.duration_days,
+        badge: p.badge || (p.is_popular ? "Paling Populer" : p.is_free_trial ? "Trial Mode" : undefined),
+        is_popular: Boolean(p.is_popular),
+        benefits: p.benefits || [],
+      }))
     : DEFAULT_PLANS;
 
   const handleSelectPlan = async (plan: PlanItem) => {

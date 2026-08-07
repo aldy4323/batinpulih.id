@@ -8,7 +8,7 @@ export type Profile = {
   full_name: string | null;
   membership_status: "free" | "premium";
   membership_expires_at: string | null;
-  tier_plan?: "free" | "starter" | "basic" | "premium";
+  tier_plan?: string;
   tier_expires_at?: string | null;
   daily_chat_count?: number;
   last_chat_reset?: string | null;
@@ -25,17 +25,14 @@ export const getEffectiveTier = (
     tier_expires_at?: string | null;
     membership_expires_at?: string | null;
   } | null
-): "free" | "starter" | "basic" | "premium" => {
+): string => {
   if (!prof) return "free";
   const expiresAt = prof.tier_expires_at || prof.membership_expires_at;
   if (expiresAt && new Date(expiresAt) < new Date()) {
     return "free";
   }
-  const tier = (prof.tier_plan || "").toLowerCase();
-  if (tier === "starter") return "starter";
-  if (tier === "basic") return "basic";
-  if (tier === "premium") return "premium";
-  if (tier === "free") return "free";
+  const tier = (prof.tier_plan || "").trim().toLowerCase();
+  if (tier && tier !== "free") return tier;
   if (prof.membership_status === "premium") return "premium";
   return "free";
 };
@@ -46,7 +43,7 @@ type AuthContextValue = {
   profile: Profile | null;
   isAdmin: boolean;
   isPremium: boolean;
-  tierPlan: "free" | "starter" | "basic" | "premium";
+  tierPlan: string;
   isBanned: boolean;
   loading: boolean;
   refresh: () => Promise<void>;

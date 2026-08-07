@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Check, Sparkles, Shield, Zap } from "lucide-react";
+import { Check, Sparkles, Shield, Zap, Crown } from "lucide-react";
 import { toast } from "sonner";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { createMayarTransaction, formatRupiah } from "@/lib/mayar";
+import { fetchMergedMembershipPlans } from "@/lib/membershipPlans";
 
 interface MembershipPricingModalProps {
   open: boolean;
@@ -61,6 +64,34 @@ export function MembershipPricingModal({ open, onOpenChange, defaultPlanId = "st
   const [selectedPlan, setSelectedPlan] = useState(defaultPlanId);
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
 
+  // Fetch live active membership plans from database and localStorage merged
+  const { data: dbPlans } = useQuery({
+    queryKey: ["modal-membership-plans"],
+    queryFn: () => fetchMergedMembershipPlans(true),
+  });
+
+  const displayPlans = dbPlans && dbPlans.length > 0
+    ? dbPlans.map((p) => {
+        const iconMap: Record<string, any> = {
+          starter: Zap,
+          basic: Sparkles,
+          premium: Shield,
+          gold: Crown,
+          vip: Crown,
+        };
+
+        return {
+          id: p.id,
+          name: p.name,
+          price: p.price,
+          duration: `${p.duration_days} Hari`,
+          badge: p.badge || (p.is_popular ? "Paling Populer" : p.is_free_trial ? "Free Trial" : undefined),
+          icon: iconMap[p.id.toLowerCase()] || Sparkles,
+          benefits: p.benefits || [],
+        };
+      })
+    : PLANS;
+
   const handleCheckout = async (planId: string, amount: number) => {
     if (!user) {
       toast.error("Silakan login terlebih dahulu.");
@@ -105,7 +136,7 @@ export function MembershipPricingModal({ open, onOpenChange, defaultPlanId = "st
         </DialogHeader>
 
         <div className="mt-6 grid gap-4 sm:grid-cols-3">
-          {PLANS.map((plan) => {
+          {displayPlans.map((plan) => {
             const Icon = plan.icon;
             const isSelected = selectedPlan === plan.id;
             const isLoading = loadingPlan === plan.id;

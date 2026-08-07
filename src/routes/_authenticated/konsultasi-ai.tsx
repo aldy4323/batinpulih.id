@@ -356,7 +356,7 @@ function KonsultasiAIPage() {
               <strong className="text-foreground">
                 {isFreeUser
                   ? `Gratis (${Math.min(currentDailyCount, 5)}/5 kuota • Reset setiap 5 jam)`
-                  : "Unlimited Membership Active"}
+                  : `Membership ${tierPlan.toUpperCase()} (Akses Tanpa Batas)`}
               </strong>
             </span>
           </div>

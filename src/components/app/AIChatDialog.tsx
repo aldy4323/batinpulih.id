@@ -158,7 +158,7 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
                 <DialogDescription className="text-xs text-muted-foreground">
                   {isFreeUser
                     ? `Kuota Sesi: ${Math.min(currentDailyCount, 5)}/5 (Reset 5 jam sekali)`
-                    : "Sesi Pendampingan Unlimited Active"}
+                    : `Membership ${tierPlan.toUpperCase()} (Sesi Tanpa Batas)`}
                 </DialogDescription>
               </div>
             </div>

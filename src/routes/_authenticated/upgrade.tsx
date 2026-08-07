@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { createMayarTransaction, formatRupiah } from "@/lib/mayar";
+import { fetchMergedMembershipPlans } from "@/lib/membershipPlans";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import {
@@ -14,12 +17,6 @@ import {
   CheckCircle2,
   XCircle,
   HelpCircle,
-  Headphones,
-  MessageCircle,
-  HeartHandshake,
-  Lock,
-  Star,
-  Flame
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/upgrade")({
@@ -124,6 +121,38 @@ function UpgradePage() {
   const [selectedPlanId, setSelectedPlanId] = useState<string>("basic");
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
 
+  // Fetch live active plans from database and localStorage merged
+  const { data: dbPlans } = useQuery({
+    queryKey: ["user-membership-plans"],
+    queryFn: () => fetchMergedMembershipPlans(true),
+  });
+
+  const displayPlans = dbPlans && dbPlans.length > 0
+    ? dbPlans.map((p) => {
+        const iconMap: Record<string, any> = {
+          starter: Zap,
+          basic: Sparkles,
+          premium: Shield,
+          gold: Crown,
+          vip: Crown,
+        };
+
+        return {
+          id: p.id,
+          name: p.name,
+          price: p.price,
+          originalPrice: p.original_price || (p.price > 0 ? Math.round(p.price * 1.5) : 0),
+          duration: `${p.duration_days} Hari`,
+          badge: p.badge || (p.is_popular ? "Paling Populer" : p.is_free_trial ? "Free Trial" : undefined),
+          popular: Boolean(p.is_popular),
+          icon: iconMap[p.id.toLowerCase()] || Sparkles,
+          description: `Pendampingan penuh Teman Pulih masa aktif ${p.duration_days} hari.`,
+          benefits: p.benefits || [],
+          notIncluded: [],
+        };
+      })
+    : PLANS;
+
   const handleCheckout = async (planId: string, amount: number) => {
     if (!user) {
       toast.error("Silakan login terlebih dahulu.");
@@ -211,107 +240,132 @@ function UpgradePage() {
           </p>
         </div>
 
-        <div className="grid gap-6 sm:grid-cols-3 pt-4">
-          {PLANS.map((plan) => {
-            const Icon = plan.icon;
-            const isSelected = selectedPlanId === plan.id;
-            const isLoading = loadingPlan === plan.id;
+        {(() => {
+          const planCount = displayPlans.length;
+          const gridLayoutClass =
+            planCount === 1
+              ? "grid grid-cols-1 max-w-md mx-auto gap-6 pt-4"
+              : planCount === 2
+              ? "grid grid-cols-1 md:grid-cols-2 max-w-3xl mx-auto gap-6 pt-4"
+              : planCount === 3
+              ? "grid grid-cols-1 md:grid-cols-3 max-w-5xl mx-auto gap-6 pt-4"
+              : planCount === 4
+              ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 max-w-6xl mx-auto gap-6 pt-4"
+              : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 max-w-7xl mx-auto gap-6 pt-4";
 
-            return (
-              <div
-                key={plan.id}
-                onClick={() => setSelectedPlanId(plan.id)}
-                className={`relative flex flex-col justify-between rounded-3xl border p-6 transition-all duration-200 cursor-pointer ${
-                  plan.popular
-                    ? "border-primary bg-gradient-to-b from-primary/10 via-card to-card shadow-xl ring-2 ring-primary/40 scale-[1.02]"
-                    : isSelected
-                    ? "border-primary/80 bg-card shadow-lg ring-1 ring-primary/30"
-                    : "border-border/80 bg-card hover:border-border hover:shadow-md"
-                }`}
-              >
-                {plan.badge && (
-                  <span
-                    className={`absolute -top-3.5 right-6 rounded-full px-3 py-0.5 text-[11px] font-bold shadow-sm ${
+          return (
+            <div className={gridLayoutClass}>
+              {displayPlans.map((plan) => {
+                const Icon = plan.icon;
+                const isSelected = selectedPlanId === plan.id;
+                const isLoading = loadingPlan === plan.id;
+
+                return (
+                  <div
+                    key={plan.id}
+                    onClick={() => setSelectedPlanId(plan.id)}
+                    className={`relative flex flex-col justify-between rounded-3xl border p-5 sm:p-6 transition-all duration-200 cursor-pointer overflow-hidden ${
                       plan.popular
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-emerald-600 text-white"
+                        ? "border-emerald-500 bg-gradient-to-b from-emerald-500/10 via-card to-card shadow-xl ring-2 ring-emerald-500/30 scale-[1.01]"
+                        : isSelected
+                        ? "border-primary bg-card shadow-lg ring-1 ring-primary/40"
+                        : "border-border/80 bg-card hover:border-emerald-500/40 hover:shadow-md"
                     }`}
                   >
-                    {plan.badge}
-                  </span>
-                )}
+                    {/* Badge Header */}
+                    {plan.badge && (
+                      <div className="mb-3 flex justify-end">
+                        <span
+                          className={`rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider shadow-xs ${
+                            plan.popular
+                              ? "bg-emerald-600 text-white"
+                              : "bg-primary/15 text-primary border border-primary/20"
+                          }`}
+                        >
+                          {plan.badge}
+                        </span>
+                      </div>
+                    )}
 
-                <div className="space-y-4">
-                  <div className="flex items-center gap-3">
-                    <span className="grid h-10 w-10 place-items-center rounded-2xl bg-primary/15 text-primary">
-                      <Icon className="h-5 w-5" />
-                    </span>
-                    <div>
-                      <h3 className="font-display font-bold text-foreground text-base">{plan.name}</h3>
-                      <p className="text-[11px] text-muted-foreground leading-tight">{plan.description}</p>
+                    <div className="space-y-4">
+                      <div className="flex items-start gap-3">
+                        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-emerald-500/15 text-emerald-600">
+                          <Icon className="h-5.5 w-5.5" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="font-display font-extrabold text-foreground text-base sm:text-lg leading-tight truncate">
+                            {plan.name}
+                          </h3>
+                          <p className="text-[11px] text-muted-foreground leading-snug mt-0.5 line-clamp-2">
+                            {plan.description}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="border-t border-b border-border/60 py-3.5 space-y-0.5">
+                        {plan.originalPrice && plan.originalPrice > plan.price ? (
+                          <span className="text-[11px] text-muted-foreground line-through block font-medium">
+                            {formatRupiah(plan.originalPrice)}
+                          </span>
+                        ) : null}
+                        <div className="flex items-baseline gap-1.5 flex-wrap">
+                          <span className="font-display text-2xl sm:text-3xl font-black text-foreground tracking-tight">
+                            {formatRupiah(plan.price)}
+                          </span>
+                          <span className="text-xs text-muted-foreground font-semibold">/ {plan.duration}</span>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2.5">
+                        <p className="text-xs font-bold text-foreground flex items-center gap-1">
+                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> Key Features:
+                        </p>
+                        <ul className="space-y-2 text-xs text-muted-foreground">
+                          {plan.benefits.map((b, i) => (
+                            <li key={i} className="flex items-start gap-2">
+                              <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                              <span className="leading-snug text-foreground/90">{b}</span>
+                            </li>
+                          ))}
+                          {plan.notIncluded.map((b, i) => (
+                            <li key={i} className="flex items-start gap-2 opacity-40">
+                              <XCircle className="h-3.5 w-3.5 text-muted-foreground shrink-0 mt-0.5" />
+                              <span className="leading-snug line-through">{b}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+
+                    <div className="pt-6 mt-2">
+                      <Button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handleCheckout(plan.id, plan.price);
+                        }}
+                        disabled={Boolean(loadingPlan)}
+                        className={`w-full rounded-2xl py-5 text-xs sm:text-sm font-bold shadow-md transition-all cursor-pointer ${
+                          plan.popular || isSelected
+                            ? "bg-emerald-600 text-white hover:bg-emerald-700 shadow-emerald-600/20"
+                            : "bg-muted text-foreground hover:bg-border"
+                        }`}
+                      >
+                        {isLoading ? (
+                          "Memproses..."
+                        ) : (
+                          <span className="flex items-center justify-center gap-2">
+                            <Sparkles className="h-4 w-4 text-amber-300" />
+                            Pilih & Upgrade
+                          </span>
+                        )}
+                      </Button>
                     </div>
                   </div>
-
-                  <div className="border-t border-b border-border/60 py-4">
-                    <div className="flex items-baseline gap-2">
-                      <span className="font-display text-3xl font-extrabold text-foreground">
-                        {formatRupiah(plan.price)}
-                      </span>
-                      <span className="text-xs text-muted-foreground font-medium">/ {plan.duration}</span>
-                    </div>
-                    {plan.originalPrice && (
-                      <p className="text-xs text-muted-foreground line-through mt-0.5">
-                        {formatRupiah(plan.originalPrice)}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <p className="text-xs font-semibold text-foreground">Termasuk di paket ini:</p>
-                    <ul className="space-y-2 text-xs text-muted-foreground">
-                      {plan.benefits.map((b, i) => (
-                        <li key={i} className="flex items-start gap-2">
-                          <Check className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-                          <span className="leading-tight">{b}</span>
-                        </li>
-                      ))}
-                      {plan.notIncluded.map((b, i) => (
-                        <li key={i} className="flex items-start gap-2 opacity-50">
-                          <XCircle className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
-                          <span className="leading-tight line-through">{b}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-
-                <div className="pt-6">
-                  <Button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void handleCheckout(plan.id, plan.price);
-                    }}
-                    disabled={Boolean(loadingPlan)}
-                    className={`w-full rounded-2xl py-6 text-xs sm:text-sm font-bold shadow-md transition-all cursor-pointer ${
-                      plan.popular || isSelected
-                        ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                        : "bg-muted text-foreground hover:bg-border"
-                    }`}
-                  >
-                    {isLoading ? (
-                      "Memproses..."
-                    ) : (
-                      <span className="flex items-center justify-center gap-2">
-                        <Sparkles className="h-4 w-4" />
-                        Pilih & Upgrade Paket Ini
-                      </span>
-                    )}
-                  </Button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                );
+              })}
+            </div>
+          );
+        })()}
       </section>
 
       {/* Feature Comparison Table */}
