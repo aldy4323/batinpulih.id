@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
-import { Heart, Home, LifeBuoy, NotebookPen, TrendingUp, Sparkles, LogOut, Shield, Compass } from "lucide-react";
+import { Heart, Home, LifeBuoy, NotebookPen, TrendingUp, Sparkles, LogOut, Shield, Compass, Crown } from "lucide-react";
 import type { ReactNode } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { PIN_SESSION_KEY } from "@/lib/pin";
+import { MembershipPricingModal } from "@/components/app/MembershipPricingModal";
 
 const NAV = [
   { to: "/app", label: "Beranda", icon: Home },
@@ -18,6 +20,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isAdminRoute = pathname.startsWith("/admin");
+  const [pricingModalOpen, setPricingModalOpen] = useState(false);
 
   const handleSignOut = async () => {
     sessionStorage.removeItem(PIN_SESSION_KEY);
@@ -63,13 +66,26 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="font-display text-base font-bold">Teman Pulih</span>
           </Link>
           <div className="flex items-center gap-2">
-            <span
-              className={`rounded-full px-3 py-1 text-[11px] font-semibold ${
-                isPremium ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+            <Link
+              to="/upgrade"
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition hover:scale-[1.03] active:scale-95 cursor-pointer ${
+                isPremium
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "bg-emerald-600 text-white shadow-sm hover:bg-emerald-700"
               }`}
             >
-              {isPremium ? "Premium" : "Gratis"}
-            </span>
+              {isPremium ? (
+                <>
+                  <Crown className="h-3.5 w-3.5 fill-current" />
+                  <span>Premium</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>Upgrade Membership</span>
+                </>
+              )}
+            </Link>
             {isAdmin && (
               <Link
                 to="/admin"

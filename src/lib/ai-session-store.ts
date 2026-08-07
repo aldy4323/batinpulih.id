@@ -86,9 +86,6 @@ export function trackConsultationPresence(data: {
   userEmail: string;
   messages?: ChatMessageRow[];
 }): () => void {
-  // 1. Write to localStorage (same-browser fallback)
-  writeLocalPresence(data);
-
   // Store messages locally/in-memory if provided
   if (data.messages && data.messages.length > 0) {
     for (const m of data.messages) {
@@ -96,41 +93,38 @@ export function trackConsultationPresence(data: {
     }
   }
 
+  // 1. Write to localStorage (same-browser fallback)
+  writeLocalPresence(data);
+
   // 2. Join Supabase Realtime Presence channel
-  const channel = supabase.channel(REALTIME_PRESENCE_CHANNEL, {
-    config: { presence: { key: data.userId } },
-  });
+  const channel = getSubscribedRealtimeChannel();
 
   const getPayload = () => ({
     session_id: data.sessionId,
     user_name: data.userName,
     user_email: data.userEmail,
     online_at: new Date().toISOString(),
-    recent_messages: (data.messages || []).slice(-10),
+    recent_messages: (data.messages || []).slice(-15),
   });
 
-  let subscribed = false;
   const heartbeatInterval = setInterval(() => {
-    if (subscribed) {
+    if (isChannelSubscribed) {
       void channel.track(getPayload());
     }
     writeLocalPresence(data);
   }, 5_000);
 
-  channel.subscribe(async (status) => {
-    if (status === "SUBSCRIBED") {
-      subscribed = true;
-      await channel.track(getPayload());
-    }
-  });
+  if (isChannelSubscribed) {
+    void channel.track(getPayload());
+  } else {
+    setTimeout(() => {
+      void channel.track(getPayload());
+    }, 500);
+  }
 
   // Cleanup: untrack from Supabase channel and clear localStorage
   return () => {
     clearInterval(heartbeatInterval);
-    if (subscribed) {
-      void channel.untrack();
-    }
-    void supabase.removeChannel(channel);
     clearLocalPresence(data.sessionId);
   };
 }
@@ -273,9 +267,15 @@ export function getActivePresences(): UserPresence[] {
 function writeLocalPresence(presence: Omit<UserPresence, "lastActiveAt">) {
   if (typeof window === "undefined") return;
   try {
+    if (presence.messages && presence.messages.length > 0) {
+      for (const m of presence.messages) {
+        storeLiveMessage({ ...m, user_id: presence.userId, user_email: presence.userEmail });
+      }
+    }
+
     const existing = getLocalPresencesRaw();
     const updated: UserPresence = { ...presence, lastActiveAt: new Date().toISOString() };
-    const idx = existing.findIndex((p) => p.sessionId === presence.sessionId);
+    const idx = existing.findIndex((p) => p.sessionId === presence.sessionId || p.userId === presence.userId);
     if (idx >= 0) existing[idx] = updated;
     else existing.push(updated);
     localStorage.setItem(LOCAL_PRESENCE_KEY, JSON.stringify(existing));
@@ -304,9 +304,17 @@ function getActiveLocalPresences(): UserPresence[] {
   if (typeof window === "undefined") return [];
   try {
     const now = Date.now();
-    return getLocalPresencesRaw().filter(
+    const active = getLocalPresencesRaw().filter(
       (p) => now - new Date(p.lastActiveAt).getTime() < PRESENCE_TTL_MS
     );
+    for (const p of active) {
+      if (p.messages && p.messages.length > 0) {
+        for (const m of p.messages) {
+          storeLiveMessage({ ...m, session_id: p.sessionId, user_id: p.userId, user_email: p.userEmail });
+        }
+      }
+    }
+    return active;
   } catch {
     return [];
   }

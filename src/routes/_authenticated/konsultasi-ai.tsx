@@ -246,13 +246,14 @@ function KonsultasiAIPage() {
               <Trash2 className="h-3.5 w-3.5" /> Hapus Chat
             </Button>
             {isFreeUser && (
-              <Button
-                size="sm"
-                onClick={() => setPricingModalOpen(true)}
-                className="rounded-full text-xs font-semibold gap-1.5 shadow-sm"
-              >
-                <Zap className="h-3.5 w-3.5" /> Upgrade
-              </Button>
+              <Link to="/upgrade">
+                <Button
+                  size="sm"
+                  className="rounded-full text-xs font-semibold gap-1.5 shadow-sm"
+                >
+                  <Zap className="h-3.5 w-3.5" /> Upgrade
+                </Button>
+              </Link>
             )}
           </div>
         </div>
@@ -373,12 +374,13 @@ function KonsultasiAIPage() {
               <p className="text-xs text-muted-foreground">
                 Sesi akan di-reset otomatis dalam <strong>{resetInfo.formatted}</strong>. Upgrade ke Paket Membership untuk sesi tanpa batas.
               </p>
-              <Button
-                onClick={() => setPricingModalOpen(true)}
-                className="mt-1 rounded-full text-xs font-bold"
-              >
-                <Sparkles className="mr-1.5 h-4 w-4" /> Upgrade Paket Sekarang
-              </Button>
+              <Link to="/upgrade">
+                <Button
+                  className="mt-1 rounded-full text-xs font-bold"
+                >
+                  <Sparkles className="mr-1.5 h-4 w-4" /> Upgrade Paket Sekarang
+                </Button>
+              </Link>
             </div>
           ) : (
             <form
@@ -466,9 +468,6 @@ function KonsultasiAIPage() {
           </div>
         </DialogContent>
       </Dialog>
-
-      {/* Membership Pricing Modal */}
-      <MembershipPricingModal open={pricingModalOpen} onOpenChange={setPricingModalOpen} />
     </div>
   );
 }

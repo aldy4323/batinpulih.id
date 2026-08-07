@@ -1,3 +1,4 @@
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -7,7 +8,6 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { sendAIChatMessage, getRemainingResetTime, type ChatMessage } from "@/lib/ai-agent";
 import { getActiveSessionId, setActiveSessionId, fetchAIMessagesForSession, deleteAISession } from "@/lib/ai-session-store";
-import { MembershipPricingModal } from "./MembershipPricingModal";
 
 interface AIChatDialogProps {
   open: boolean;
@@ -22,6 +22,7 @@ const DEFAULT_WELCOME_MESSAGE: ChatMessage = {
 };
 
 export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
+  const navigate = useNavigate();
   const { user, profile, refresh } = useAuth();
   const [messages, setMessages] = useState<ChatMessage[]>([DEFAULT_WELCOME_MESSAGE]);
   const [input, setInput] = useState("");
@@ -185,7 +186,10 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setPricingModalOpen(true)}
+                  onClick={() => {
+                    onOpenChange(false);
+                    navigate({ to: "/upgrade" });
+                  }}
                   className="rounded-full text-xs font-semibold h-8 px-2.5 border-primary/30 text-primary hover:bg-primary-soft"
                 >
                   <Zap className="h-3.5 w-3.5" /> Upgrade
@@ -250,7 +254,10 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
                 </p>
                 <Button
                   size="sm"
-                  onClick={() => setPricingModalOpen(true)}
+                  onClick={() => {
+                    onOpenChange(false);
+                    navigate({ to: "/upgrade" });
+                  }}
                   className="rounded-full text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white"
                 >
                   <Sparkles className="mr-1 h-3.5 w-3.5" /> Upgrade Paket Sekarang
@@ -300,7 +307,8 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
             <Button
               onClick={() => {
                 setLimitModalOpen(false);
-                setPricingModalOpen(true);
+                onOpenChange(false);
+                navigate({ to: "/upgrade" });
               }}
               className="rounded-full py-5 text-xs font-semibold"
             >
@@ -347,9 +355,6 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
           </div>
         </DialogContent>
       </Dialog>
-
-      {/* Pricing Modal Integration */}
-      <MembershipPricingModal open={pricingModalOpen} onOpenChange={setPricingModalOpen} />
     </>
   );
 }

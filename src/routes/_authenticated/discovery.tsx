@@ -647,7 +647,7 @@ function ContentDiscoveryPage() {
             </div>
 
             <div className="flex flex-col gap-2 pt-2">
-              <Link to="/mentoring">
+              <Link to="/upgrade">
                 <Button className="w-full rounded-2xl bg-primary py-3 text-xs font-bold text-primary-foreground shadow-md hover:bg-primary/90">
                   Upgrade Membership Sekarang →
                 </Button>

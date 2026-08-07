@@ -24,6 +24,7 @@ import { Route as AuthenticatedMentoringRouteImport } from './routes/_authentica
 import { Route as AuthenticatedPengaturanRouteImport } from './routes/_authenticated/pengaturan'
 import { Route as AuthenticatedProgresRouteImport } from './routes/_authenticated/progres'
 import { Route as AuthenticatedSosRouteImport } from './routes/_authenticated/sos'
+import { Route as AuthenticatedUpgradeRouteImport } from './routes/_authenticated/upgrade'
 import { Route as ApiWebhooksMayarRouteImport } from './routes/api/webhooks/mayar'
 
 const IndexRoute = IndexRouteImport.update({
@@ -101,6 +102,11 @@ const AuthenticatedSosRoute = AuthenticatedSosRouteImport.update({
   path: '/sos',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedUpgradeRoute = AuthenticatedUpgradeRouteImport.update({
+  id: '/upgrade',
+  path: '/upgrade',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const ApiWebhooksMayarRoute = ApiWebhooksMayarRouteImport.update({
   id: '/api/webhooks/mayar',
   path: '/api/webhooks/mayar',
@@ -122,6 +128,7 @@ export interface FileRoutesByFullPath {
   '/pengaturan': typeof AuthenticatedPengaturanRoute
   '/progres': typeof AuthenticatedProgresRoute
   '/sos': typeof AuthenticatedSosRoute
+  '/upgrade': typeof AuthenticatedUpgradeRoute
   '/api/webhooks/mayar': typeof ApiWebhooksMayarRoute
 }
 export interface FileRoutesByTo {
@@ -139,6 +146,7 @@ export interface FileRoutesByTo {
   '/pengaturan': typeof AuthenticatedPengaturanRoute
   '/progres': typeof AuthenticatedProgresRoute
   '/sos': typeof AuthenticatedSosRoute
+  '/upgrade': typeof AuthenticatedUpgradeRoute
   '/api/webhooks/mayar': typeof ApiWebhooksMayarRoute
 }
 export interface FileRoutesById {
@@ -158,6 +166,7 @@ export interface FileRoutesById {
   '/_authenticated/pengaturan': typeof AuthenticatedPengaturanRoute
   '/_authenticated/progres': typeof AuthenticatedProgresRoute
   '/_authenticated/sos': typeof AuthenticatedSosRoute
+  '/_authenticated/upgrade': typeof AuthenticatedUpgradeRoute
   '/api/webhooks/mayar': typeof ApiWebhooksMayarRoute
 }
 export interface FileRouteTypes {
@@ -177,6 +186,7 @@ export interface FileRouteTypes {
     | '/pengaturan'
     | '/progres'
     | '/sos'
+    | '/upgrade'
     | '/api/webhooks/mayar'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -194,6 +204,7 @@ export interface FileRouteTypes {
     | '/pengaturan'
     | '/progres'
     | '/sos'
+    | '/upgrade'
     | '/api/webhooks/mayar'
   id:
     | '__root__'
@@ -212,6 +223,7 @@ export interface FileRouteTypes {
     | '/_authenticated/pengaturan'
     | '/_authenticated/progres'
     | '/_authenticated/sos'
+    | '/_authenticated/upgrade'
     | '/api/webhooks/mayar'
   fileRoutesById: FileRoutesById
 }
@@ -330,6 +342,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/upgrade': {
+      id: '/_authenticated/upgrade'
+      path: '/upgrade'
+      fullPath: '/upgrade'
+      preLoaderRoute: typeof AuthenticatedUpgradeRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/webhooks/mayar': {
       id: '/api/webhooks/mayar'
       path: '/api/webhooks/mayar'
@@ -352,6 +371,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPengaturanRoute: typeof AuthenticatedPengaturanRoute
   AuthenticatedProgresRoute: typeof AuthenticatedProgresRoute
   AuthenticatedSosRoute: typeof AuthenticatedSosRoute
+  AuthenticatedUpgradeRoute: typeof AuthenticatedUpgradeRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -366,6 +386,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPengaturanRoute: AuthenticatedPengaturanRoute,
   AuthenticatedProgresRoute: AuthenticatedProgresRoute,
   AuthenticatedSosRoute: AuthenticatedSosRoute,
+  AuthenticatedUpgradeRoute: AuthenticatedUpgradeRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

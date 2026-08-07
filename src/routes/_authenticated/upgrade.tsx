@@ -1,0 +1,394 @@
+import { useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useAuth } from "@/hooks/useAuth";
+import { createMayarTransaction, formatRupiah } from "@/lib/mayar";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+import {
+  Crown,
+  Sparkles,
+  Zap,
+  Shield,
+  Check,
+  ArrowLeft,
+  CheckCircle2,
+  XCircle,
+  HelpCircle,
+  Headphones,
+  MessageCircle,
+  HeartHandshake,
+  Lock,
+  Star,
+  Flame
+} from "lucide-react";
+
+export const Route = createFileRoute("/_authenticated/upgrade")({
+  head: () => ({
+    meta: [
+      { title: "Upgrade Membership Premium — Teman Pulih" },
+      { name: "description", content: "Pilih paket pemulihan emosional terbaik untuk akses konsultasi AI 24/7 tanpa batas, modul audio First Aid, dan komunitas privat." },
+      { property: "og:title", content: "Upgrade Membership Premium — Teman Pulih" },
+      { property: "og:description", content: "Buka akses penuh fitur pemulihan emosional dan pendampingan AI tanpa batas." },
+    ],
+  }),
+  component: UpgradePage,
+});
+
+const PLANS = [
+  {
+    id: "starter",
+    name: "Starter (Trial 7 Hari)",
+    price: 49000,
+    originalPrice: 79000,
+    duration: "7 Hari",
+    badge: "Trial Life Coach",
+    popular: false,
+    icon: Zap,
+    description: "Cocok untuk mencoba pendampingan AI & modul dasar pemulihan.",
+    benefits: [
+      "Akses Trial Konsultasi AI 24/7 (7 Hari)",
+      "Akses Modul Pemulihan & Jurnal Dasar",
+      "Akses Komunitas Dinding Dukungan",
+      "Respon AI Psikolog & Life Coach 24/7",
+    ],
+    notIncluded: [
+      "Modul Audio First Aid Relaksasi Eksklusif",
+      "Prioritas Konsultasi Tanpa Batas Sesi",
+    ],
+  },
+  {
+    id: "basic",
+    name: "Basic (14 Hari)",
+    price: 79000,
+    originalPrice: 129000,
+    duration: "14 Hari",
+    badge: "Paling Populer",
+    popular: true,
+    icon: Sparkles,
+    description: "Pilihan favorit untuk melatih regulasi emosi harian secara stabil.",
+    benefits: [
+      "Akses Konsultasi AI Unlimited 14 Hari",
+      "Seluruh Modul Audio First Aid Relaksasi",
+      "Panduan & Jurnal R.A.S.A Pemulihan",
+      "Akses Komunitas Dinding Dukungan Privat",
+      "Dukungan Penenangan SOS Darurat 24/7",
+    ],
+    notIncluded: [
+      "Prioritas Utama Respons AI VIP",
+    ],
+  },
+  {
+    id: "premium",
+    name: "Premium (1 Bulan)",
+    price: 149000,
+    originalPrice: 249000,
+    duration: "30 Hari",
+    badge: "Unlimited Penuh",
+    popular: false,
+    icon: Shield,
+    description: "Paket lengkap pemulihan total tanpa batasan selama 1 bulan penuh.",
+    benefits: [
+      "Akses Unlimited Penuh Selama 30 Hari",
+      "Prioritas Utama Pendampingan Life Coach AI",
+      "Seluruh Fitur, Audio & Modul Terbaru",
+      "Akses Dinding Dukungan Komunitas Exclusive",
+      "Fitur Catatan Progres & Analisis Emosi",
+      "Bebas Kuota Reset Sesi AI",
+    ],
+    notIncluded: [],
+  },
+];
+
+const FAQS = [
+  {
+    q: "Bagaimana proses aktivasi setelah pembayaran?",
+    a: "Setelah pembayaran berhasil via Mayar.id (QRIS, Transfer Bank, E-Wallet), akun kamu akan langsung ter-upgrade secara otomatis ke status Premium VIP.",
+  },
+  {
+    q: "Apakah Konsultasi AI benar-benar 24/7 tanpa batas?",
+    a: "Ya! Member Premium mendapatkan akses percakapan penuh dengan Teman Pulih AI (Life Coach & Psikolog) 24 jam nonstop tanpa batasan kuota reset 5 sesi.",
+  },
+  {
+    q: "Metode pembayaran apa saja yang didukung?",
+    a: "Kami mendukung QRIS (Gopay, ShopeePay, OVO, Dana, LinkAja), Transfer Bank (BCA, Mandiri, BRI, BNI), dan Kartu Kredit melalui gerbang aman Mayar.id.",
+  },
+  {
+    q: "Apakah data dan percakapan saya aman & terjamin rahasia?",
+    a: "Sangat rahasia. Semua pesan dan data pemulihan kamu terenkripsi secara aman dan hanya dapat diakses oleh kamu sendiri.",
+  },
+];
+
+function UpgradePage() {
+  const navigate = useNavigate();
+  const { user, profile, isPremium } = useAuth();
+  const [selectedPlanId, setSelectedPlanId] = useState<string>("basic");
+  const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
+
+  const handleCheckout = async (planId: string, amount: number) => {
+    if (!user) {
+      toast.error("Silakan login terlebih dahulu.");
+      return;
+    }
+
+    setLoadingPlan(planId);
+    try {
+      const res = await createMayarTransaction({
+        userId: user.id,
+        itemType: "membership",
+        referenceId: planId,
+        amount: amount,
+        customerName: profile?.full_name || user.email || "",
+        customerEmail: user.email || "",
+      });
+
+      toast.success("Mengarahkan ke halaman pembayaran aman Mayar.id...");
+      window.open(res.paymentUrl, "_blank");
+    } catch (err) {
+      console.error(err);
+      toast.error("Gagal memproses transaksi. Silakan coba lagi.");
+    } finally {
+      setLoadingPlan(null);
+    }
+  };
+
+  return (
+    <div className="space-y-8 animate-fade-in pb-12">
+      {/* Top Header / Navigation */}
+      <div className="flex items-center justify-between border-b border-border/60 pb-4">
+        <button
+          onClick={() => navigate({ to: "/app" })}
+          className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground transition hover:text-foreground cursor-pointer"
+        >
+          <ArrowLeft className="h-4 w-4" /> Kembali ke Beranda
+        </button>
+
+        {isPremium && (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-600">
+            <Crown className="h-3.5 w-3.5 fill-current" /> Status VIP Aktif
+          </span>
+        )}
+      </div>
+
+      {/* Hero Section */}
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-950 via-teal-900 to-slate-900 p-6 sm:p-10 text-white shadow-2xl border border-emerald-500/30">
+        <div className="absolute -top-16 -right-16 h-64 w-64 rounded-full bg-emerald-500/20 blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-16 -left-16 h-64 w-64 rounded-full bg-teal-500/20 blur-3xl pointer-events-none" />
+
+        <div className="relative z-10 max-w-2xl space-y-4">
+          <div className="inline-flex items-center gap-2 rounded-full bg-emerald-500/20 px-3.5 py-1 text-xs font-bold text-emerald-300 border border-emerald-400/30">
+            <Crown className="h-4 w-4 text-amber-400 fill-amber-400" />
+            <span>Investasi Terbaik Pemulihan Emosimu</span>
+          </div>
+
+          <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight text-white">
+            Pulihkan Diri dengan Akses VIP Teman Pulih
+          </h1>
+
+          <p className="text-sm sm:text-base text-emerald-100/90 leading-relaxed">
+            Dapatkan pendampingan Konsultasi AI 24/7 tanpa batas harian, modul audio First Aid relaksasi, dan ruang komunitas privat yang aman.
+          </p>
+
+          <div className="pt-2 flex flex-wrap items-center gap-4 text-xs text-emerald-200">
+            <span className="flex items-center gap-1.5">
+              <CheckCircle2 className="h-4 w-4 text-emerald-400" /> Akses Langsung Aktif
+            </span>
+            <span className="flex items-center gap-1.5">
+              <CheckCircle2 className="h-4 w-4 text-emerald-400" /> Transaksi Aman via Mayar.id
+            </span>
+            <span className="flex items-center gap-1.5">
+              <CheckCircle2 className="h-4 w-4 text-emerald-400" /> Kerahasiaan Terjamin
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* Pricing Cards */}
+      <section className="space-y-4">
+        <div className="text-center space-y-1">
+          <h2 className="font-display text-xl sm:text-2xl font-bold">Pilih Paket Membership</h2>
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            Pilih masa aktif yang sesuai dengan kebutuhan perjalanan pemulihanmu.
+          </p>
+        </div>
+
+        <div className="grid gap-6 sm:grid-cols-3 pt-4">
+          {PLANS.map((plan) => {
+            const Icon = plan.icon;
+            const isSelected = selectedPlanId === plan.id;
+            const isLoading = loadingPlan === plan.id;
+
+            return (
+              <div
+                key={plan.id}
+                onClick={() => setSelectedPlanId(plan.id)}
+                className={`relative flex flex-col justify-between rounded-3xl border p-6 transition-all duration-200 cursor-pointer ${
+                  plan.popular
+                    ? "border-primary bg-gradient-to-b from-primary/10 via-card to-card shadow-xl ring-2 ring-primary/40 scale-[1.02]"
+                    : isSelected
+                    ? "border-primary/80 bg-card shadow-lg ring-1 ring-primary/30"
+                    : "border-border/80 bg-card hover:border-border hover:shadow-md"
+                }`}
+              >
+                {plan.badge && (
+                  <span
+                    className={`absolute -top-3.5 right-6 rounded-full px-3 py-0.5 text-[11px] font-bold shadow-sm ${
+                      plan.popular
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-emerald-600 text-white"
+                    }`}
+                  >
+                    {plan.badge}
+                  </span>
+                )}
+
+                <div className="space-y-4">
+                  <div className="flex items-center gap-3">
+                    <span className="grid h-10 w-10 place-items-center rounded-2xl bg-primary/15 text-primary">
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    <div>
+                      <h3 className="font-display font-bold text-foreground text-base">{plan.name}</h3>
+                      <p className="text-[11px] text-muted-foreground leading-tight">{plan.description}</p>
+                    </div>
+                  </div>
+
+                  <div className="border-t border-b border-border/60 py-4">
+                    <div className="flex items-baseline gap-2">
+                      <span className="font-display text-3xl font-extrabold text-foreground">
+                        {formatRupiah(plan.price)}
+                      </span>
+                      <span className="text-xs text-muted-foreground font-medium">/ {plan.duration}</span>
+                    </div>
+                    {plan.originalPrice && (
+                      <p className="text-xs text-muted-foreground line-through mt-0.5">
+                        {formatRupiah(plan.originalPrice)}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold text-foreground">Termasuk di paket ini:</p>
+                    <ul className="space-y-2 text-xs text-muted-foreground">
+                      {plan.benefits.map((b, i) => (
+                        <li key={i} className="flex items-start gap-2">
+                          <Check className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                          <span className="leading-tight">{b}</span>
+                        </li>
+                      ))}
+                      {plan.notIncluded.map((b, i) => (
+                        <li key={i} className="flex items-start gap-2 opacity-50">
+                          <XCircle className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+                          <span className="leading-tight line-through">{b}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="pt-6">
+                  <Button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void handleCheckout(plan.id, plan.price);
+                    }}
+                    disabled={Boolean(loadingPlan)}
+                    className={`w-full rounded-2xl py-6 text-xs sm:text-sm font-bold shadow-md transition-all cursor-pointer ${
+                      plan.popular || isSelected
+                        ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                        : "bg-muted text-foreground hover:bg-border"
+                    }`}
+                  >
+                    {isLoading ? (
+                      "Memproses..."
+                    ) : (
+                      <span className="flex items-center justify-center gap-2">
+                        <Sparkles className="h-4 w-4" />
+                        Pilih & Upgrade Paket Ini
+                      </span>
+                    )}
+                  </Button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Feature Comparison Table */}
+      <section className="rounded-3xl border border-border/80 bg-card p-6 sm:p-8 space-y-6 shadow-sm">
+        <div className="space-y-1">
+          <h3 className="font-display text-lg font-bold">Perbandingan Paket</h3>
+          <p className="text-xs text-muted-foreground">
+            Lihat perbedaan fitur antara paket gratis dan Paket Upgrade Membership Premium.
+          </p>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs text-left">
+            <thead>
+              <tr className="border-b border-border/70 text-muted-foreground">
+                <th className="py-3 px-2 font-semibold">Fitur & Layanan</th>
+                <th className="py-3 px-2 font-semibold text-center w-28">Gratis</th>
+                <th className="py-3 px-2 font-semibold text-center w-36 text-primary font-bold">Premium VIP</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/40">
+              <tr>
+                <td className="py-3 px-2 font-medium">Konsultasi AI Life Coach & Psikolog</td>
+                <td className="py-3 px-2 text-center text-muted-foreground">Max 5 Sesi / 5 Jam</td>
+                <td className="py-3 px-2 text-center font-bold text-primary">Unlimited 24/7</td>
+              </tr>
+              <tr>
+                <td className="py-3 px-2 font-medium">Modul Audio First Aid Relaksasi</td>
+                <td className="py-3 px-2 text-center text-muted-foreground">Terbatas</td>
+                <td className="py-3 px-2 text-center font-bold text-primary">Akses Penuh 100+</td>
+              </tr>
+              <tr>
+                <td className="py-3 px-2 font-medium">Jurnal Emosi & Panduan R.A.S.A</td>
+                <td className="py-3 px-2 text-center text-muted-foreground">Dasar</td>
+                <td className="py-3 px-2 text-center font-bold text-primary">Lengkap + Tracking</td>
+              </tr>
+              <tr>
+                <td className="py-3 px-2 font-medium">Komunitas Dinding Dukungan</td>
+                <td className="py-3 px-2 text-center text-muted-foreground">Publik</td>
+                <td className="py-3 px-2 text-center font-bold text-primary">Privat & Prioritas</td>
+              </tr>
+              <tr>
+                <td className="py-3 px-2 font-medium">Kecepatan Respons AI Psikolog</td>
+                <td className="py-3 px-2 text-center text-muted-foreground">Standar</td>
+                <td className="py-3 px-2 text-center font-bold text-primary">Prioritas Utama</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* FAQs */}
+      <section className="rounded-3xl border border-border/80 bg-card p-6 sm:p-8 space-y-6 shadow-sm">
+        <div className="flex items-center gap-2">
+          <HelpCircle className="h-5 w-5 text-primary" />
+          <h3 className="font-display text-lg font-bold">Pertanyaan Sering Diajukan (FAQ)</h3>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 text-xs">
+          {FAQS.map((faq, idx) => (
+            <div key={idx} className="rounded-2xl bg-muted/40 p-4 space-y-1.5 border border-border/40">
+              <p className="font-bold text-foreground">{faq.q}</p>
+              <p className="text-muted-foreground leading-relaxed">{faq.a}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Need Help Footer Banner */}
+      <div className="rounded-3xl bg-muted/60 p-6 text-center space-y-2">
+        <p className="text-xs text-muted-foreground">
+          Butuh bantuan mengenai transaksi atau punya pertanyaan? Hubungi tim support Teman Pulih kapan saja.
+        </p>
+        <Link to="/app" className="inline-block text-xs font-bold text-primary hover:underline">
+          Kembali ke Beranda →
+        </Link>
+      </div>
+    </div>
+  );
+}
