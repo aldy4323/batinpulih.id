@@ -15,6 +15,7 @@ import { MembershipTransactionManager } from "@/components/admin/MembershipTrans
 import { AIChatMonitoring } from "@/components/admin/AIChatMonitoring";
 import { AIKnowledgeBaseManager } from "@/components/admin/AIKnowledgeBaseManager";
 import { DiscoveryCMSManager } from "@/components/admin/DiscoveryCMSManager";
+import { getActivePresences } from "@/lib/ai-session-store";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -37,6 +38,20 @@ function AdminPage() {
   const { isAdmin, loading } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
+  const [liveChats, setLiveChats] = useState(0);
+
+  // Poll live presence count every 5 seconds
+  useEffect(() => {
+    const update = () => setLiveChats(getActivePresences().length);
+    update();
+    const id = setInterval(update, 5_000);
+    const handler = () => update();
+    window.addEventListener("teman_pulih_presence_updated", handler);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener("teman_pulih_presence_updated", handler);
+    };
+  }, []);
 
   // Strict RBAC Enforcement: Redirect non-admin users automatically
   useEffect(() => {
@@ -92,6 +107,7 @@ function AdminPage() {
     users: usersCountQuery.data ?? 0,
     leads: leadsCountQuery.data ?? 0,
     posts: postsCountQuery.data ?? 0,
+    liveChats,
   };
 
   return (

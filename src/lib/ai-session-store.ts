@@ -17,6 +17,85 @@ export type ChatMessageRow = {
   created_at: string;
 };
 
+// ─── Presence (Live Monitoring) ────────────────────────────────────────────
+export type UserPresence = {
+  sessionId: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  lastActiveAt: string; // ISO timestamp
+};
+
+const LOCAL_PRESENCE_KEY = "teman_pulih_active_presences_v1";
+// A user is considered "live" if their heartbeat is within 30 seconds
+const PRESENCE_TTL_MS = 30_000;
+
+/** Called by the user's chat page every 10 seconds while active */
+export function registerUserPresence(presence: Omit<UserPresence, "lastActiveAt">) {
+  if (typeof window === "undefined") return;
+  try {
+    const existing = getLocalPresences();
+    const idx = existing.findIndex((p) => p.sessionId === presence.sessionId);
+    const updated: UserPresence = { ...presence, lastActiveAt: new Date().toISOString() };
+    if (idx >= 0) {
+      existing[idx] = updated;
+    } else {
+      existing.push(updated);
+    }
+    localStorage.setItem(LOCAL_PRESENCE_KEY, JSON.stringify(existing));
+    // Broadcast to other tabs (admin panel)
+    try {
+      broadcastChannel?.postMessage({ type: "presence_update", presence: updated });
+    } catch {
+      // ignore
+    }
+    window.dispatchEvent(new CustomEvent("teman_pulih_presence_updated"));
+  } catch (e) {
+    console.warn("registerUserPresence error:", e);
+  }
+}
+
+/** Called on component unmount to mark user as offline */
+export function clearUserPresence(sessionId: string) {
+  if (typeof window === "undefined") return;
+  try {
+    const existing = getLocalPresences().filter((p) => p.sessionId !== sessionId);
+    localStorage.setItem(LOCAL_PRESENCE_KEY, JSON.stringify(existing));
+    try {
+      broadcastChannel?.postMessage({ type: "presence_update" });
+    } catch {
+      // ignore
+    }
+    window.dispatchEvent(new CustomEvent("teman_pulih_presence_updated"));
+  } catch (e) {
+    console.warn("clearUserPresence error:", e);
+  }
+}
+
+/** Returns presences with heartbeat within the last 30 seconds */
+export function getActivePresences(): UserPresence[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const now = Date.now();
+    return getLocalPresences().filter(
+      (p) => now - new Date(p.lastActiveAt).getTime() < PRESENCE_TTL_MS
+    );
+  } catch {
+    return [];
+  }
+}
+
+function getLocalPresences(): UserPresence[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(LOCAL_PRESENCE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+// ───────────────────────────────────────────────────────────────────────────
+
 const LOCAL_SESSIONS_KEY = "teman_pulih_ai_sessions_store_v2";
 const LOCAL_MESSAGES_KEY = "teman_pulih_ai_messages_store_v2";
 
@@ -25,10 +104,12 @@ if (typeof window !== "undefined" && "BroadcastChannel" in window) {
   try {
     broadcastChannel = new BroadcastChannel("teman_pulih_ai_channel");
     broadcastChannel.onmessage = (event) => {
+      if (typeof window === "undefined") return;
       if (event.data?.type === "chat_updated") {
-        if (typeof window !== "undefined") {
-          window.dispatchEvent(new CustomEvent("teman_pulih_ai_chat_updated"));
-        }
+        window.dispatchEvent(new CustomEvent("teman_pulih_ai_chat_updated"));
+      }
+      if (event.data?.type === "presence_update") {
+        window.dispatchEvent(new CustomEvent("teman_pulih_presence_updated"));
       }
     };
   } catch (e) {

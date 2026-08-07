@@ -1,40 +1,81 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Bot, User as UserIcon, MessageSquare, Sparkles, HeartHandshake, RefreshCw, Radio } from "lucide-react";
+import {
+  Bot,
+  MessageSquare,
+  Sparkles,
+  HeartHandshake,
+  RefreshCw,
+  Radio,
+  Users,
+  Clock,
+  Wifi,
+  WifiOff,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   fetchAllAISessions,
   fetchAIMessagesForSession,
   subscribeToRealtimeAIChats,
+  getActivePresences,
   type SessionWithProfile,
   type ChatMessageRow,
+  type UserPresence,
 } from "@/lib/ai-session-store";
+
+function timeSince(iso: string): string {
+  const diffMs = Date.now() - new Date(iso).getTime();
+  const sec = Math.floor(diffMs / 1000);
+  if (sec < 60) return `${sec} detik lalu`;
+  const min = Math.floor(sec / 60);
+  if (min < 60) return `${min} menit lalu`;
+  return `${Math.floor(min / 60)} jam lalu`;
+}
 
 export function AIChatMonitoring() {
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
+  const [presences, setPresences] = useState<UserPresence[]>([]);
 
-  // Fetch all chat sessions with 3s live polling + robust fallback store
-  const { data: sessions, isLoading: loadingSessions, refetch: refetchSessions, isFetching } = useQuery({
+  // ── Presence polling every 5 seconds ────────────────────────────────────
+  const refreshPresences = useCallback(() => {
+    setPresences(getActivePresences());
+  }, []);
+
+  useEffect(() => {
+    refreshPresences();
+    const interval = setInterval(refreshPresences, 5_000);
+
+    // Also react immediately to BroadcastChannel / localStorage events
+    const handler = () => refreshPresences();
+    window.addEventListener("teman_pulih_presence_updated", handler);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("teman_pulih_presence_updated", handler);
+    };
+  }, [refreshPresences]);
+
+  // ── Session list ─────────────────────────────────────────────────────────
+  const {
+    data: sessions,
+    isLoading: loadingSessions,
+    refetch: refetchSessions,
+    isFetching,
+  } = useQuery({
     queryKey: ["admin-ai-sessions"],
     refetchInterval: 3000,
-    queryFn: async () => {
-      return (await fetchAllAISessions()) as SessionWithProfile[];
-    },
+    queryFn: async () => (await fetchAllAISessions()) as SessionWithProfile[],
   });
 
-  // Listen for real-time local, cross-tab, and Supabase Postgres CDC chat updates
   useEffect(() => {
-    const unsubscribe = subscribeToRealtimeAIChats(() => {
-      void refetchSessions();
-    });
-    return () => {
-      unsubscribe();
-    };
+    const unsubscribe = subscribeToRealtimeAIChats(() => void refetchSessions());
+    return () => unsubscribe();
   }, [refetchSessions]);
 
-  const selectedSession = sessions?.find((s) => s.id === selectedSessionId) || sessions?.[0];
+  const selectedSession =
+    sessions?.find((s) => s.id === selectedSessionId) || sessions?.[0];
 
-  // Fetch messages for selected session
+  // ── Messages for selected session ────────────────────────────────────────
   const { data: messages, isLoading: loadingMessages } = useQuery({
     queryKey: ["admin-ai-messages", selectedSession?.id],
     enabled: Boolean(selectedSession?.id),
@@ -45,13 +86,18 @@ export function AIChatMonitoring() {
     },
   });
 
+  // Map of sessionId → presence for quick lookup
+  const presenceMap = new Map(presences.map((p) => [p.sessionId, p]));
+  const liveCount = presences.length;
+
   return (
     <div className="space-y-6">
+      {/* ── Header ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <h2 className="font-display text-xl font-bold text-foreground">
-              AI Agent Chat Monitoring & Client Profiling Insight
+              AI Agent Chat Monitoring &amp; Client Profiling Insight
             </h2>
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 bg-emerald-500/10 px-2.5 py-0.5 rounded-full">
               <Radio className="h-3 w-3 animate-pulse" /> Live Auto-Sync
@@ -68,15 +114,102 @@ export function AIChatMonitoring() {
           disabled={isFetching}
           className="rounded-full text-xs font-semibold gap-1.5 self-start sm:self-auto"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`} /> Refresh Data
+          <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`} />
+          Refresh Data
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-[650px]">
-        {/* Left Sidebar: Session List */}
+      {/* ── LIVE NOW PANEL ─────────────────────────────────────────────────── */}
+      <div
+        className={`rounded-3xl border p-5 transition-all ${
+          liveCount > 0
+            ? "border-emerald-400/50 bg-gradient-to-r from-emerald-500/10 via-emerald-400/5 to-transparent"
+            : "border-border/50 bg-muted/20"
+        }`}
+      >
+        <div className="flex items-center gap-3 mb-4">
+          <span
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl font-bold text-sm ${
+              liveCount > 0
+                ? "bg-emerald-500 text-white shadow-lg shadow-emerald-500/30"
+                : "bg-muted text-muted-foreground"
+            }`}
+          >
+            {liveCount > 0 ? (
+              <Wifi className="h-4 w-4" />
+            ) : (
+              <WifiOff className="h-4 w-4" />
+            )}
+          </span>
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 className="font-display font-bold text-sm text-foreground">
+                {liveCount > 0
+                  ? `${liveCount} Pengguna Sedang Konsultasi Sekarang`
+                  : "Tidak Ada Sesi Live Saat Ini"}
+              </h3>
+              {liveCount > 0 && (
+                <span className="relative flex h-2.5 w-2.5">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
+                </span>
+              )}
+            </div>
+            <p className="text-[11px] text-muted-foreground">
+              {liveCount > 0
+                ? "Heartbeat diperbarui setiap 10 detik dari perangkat client"
+                : "Belum ada client yang membuka halaman Konsultasi AI saat ini"}
+            </p>
+          </div>
+        </div>
+
+        {liveCount > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+            {presences.map((p) => (
+              <button
+                key={p.sessionId}
+                onClick={() => setSelectedSessionId(p.sessionId)}
+                className="group text-left flex items-start gap-3 p-3.5 rounded-2xl bg-white/60 dark:bg-card/80 border border-emerald-400/30 hover:border-emerald-500/60 hover:shadow-md transition-all"
+              >
+                {/* Avatar */}
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-white font-bold text-sm">
+                  {p.userName.charAt(0).toUpperCase()}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <p className="font-bold text-xs text-foreground truncate">{p.userName}</p>
+                    <span className="shrink-0 flex items-center gap-0.5 text-[10px] font-bold text-emerald-600 bg-emerald-100 dark:bg-emerald-900/40 px-1.5 py-0.5 rounded-full">
+                      <span className="relative flex h-1.5 w-1.5 mr-0.5">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                        <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
+                      </span>
+                      Live
+                    </span>
+                  </div>
+                  <p className="text-[10px] text-primary/80 font-medium truncate">{p.userEmail}</p>
+                  <p className="text-[10px] text-muted-foreground mt-0.5 flex items-center gap-1">
+                    <Clock className="h-2.5 w-2.5" />
+                    Aktif {timeSince(p.lastActiveAt)}
+                  </p>
+                </div>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Users className="h-4 w-4 shrink-0" />
+            <span>Semua sesi client sedang tidak aktif. Panel akan otomatis memperbarui saat ada client yang masuk.</span>
+          </div>
+        )}
+      </div>
+
+      {/* ── Sessions + Conversation + Profile ─────────────────────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-[620px]">
+        {/* Left: Session List */}
         <div className="lg:col-span-4 rounded-3xl border border-border/70 bg-card p-4 flex flex-col overflow-hidden">
           <h3 className="font-display font-bold text-sm text-foreground flex items-center gap-2 mb-3">
-            <MessageSquare className="h-4 w-4 text-primary" /> Sesi Chat AI Client ({sessions?.length || 0})
+            <MessageSquare className="h-4 w-4 text-primary" />
+            Sesi Chat AI Client ({sessions?.length || 0})
           </h3>
 
           <div className="flex-1 overflow-y-auto space-y-2 pr-1">
@@ -87,6 +220,7 @@ export function AIChatMonitoring() {
             ) : (
               sessions.map((s) => {
                 const isSelected = selectedSession?.id === s.id;
+                const isLive = presenceMap.has(s.id);
                 return (
                   <button
                     key={s.id}
@@ -94,6 +228,8 @@ export function AIChatMonitoring() {
                     className={`w-full text-left p-3.5 rounded-2xl transition border ${
                       isSelected
                         ? "bg-primary-soft/40 border-primary text-foreground shadow-sm"
+                        : isLive
+                        ? "border-emerald-400/50 bg-emerald-50/50 dark:bg-emerald-900/10 text-foreground hover:border-emerald-500"
                         : "border-border/60 hover:bg-muted/40 text-muted-foreground"
                     }`}
                   >
@@ -101,12 +237,23 @@ export function AIChatMonitoring() {
                       <p className="font-bold text-xs text-foreground truncate">
                         {s.profiles?.full_name || s.profiles?.email || "Client"}
                       </p>
-                      <span className="text-[10px] text-muted-foreground shrink-0 ml-1">
-                        {new Date(s.created_at).toLocaleDateString("id-ID", {
-                          day: "numeric",
-                          month: "short",
-                        })}
-                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0 ml-1">
+                        {isLive && (
+                          <span className="flex items-center gap-0.5 text-[9px] font-bold text-emerald-600 bg-emerald-100 dark:bg-emerald-900/40 px-1.5 py-0.5 rounded-full">
+                            <span className="relative flex h-1.5 w-1.5">
+                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
+                            </span>
+                            Live
+                          </span>
+                        )}
+                        <span className="text-[10px] text-muted-foreground">
+                          {new Date(s.created_at).toLocaleDateString("id-ID", {
+                            day: "numeric",
+                            month: "short",
+                          })}
+                        </span>
+                      </div>
                     </div>
                     {s.profiles?.email && (
                       <p className="text-[10px] text-primary/80 font-medium truncate mt-0.5">
@@ -124,11 +271,26 @@ export function AIChatMonitoring() {
         {/* Center: Conversation Viewer */}
         <div className="lg:col-span-5 rounded-3xl border border-border/70 bg-card p-4 flex flex-col overflow-hidden">
           <div className="border-b border-border/70 pb-3 mb-3">
-            <h3 className="font-display font-bold text-sm text-foreground flex items-center gap-2">
-              <Bot className="h-4 w-4 text-primary" /> Percakapan Live Chat AI
-            </h3>
+            <div className="flex items-center justify-between">
+              <h3 className="font-display font-bold text-sm text-foreground flex items-center gap-2">
+                <Bot className="h-4 w-4 text-primary" /> Percakapan Live Chat AI
+              </h3>
+              {selectedSession && presenceMap.has(selectedSession.id) && (
+                <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-100 dark:bg-emerald-900/40 px-2 py-0.5 rounded-full">
+                  <span className="relative flex h-1.5 w-1.5">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
+                  </span>
+                  Sedang Online
+                </span>
+              )}
+            </div>
             <p className="text-[11px] text-muted-foreground">
-              Client: <strong>{selectedSession?.profiles?.full_name || selectedSession?.profiles?.email || "-"}</strong> ({selectedSession?.profiles?.email || "no-email"})
+              Client:{" "}
+              <strong>
+                {selectedSession?.profiles?.full_name || selectedSession?.profiles?.email || "-"}
+              </strong>{" "}
+              ({selectedSession?.profiles?.email || "no-email"})
             </p>
           </div>
 
@@ -136,7 +298,9 @@ export function AIChatMonitoring() {
             {loadingMessages ? (
               <p className="text-xs text-muted-foreground font-semibold p-4">Memuat percakapan...</p>
             ) : !messages?.length ? (
-              <p className="text-xs text-muted-foreground p-4 text-center">Pilih sesi chat di sebelah kiri.</p>
+              <p className="text-xs text-muted-foreground p-4 text-center">
+                Pilih sesi chat di sebelah kiri.
+              </p>
             ) : (
               messages.map((m) => (
                 <div
@@ -163,7 +327,7 @@ export function AIChatMonitoring() {
           </div>
         </div>
 
-        {/* Right: Client Profiling Insight Sidebar */}
+        {/* Right: Client Profiling Insight */}
         <div className="lg:col-span-3 rounded-3xl border border-border/70 bg-card p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2 border-b border-border/70 pb-3 mb-4">
@@ -171,14 +335,36 @@ export function AIChatMonitoring() {
                 <Sparkles className="h-4 w-4" />
               </span>
               <div>
-                <h3 className="font-display font-bold text-sm text-foreground">Profil & Context Insight</h3>
+                <h3 className="font-display font-bold text-sm text-foreground">
+                  Profil &amp; Context Insight
+                </h3>
                 <p className="text-[10px] text-muted-foreground">Dirangkum Otomatis oleh AI</p>
               </div>
             </div>
 
             <div className="space-y-3 text-xs">
+              {/* Live status detail */}
+              {selectedSession && presenceMap.has(selectedSession.id) && (() => {
+                const p = presenceMap.get(selectedSession.id)!;
+                return (
+                  <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-400/30">
+                    <p className="font-bold text-emerald-700 dark:text-emerald-400 text-[11px] flex items-center gap-1.5 mb-1">
+                      <span className="relative flex h-2 w-2">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                      </span>
+                      Sedang Aktif Konsultasi
+                    </p>
+                    <p className="text-[10px] text-muted-foreground flex items-center gap-1">
+                      <Clock className="h-2.5 w-2.5" />
+                      Terakhir aktif: {timeSince(p.lastActiveAt)}
+                    </p>
+                  </div>
+                );
+              })()}
+
               <div>
-                <span className="font-semibold text-muted-foreground">Nama & Email Client:</span>
+                <span className="font-semibold text-muted-foreground">Nama &amp; Email Client:</span>
                 <p className="font-bold text-foreground mt-0.5">
                   {selectedSession?.profiles?.full_name || selectedSession?.profiles?.email || "Client"}
                 </p>
@@ -190,7 +376,7 @@ export function AIChatMonitoring() {
               </div>
 
               <div>
-                <span className="font-semibold text-muted-foreground">Ringkasan Masalah & Profil:</span>
+                <span className="font-semibold text-muted-foreground">Ringkasan Masalah &amp; Profil:</span>
                 <div className="mt-1.5 p-3 rounded-2xl bg-primary-soft/30 border border-primary/20 text-xs text-foreground leading-relaxed">
                   {selectedSession?.profiles?.user_profile_summary || (
                     <span className="italic text-muted-foreground">

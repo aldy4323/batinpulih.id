@@ -9,6 +9,7 @@ interface AdminLayoutProps {
     users: number;
     leads: number;
     posts: number;
+    liveChats: number;
   };
   children: ReactNode;
 }

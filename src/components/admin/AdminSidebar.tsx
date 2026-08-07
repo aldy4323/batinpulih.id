@@ -18,6 +18,7 @@ interface AdminSidebarProps {
     users: number;
     leads: number;
     posts: number;
+    liveChats: number;
   };
 }
 
@@ -28,7 +29,7 @@ export function AdminSidebar({ activeTab, setActiveTab, counts }: AdminSidebarPr
     { id: "discovery" as AdminTab, label: "Discovery & Materi CMS", icon: Compass },
     { id: "leads" as AdminTab, label: "1-on-1 Booking & CMS", icon: MessageCircleHeart, badge: counts.leads },
     { id: "transactions" as AdminTab, label: "Membership & Transaksi", icon: CreditCard },
-    { id: "ai-monitoring" as AdminTab, label: "AI Chat Monitoring", icon: Bot },
+    { id: "ai-monitoring" as AdminTab, label: "AI Chat Monitoring", icon: Bot, liveCount: counts.liveChats },
     { id: "ai-knowledge" as AdminTab, label: "AI Knowledge Base", icon: BookOpen },
     { id: "cms" as AdminTab, label: "CMS Konten Audio/Modul", icon: FileText },
     { id: "community" as AdminTab, label: "Moderasi Komunitas", icon: ShieldAlert, badge: counts.posts },
@@ -47,7 +48,7 @@ export function AdminSidebar({ activeTab, setActiveTab, counts }: AdminSidebarPr
       </div>
 
       <nav className="flex flex-row overflow-x-auto md:flex-col md:space-y-1">
-        {menuItems.map(({ id, label, icon: Icon, badge }) => {
+        {menuItems.map(({ id, label, icon: Icon, badge, liveCount }) => {
           const active = activeTab === id;
           return (
             <button
@@ -63,17 +64,30 @@ export function AdminSidebar({ activeTab, setActiveTab, counts }: AdminSidebarPr
                 <Icon className="h-4 w-4" />
                 <span>{label}</span>
               </div>
-              {badge !== undefined && (
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                    active
-                      ? "bg-primary-foreground/20 text-primary-foreground"
-                      : "bg-muted-foreground/15 text-muted-foreground"
-                  }`}
-                >
-                  {badge}
-                </span>
-              )}
+              <div className="flex items-center gap-1">
+                {/* Live pulse badge for AI monitoring */}
+                {liveCount !== undefined && liveCount > 0 && (
+                  <span className="flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold bg-emerald-500 text-white">
+                    <span className="relative flex h-1.5 w-1.5">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75" />
+                      <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-white" />
+                    </span>
+                    {liveCount}
+                  </span>
+                )}
+                {/* Numeric badge for other menu items */}
+                {badge !== undefined && (
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      active
+                        ? "bg-primary-foreground/20 text-primary-foreground"
+                        : "bg-muted-foreground/15 text-muted-foreground"
+                    }`}
+                  >
+                    {badge}
+                  </span>
+                )}
+              </div>
             </button>
           );
         })}
@@ -81,3 +95,4 @@ export function AdminSidebar({ activeTab, setActiveTab, counts }: AdminSidebarPr
     </aside>
   );
 }
+

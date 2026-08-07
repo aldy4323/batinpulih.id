@@ -264,7 +264,15 @@ export type Database = {
           title?: string | null
           created_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "ai_chat_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          }
+        ]
       }
       ai_chat_messages: {
         Row: {
@@ -337,6 +345,185 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      consultation_programs: {
+        Row: {
+          id: string
+          slug: string
+          title: string
+          badge_tag: string | null
+          price: number
+          normal_price: number
+          duration_text: string
+          platform_text: string
+          benefits: Json
+          is_active: boolean
+          order_index: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          slug: string
+          title: string
+          badge_tag?: string | null
+          price: number
+          normal_price: number
+          duration_text: string
+          platform_text: string
+          benefits?: Json
+          is_active?: boolean
+          order_index?: number
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          slug?: string
+          title?: string
+          badge_tag?: string | null
+          price?: number
+          normal_price?: number
+          duration_text?: string
+          platform_text?: string
+          benefits?: Json
+          is_active?: boolean
+          order_index?: number
+          created_at?: string
+        }
+        Relationships: []
+      }
+      consultation_bookings: {
+        Row: {
+          id: string
+          user_id: string
+          program_id: string | null
+          preferred_date: string
+          preferred_time_slot: string
+          phone_number: string
+          client_notes: string | null
+          payment_status: string
+          follow_up_status: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          program_id?: string | null
+          preferred_date: string
+          preferred_time_slot: string
+          phone_number?: string
+          client_notes?: string | null
+          payment_status?: string
+          follow_up_status?: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          program_id?: string | null
+          preferred_date?: string
+          preferred_time_slot?: string
+          phone_number?: string
+          client_notes?: string | null
+          payment_status?: string
+          follow_up_status?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consultation_bookings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consultation_bookings_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "consultation_programs"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      membership_plans: {
+        Row: {
+          id: string
+          name: string
+          price: number
+          duration_days: number
+          is_free_trial: boolean
+          benefits: Json
+          is_active: boolean
+          created_at: string
+        }
+        Insert: {
+          id: string
+          name: string
+          price: number
+          duration_days: number
+          is_free_trial?: boolean
+          benefits?: Json
+          is_active?: boolean
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          price?: number
+          duration_days?: number
+          is_free_trial?: boolean
+          benefits?: Json
+          is_active?: boolean
+          created_at?: string
+        }
+        Relationships: []
+      }
+      transactions: {
+        Row: {
+          id: string
+          user_id: string
+          item_type: string
+          reference_id: string
+          amount: number
+          payment_gateway: string
+          mayar_payment_url: string | null
+          status: string
+          created_at: string
+          paid_at: string | null
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          item_type: string
+          reference_id: string
+          amount: number
+          payment_gateway?: string
+          mayar_payment_url?: string | null
+          status?: string
+          created_at?: string
+          paid_at?: string | null
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          item_type?: string
+          reference_id?: string
+          amount?: number
+          payment_gateway?: string
+          mayar_payment_url?: string | null
+          status?: string
+          created_at?: string
+          paid_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          }
+        ]
       }
       material_categories: {
         Row: {
@@ -441,7 +628,15 @@ export type Database = {
           category_id?: string | null
           created_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "materials_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "material_categories"
+            referencedColumns: ["id"]
+          }
+        ]
       }
       material_mappings: {
         Row: {

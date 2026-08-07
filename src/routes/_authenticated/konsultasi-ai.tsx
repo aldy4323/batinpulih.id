@@ -21,7 +21,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { sendAIChatMessage, getRemainingResetTime, type ChatMessage } from "@/lib/ai-agent";
-import { getActiveSessionId, setActiveSessionId, fetchAIMessagesForSession, deleteAISession } from "@/lib/ai-session-store";
+import { getActiveSessionId, setActiveSessionId, fetchAIMessagesForSession, deleteAISession, registerUserPresence, clearUserPresence } from "@/lib/ai-session-store";
 import { MembershipPricingModal } from "@/components/app/MembershipPricingModal";
 
 export const Route = createFileRoute("/_authenticated/konsultasi-ai")({
@@ -94,6 +94,30 @@ function KonsultasiAIPage() {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  // ── Presence heartbeat: broadcast to admin monitoring every 10 seconds ──
+  useEffect(() => {
+    if (!sessionId || !user) return;
+
+    const presenceData = {
+      sessionId,
+      userId: user.id,
+      userName: profile?.full_name || user.email?.split("@")[0] || "Pengguna",
+      userEmail: user.email || profile?.email || "",
+    };
+
+    // Fire immediately on mount/sessionId change
+    registerUserPresence(presenceData);
+
+    const interval = setInterval(() => {
+      registerUserPresence(presenceData);
+    }, 10_000);
+
+    return () => {
+      clearInterval(interval);
+      clearUserPresence(sessionId);
+    };
+  }, [sessionId, user, profile]);
 
   const handleSend = async (textToSend?: string) => {
     const text = (textToSend || input).trim();
