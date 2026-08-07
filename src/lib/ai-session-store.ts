@@ -85,6 +85,37 @@ export function trackConsultationPresence(data: {
   };
 }
 
+// Memory store for realtime broadcast messages received by admin
+const liveBroadcastMessagesMap = new Map<string, ChatMessageRow[]>();
+
+/**
+ * Broadcast a chat message to all connected clients (e.g. Admin Monitoring) via Supabase Realtime Broadcast.
+ */
+export function broadcastRealtimeMessage(msg: {
+  id: string;
+  session_id: string;
+  sender: "user" | "assistant";
+  content: string;
+  created_at: string;
+  user_id?: string;
+  user_email?: string;
+}) {
+  // Store locally
+  registerMessageLocally(msg);
+
+  // Broadcast via Supabase Realtime Channel
+  try {
+    const channel = supabase.channel(REALTIME_PRESENCE_CHANNEL);
+    void channel.send({
+      type: "broadcast",
+      event: "ai_chat_message",
+      payload: msg,
+    });
+  } catch (err) {
+    console.warn("broadcastRealtimeMessage error:", err);
+  }
+}
+
 /**
  * Subscribe to live presence updates from ALL browsers/devices.
  * Used by the admin monitoring panel.
@@ -135,6 +166,41 @@ export function subscribeToConsultationPresence(
     .on("presence", { event: "sync" }, handleSync)
     .on("presence", { event: "join" }, handleSync)
     .on("presence", { event: "leave" }, handleSync)
+    .on("broadcast", { event: "ai_chat_message" }, (payload) => {
+      const msg = payload.payload as ChatMessageRow & { user_id?: string; user_email?: string };
+      if (msg && msg.session_id) {
+        // Store under session_id
+        const list = liveBroadcastMessagesMap.get(msg.session_id) || [];
+        if (!list.some((m) => m.id === msg.id)) {
+          list.push({
+            id: msg.id,
+            session_id: msg.session_id,
+            sender: msg.sender,
+            content: msg.content,
+            created_at: msg.created_at,
+          });
+          liveBroadcastMessagesMap.set(msg.session_id, list);
+        }
+
+        // Store under user_id if present
+        if (msg.user_id) {
+          const uList = liveBroadcastMessagesMap.get(msg.user_id) || [];
+          if (!uList.some((m) => m.id === msg.id)) {
+            uList.push({
+              id: msg.id,
+              session_id: msg.session_id,
+              sender: msg.sender,
+              content: msg.content,
+              created_at: msg.created_at,
+            });
+            liveBroadcastMessagesMap.set(msg.user_id, uList);
+          }
+        }
+
+        registerMessageLocally(msg);
+        notifyAIChatUpdated();
+      }
+    })
     .subscribe((status) => {
       if (status === "SUBSCRIBED") {
         // Initial sync after subscribe
@@ -641,6 +707,13 @@ export async function fetchAIMessagesForSession(sessionId: string): Promise<Chat
   for (const m of localMsgs) {
     messagesMap.set(m.id, m);
   }
+
+  // 2b. Check live realtime broadcast messages cache
+  const liveRtMsgs = liveBroadcastMessagesMap.get(sessionId) || [];
+  for (const m of liveRtMsgs) {
+    messagesMap.set(m.id, m);
+  }
+
 
   // 3. Try fetching from Supabase DB (ai_chat_messages)
   try {

@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import { registerSessionLocally, registerMessageLocally } from "@/lib/ai-session-store";
+import { registerSessionLocally, registerMessageLocally, broadcastRealtimeMessage } from "@/lib/ai-session-store";
 
 export type ChatMessage = {
   id: string;
@@ -339,20 +339,24 @@ export async function sendAIChatMessage({
       },
     });
 
-    registerMessageLocally({
+    broadcastRealtimeMessage({
       id: userMsgObj.id,
       session_id: activeSessionId,
       sender: "user",
       content: userContent,
       created_at: userMsgObj.created_at,
+      user_id: validUserId,
+      user_email: clientEmail,
     });
 
-    registerMessageLocally({
+    broadcastRealtimeMessage({
       id: assistantMsgObj.id,
       session_id: activeSessionId,
       sender: "assistant",
       content: assistantReplyText,
       created_at: assistantMsgObj.created_at,
+      user_id: validUserId,
+      user_email: clientEmail,
     });
   } catch (storeErr) {
     console.warn("Local session store registration warning:", storeErr);

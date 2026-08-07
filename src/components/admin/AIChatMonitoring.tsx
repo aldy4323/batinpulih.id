@@ -84,23 +84,72 @@ export function AIChatMonitoring() {
     return () => unsubscribe();
   }, [refetchSessions]);
 
-  const selectedSession =
-    sessions?.find((s) => s.id === selectedSessionId) || sessions?.[0];
+  // Map of sessionId, userId, email → presence for quick lookup
+  const presenceMap = new Map<string, UserPresence>();
+  for (const p of presences) {
+    if (p.sessionId) presenceMap.set(p.sessionId, p);
+    if (p.userId) presenceMap.set(p.userId, p);
+    if (p.userEmail) presenceMap.set(p.userEmail, p);
+  }
+  const liveCount = presences.length;
 
-  // ── Messages for selected session ────────────────────────────────────────
-  const { data: messages, isLoading: loadingMessages } = useQuery({
-    queryKey: ["admin-ai-messages", selectedSession?.id],
-    enabled: Boolean(selectedSession?.id),
-    refetchInterval: 2000,
+  // Active live presence matching selectedSessionId if clicked from Live top panel
+  const activePresence = presences.find(
+    (p) =>
+      p.sessionId === selectedSessionId ||
+      p.userId === selectedSessionId ||
+      p.userEmail === selectedSessionId
+  );
+
+  // Resolve selected session from list OR build synthetic session from live presence if user is currently online
+  const selectedSession =
+    sessions?.find(
+      (s) =>
+        s.id === selectedSessionId ||
+        (selectedSessionId && s.user_id === selectedSessionId) ||
+        (activePresence &&
+          (s.user_id === activePresence.userId ||
+            (s.profiles?.email && activePresence.userEmail && s.profiles.email.toLowerCase() === activePresence.userEmail.toLowerCase())))
+    ) ||
+    (activePresence
+      ? {
+          id: activePresence.sessionId,
+          user_id: activePresence.userId,
+          title: "Sesi Live Konsultasi AI",
+          created_at: activePresence.lastActiveAt || new Date().toISOString(),
+          profiles: {
+            full_name: activePresence.userName,
+            email: activePresence.userEmail,
+            user_profile_summary: "Client sedang aktif berkonsultasi secara live saat ini.",
+          },
+        }
+      : sessions?.[0]);
+
+  // ── Messages for selected session (1s polling + realtime broadcast listener) ──
+  const { data: messages, isLoading: loadingMessages, refetch: refetchMessages } = useQuery({
+    queryKey: ["admin-ai-messages", selectedSession?.id, selectedSession?.user_id],
+    enabled: Boolean(selectedSession?.id || selectedSession?.user_id),
+    refetchInterval: 1000,
     queryFn: async () => {
-      if (!selectedSession?.id) return [];
-      return (await fetchAIMessagesForSession(selectedSession.id)) as ChatMessageRow[];
+      if (!selectedSession) return [];
+      const primaryMsgs = selectedSession.id
+        ? await fetchAIMessagesForSession(selectedSession.id)
+        : [];
+      if (primaryMsgs.length > 0) return primaryMsgs as ChatMessageRow[];
+      if (selectedSession.user_id) {
+        const userMsgs = await fetchAIMessagesForSession(selectedSession.user_id);
+        if (userMsgs.length > 0) return userMsgs as ChatMessageRow[];
+      }
+      return primaryMsgs as ChatMessageRow[];
     },
   });
 
-  // Map of sessionId → presence for quick lookup
-  const presenceMap = new Map(presences.map((p) => [p.sessionId, p]));
-  const liveCount = presences.length;
+  // Re-fetch messages immediately on realtime update event
+  useEffect(() => {
+    const handleUpdate = () => void refetchMessages();
+    window.addEventListener("teman_pulih_ai_chat_updated", handleUpdate);
+    return () => window.removeEventListener("teman_pulih_ai_chat_updated", handleUpdate);
+  }, [refetchMessages]);
 
   return (
     <div className="space-y-6">
@@ -231,8 +280,8 @@ export function AIChatMonitoring() {
               <p className="text-xs text-muted-foreground p-4 text-center">Belum ada sesi chat AI.</p>
             ) : (
               sessions.map((s) => {
-                const isSelected = selectedSession?.id === s.id;
-                const isLive = presenceMap.has(s.id);
+                const isSelected = selectedSession?.id === s.id || (Boolean(selectedSession?.user_id) && selectedSession?.user_id === s.user_id);
+                const isLive = presenceMap.has(s.id) || (Boolean(s.user_id) && presenceMap.has(s.user_id)) || (Boolean(s.profiles?.email) && presenceMap.has(s.profiles!.email!));
                 return (
                   <button
                     key={s.id}
