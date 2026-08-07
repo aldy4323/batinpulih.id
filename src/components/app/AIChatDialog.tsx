@@ -23,7 +23,7 @@ const DEFAULT_WELCOME_MESSAGE: ChatMessage = {
 
 export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
   const navigate = useNavigate();
-  const { user, profile, refresh } = useAuth();
+  const { user, profile, isPremium, tierPlan, refresh } = useAuth();
   const [messages, setMessages] = useState<ChatMessage[]>([DEFAULT_WELCOME_MESSAGE]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -33,7 +33,7 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const isFreeUser = profile?.tier_plan === "free" || !profile?.tier_plan;
+  const isFreeUser = !isPremium || tierPlan === "free";
   const currentDailyCount = profile?.daily_chat_count || 0;
   const resetInfo = getRemainingResetTime(profile?.last_chat_reset);
 

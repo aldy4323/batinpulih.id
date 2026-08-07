@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { LifeBuoy, NotebookPen, TrendingUp, Sparkles, Users, MessageCircleHeart, Bell, HeartHandshake, Settings, Compass, Crown, Zap, ArrowRight, MessageSquare } from "lucide-react";
+import { LifeBuoy, NotebookPen, TrendingUp, Sparkles, Users, MessageCircleHeart, HeartHandshake, Settings, Compass, Crown, Zap, ArrowRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { fetchCommunityComments } from "@/lib/communityComments";
 import { MembershipPricingModal } from "@/components/app/MembershipPricingModal";
 import { setActiveSessionId } from "@/lib/ai-session-store";
+import { CommunityNotificationsSection } from "@/components/app/CommunityNotificationsSection";
 
 export const Route = createFileRoute("/_authenticated/app")({
   head: () => ({
@@ -41,55 +41,6 @@ function Dashboard() {
     },
   });
 
-  // Query unreplied admin responses notification count for user
-  const { data: unrepliedCount = 0 } = useQuery({
-    queryKey: ["user-unreplied-admin-notifications", user?.id],
-    enabled: !!user?.id && isPremium,
-    queryFn: async () => {
-      // Fetch user's community posts
-      const { data: myPosts } = await supabase
-        .from("community_posts")
-        .select("id, user_id, created_at")
-        .eq("user_id", user!.id);
-
-      if (!myPosts || myPosts.length === 0) return 0;
-
-      const myPostIds = new Set(myPosts.map((p) => p.id));
-
-      // Fetch all comments
-      const allComments = await fetchCommunityComments();
-      const commentsByPost = new Map<string, typeof allComments>();
-      for (const c of allComments) {
-        if (myPostIds.has(c.post_id)) {
-          if (!commentsByPost.has(c.post_id)) commentsByPost.set(c.post_id, []);
-          commentsByPost.get(c.post_id)!.push(c);
-        }
-      }
-
-      let count = 0;
-      for (const postId of myPostIds) {
-        const postComments = commentsByPost.get(postId) || [];
-        const adminReplies = postComments.filter((c) => c.is_admin_reply);
-        const lastAdminReply = adminReplies[adminReplies.length - 1];
-
-        if (lastAdminReply) {
-          const hasUserRepliedAfterAdmin = postComments.some(
-            (c) =>
-              !c.is_admin_reply &&
-              c.user_id === user!.id &&
-              new Date(c.created_at).getTime() >= new Date(lastAdminReply.created_at).getTime()
-          );
-
-          if (!hasUserRepliedAfterAdmin) {
-            count++;
-          }
-        }
-      }
-
-      return count;
-    },
-  });
-
   const nama = profile?.full_name || "Teman";
 
   return (
@@ -114,7 +65,7 @@ function Dashboard() {
               </div>
               <h2 className="font-display text-lg sm:text-xl font-bold text-white">Upgrade Membership Teman Pulih</h2>
               <p className="text-xs sm:text-sm text-emerald-100/80 leading-relaxed">
-                Nikmati Konsultasi AI 24/7 tanpa kuota harian, seluruh modul audio First Aid, dan akses Komunitas Privat.
+                Nikmati Konsultasi AI 24/7 tanpa kuota harian, seluruh modul audio First Aid, dan prioritas respons konselor.
               </p>
             </div>
             <Link
@@ -150,30 +101,8 @@ function Dashboard() {
         </div>
       )}
 
-      {/* Counselor Response Notification Banner on User Dashboard */}
-      {unrepliedCount > 0 && (
-        <Link
-          to="/komunitas"
-          className="block rounded-3xl border border-primary/40 bg-primary/10 p-5 shadow-sm transition hover:border-primary/60 animate-fade-in"
-        >
-          <div className="flex items-start gap-3.5">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground">
-              <Bell className="h-5 w-5 animate-bounce" />
-            </div>
-            <div className="flex-1 text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="font-display text-sm font-bold text-foreground flex items-center gap-1.5">
-                  <Sparkles className="h-4 w-4 text-primary" /> Notifikasi Tanggapan Konselor
-                </h3>
-                <span className="text-xs font-semibold text-primary">Lihat Komunitas →</span>
-              </div>
-              <p className="mt-1 text-muted-foreground leading-relaxed">
-                {unrepliedCount} cerita kamu telah mendapatkan tanggapan hangat & arahan dari Tim Teman Pulih. Ketuk di sini untuk membaca tanggapan konselor.
-              </p>
-            </div>
-          </div>
-        </Link>
-      )}
+      {/* Community Activity Realtime Notification Section for User Dashboard */}
+      <CommunityNotificationsSection />
 
       <Link
         to="/sos"
@@ -199,7 +128,7 @@ function Dashboard() {
         <Tile to="/healing" icon={Sparkles} title="Healing Path" desc="7 hari pemulihan" />
         <Tile to="/progres" icon={TrendingUp} title="Progres" desc="Tren mood 30 hari" />
         <Tile to="/mentoring" icon={MessageCircleHeart} title="Konsultasi 1-on-1" desc="Pendampingan privat" />
-        <Tile to="/komunitas" icon={Users} title="Komunitas" desc={isPremium ? "Dinding dukungan" : "Khusus Premium"} />
+        <Tile to="/komunitas" icon={Users} title="Komunitas" desc="Dinding dukungan anonim" />
         <Tile to="/pengaturan" icon={Settings} title="Pengaturan" desc="PIN & akun" />
       </div>
 

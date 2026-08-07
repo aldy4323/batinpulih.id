@@ -25,7 +25,7 @@ export const Route = createFileRoute("/_authenticated/pengaturan")({
 });
 
 function PengaturanPage() {
-  const { profile, user, refresh, isPremium } = useAuth();
+  const { profile, user, refresh, isPremium, tierPlan } = useAuth();
   const [name, setName] = useState(profile?.full_name ?? "");
   const [pin, setPin] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -159,9 +159,9 @@ function PengaturanPage() {
       </section>
 
       <section className="rounded-3xl border border-border/70 bg-card p-5">
-        <p className="font-display text-sm font-bold">Keanggotaan</p>
+        <p className="font-display text-sm font-bold">Keanggotaan & Tier</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          {isPremium ? "Premium aktif. Semua modul terbuka." : "Paket Gratis. Upgrade untuk membuka semua modul."}
+          {isPremium ? `Paket ${tierPlan?.toUpperCase()} Aktif. Fitur keanggotaan terbuka.` : "Paket Gratis. Upgrade untuk membuka semua modul."}
         </p>
       </section>
     </div>

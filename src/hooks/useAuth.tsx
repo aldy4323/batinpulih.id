@@ -18,12 +18,35 @@ export type Profile = {
   created_at: string;
 };
 
+export const getEffectiveTier = (
+  prof?: {
+    tier_plan?: string | null;
+    membership_status?: string | null;
+    tier_expires_at?: string | null;
+    membership_expires_at?: string | null;
+  } | null
+): "free" | "starter" | "basic" | "premium" => {
+  if (!prof) return "free";
+  const expiresAt = prof.tier_expires_at || prof.membership_expires_at;
+  if (expiresAt && new Date(expiresAt) < new Date()) {
+    return "free";
+  }
+  const tier = (prof.tier_plan || "").toLowerCase();
+  if (tier === "starter") return "starter";
+  if (tier === "basic") return "basic";
+  if (tier === "premium") return "premium";
+  if (tier === "free") return "free";
+  if (prof.membership_status === "premium") return "premium";
+  return "free";
+};
+
 type AuthContextValue = {
   session: Session | null;
   user: User | null;
   profile: Profile | null;
   isAdmin: boolean;
   isPremium: boolean;
+  tierPlan: "free" | "starter" | "basic" | "premium";
   isBanned: boolean;
   loading: boolean;
   refresh: () => Promise<void>;
@@ -158,9 +181,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsBanned(false);
   };
 
-  const isPremium =
-    profile?.membership_status === "premium" &&
-    (!profile.membership_expires_at || new Date(profile.membership_expires_at) > new Date());
+  const tierPlan = getEffectiveTier(profile);
+  const isPremium = tierPlan !== "free";
 
   return (
     <AuthContext.Provider
@@ -169,7 +191,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user: session?.user ?? null,
         profile,
         isAdmin,
-        isPremium: Boolean(isPremium),
+        isPremium,
+        tierPlan,
         isBanned,
         loading,
         refresh,

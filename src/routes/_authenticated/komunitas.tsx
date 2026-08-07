@@ -1,19 +1,35 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
-import { Users, Lock, Heart, Send, MessageCircle, ShieldCheck, Bell, Sparkles } from "lucide-react";
+import { Users, Heart, Send, MessageCircle, ShieldCheck, Bell, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  fetchCommunityPosts,
+  sendCommunityPost,
+} from "@/lib/communityPosts";
+import {
   fetchCommunityComments,
   sendCommunityComment,
-  type CommunityCommentItem,
 } from "@/lib/communityComments";
+import {
+  fetchCommunityLikes,
+  toggleCommunityLike,
+} from "@/lib/communityLikes";
+
+type KomunitasSearch = {
+  postId?: string;
+};
 
 export const Route = createFileRoute("/_authenticated/komunitas")({
+  validateSearch: (search: Record<string, unknown>): KomunitasSearch => {
+    return {
+      postId: typeof search.postId === "string" ? search.postId : undefined,
+    };
+  },
   head: () => ({
     meta: [
       { title: "Dinding Dukungan Komunitas — Teman Pulih" },
@@ -28,7 +44,9 @@ export const Route = createFileRoute("/_authenticated/komunitas")({
 });
 
 export function KomunitasPage() {
-  const { isPremium, isAdmin, user } = useAuth();
+  const { isAdmin, user } = useAuth();
+  const search = Route.useSearch();
+  const targetPostId = search?.postId;
   const qc = useQueryClient();
   const [content, setContent] = useState("");
   const [busy, setBusy] = useState(false);
@@ -38,19 +56,23 @@ export function KomunitasPage() {
   const [commentInputMap, setCommentInputMap] = useState<Record<string, string>>({});
   const [submittingCommentPostId, setSubmittingCommentPostId] = useState<string | null>(null);
 
-  // Hug counter local tracking state for optimistic UI updates
-  const [hugMap, setHugMap] = useState<Record<string, number>>(() => {
-    if (typeof window === "undefined") return {};
-    try {
-      return JSON.parse(localStorage.getItem("tp_community_hugs") || "{}");
-    } catch {
-      return {};
-    }
-  });
-
-  // Realtime subscription for app users
+  // Auto-open discussion drawer & scroll to target post when navigated with postId
   useEffect(() => {
-    if (!isPremium) return;
+    if (targetPostId) {
+      setActiveCommentPostId(targetPostId);
+      const timer = setTimeout(() => {
+        const el = document.getElementById(`post-${targetPostId}`);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }, 400);
+      return () => clearTimeout(timer);
+    }
+  }, [targetPostId]);
+
+  // Realtime subscription for all community members
+  useEffect(() => {
+    if (!user) return;
     const channel = supabase
       .channel("app-community-realtime")
       .on(
@@ -65,22 +87,13 @@ export function KomunitasPage() {
         { event: "*", schema: "public", table: "community_comments" },
         () => {
           qc.invalidateQueries({ queryKey: ["community-comments"] });
-          toast.success("Notifikasi: Ada tanggapan baru dari Tim Teman Pulih! 🛡️");
         }
       )
       .on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "journal_prompts" },
+        { event: "*", schema: "public", table: "community_likes" },
         () => {
-          qc.invalidateQueries({ queryKey: ["community-comments"] });
-          toast.success("Notifikasi: Ada tanggapan baru dari Tim Teman Pulih! 🛡️");
-        }
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "mood_entries" },
-        () => {
-          qc.invalidateQueries({ queryKey: ["community-comments"] });
+          qc.invalidateQueries({ queryKey: ["community-likes"] });
         }
       )
       .subscribe();
@@ -88,60 +101,57 @@ export function KomunitasPage() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [isPremium, qc]);
+  }, [user, qc]);
 
-  // Query community posts
+  // Query community posts using unified fetcher (works for all users including Free tier)
   const { data: rawPosts, isLoading } = useQuery({
     queryKey: ["community-posts"],
-    enabled: isPremium,
+    enabled: !!user,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("community_posts")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(50);
-      if (error) throw error;
-      return data;
+      return await fetchCommunityPosts();
     },
   });
 
   // Query community comments using unified fetcher
   const commentsQuery = useQuery({
     queryKey: ["community-comments"],
-    enabled: isPremium,
+    enabled: !!user,
     queryFn: async () => {
       return await fetchCommunityComments();
     },
   });
 
-  if (!isPremium) {
-    return (
-      <div className="grid min-h-[60vh] place-items-center text-center">
-        <div className="max-w-md rounded-3xl border border-primary/20 bg-card p-8 shadow-[var(--shadow-soft)]">
-          <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-lavender text-lavender-foreground">
-            <Lock className="h-6 w-6" />
-          </span>
-          <h1 className="mt-5 font-display text-2xl font-bold">Dinding Dukungan Premium</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Ruang berbagi anonim "Saling Peluk" ini secara eksklusif dikurasi untuk anggota Premium agar tetap aman, bebas spam, dan penuh rasa hormat.
-          </p>
-          <a
-            href="/mentoring"
-            className="mt-6 inline-flex rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-110"
-          >
-            Buka Akses Komunitas Premium
-          </a>
-        </div>
-      </div>
-    );
-  }
+  // Query database post likes
+  const likesQuery = useQuery({
+    queryKey: ["community-likes", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      return await fetchCommunityLikes(user?.id);
+    },
+  });
 
-  const handleHug = (postId: string) => {
-    const current = hugMap[postId] || 0;
-    const updated = { ...hugMap, [postId]: current + 1 };
-    setHugMap(updated);
-    localStorage.setItem("tp_community_hugs", JSON.stringify(updated));
-    toast.success("Pelukan hangatmu terkirim 🫂");
+  const handleHug = async (postId: string) => {
+    if (!user) {
+      toast.error("Silakan login untuk memberikan pelukan dukungan.");
+      return;
+    }
+
+    const likeInfo = likesQuery.data?.[postId];
+    const isCurrentlyLiked = !!likeInfo?.userLiked;
+
+    // Call Supabase likes service
+    const res = await toggleCommunityLike(postId, user.id, isCurrentlyLiked);
+
+    if (res.success) {
+      qc.invalidateQueries({ queryKey: ["community-likes"] });
+      if (res.isLiked) {
+        toast.success("Pelukan hangatmu terkirim 🫂");
+      } else {
+        toast.info("Pelukan ditarik 🌿");
+      }
+    } else {
+      toast.error("Gagal memproses pelukan: " + (res.error || ""));
+    }
   };
 
   const submit = async () => {
@@ -157,15 +167,11 @@ export function KomunitasPage() {
       return;
     }
 
-    const { error } = await supabase.from("community_posts").insert({
-      user_id: userData.user.id,
-      content: content.trim().slice(0, 50000),
-      is_anonymous: true,
-    });
+    const res = await sendCommunityPost(userData.user.id, content.trim().slice(0, 50000), true);
     setBusy(false);
 
-    if (error) {
-      toast.error("Belum terkirim. Coba lagi, ya.");
+    if (!res.success) {
+      toast.error("Belum terkirim: " + (res.error || ""));
       return;
     }
     setContent("");
@@ -219,6 +225,11 @@ export function KomunitasPage() {
     const isMyPost = user?.id === p.user_id;
     const needsUserReply = isMyPost && !!lastAdminReply && !hasUserRepliedAfterAdmin;
 
+    // Like info from database
+    const dbLikeInfo = likesQuery.data?.[p.id];
+    const isLiked = !!dbLikeInfo?.userLiked;
+    const hugCount = dbLikeInfo?.count ?? 0;
+
     return {
       ...p,
       displayContent: p.content,
@@ -227,6 +238,8 @@ export function KomunitasPage() {
       hasAdminReply: !!lastAdminReply,
       isMyPost,
       needsUserReply,
+      isLiked,
+      hugCount,
     };
   });
 
@@ -236,15 +249,15 @@ export function KomunitasPage() {
     <div className="space-y-6">
       <header>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
-          <Users className="h-3.5 w-3.5" /> MEM-03 · Dinding Dukungan Anonim
+          <Users className="h-3.5 w-3.5" /> Dinding Dukungan Anonim · Terbuka Untuk Semua Member
         </span>
         <h1 className="mt-2 font-display text-2xl font-bold sm:text-3xl">Saling Peluk & Menguatkan</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Semua postingan ditampilkan secara 100% anonim. Tempat aman untuk berbagi pencapaian kecil, saling menguatkan, atau menerima arahan konselor.
+          Semua postingan ditampilkan secara 100% anonim. Tempat aman untuk saling curhat, berkomen, saling menguatkan, dan berkarya bersama.
         </p>
       </header>
 
-      {/* Admin Reply Notification Banner for Users (Only visible if user hasn't replied back yet) */}
+      {/* Admin Reply Notification Banner for Users */}
       {unrepliedAdminPosts.length > 0 && (
         <div className="flex items-start gap-3 rounded-3xl border border-primary/40 bg-primary/10 p-4.5 shadow-sm animate-fade-in">
           <div className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground">
@@ -255,20 +268,20 @@ export function KomunitasPage() {
               <Sparkles className="h-4 w-4 text-primary" /> Notifikasi Tanggapan Konselor
             </h3>
             <p className="mt-0.5 text-muted-foreground leading-relaxed">
-              {unrepliedAdminPosts.length} cerita kamu telah mendapatkan tanggapan hangat & arahan dari Tim Teman Pulih. Lihat tanggapan langsung pada kartu postingan di bawah. Notifikasi ini akan otomatis hilang setelah kamu membalas pesan konselor.
+              {unrepliedAdminPosts.length} cerita kamu telah mendapatkan tanggapan hangat & arahan dari Tim Teman Pulih. Lihat tanggapan langsung pada kartu postingan di bawah.
             </p>
           </div>
         </div>
       )}
 
-      {/* Post Form */}
+      {/* Post Submission Form */}
       <section className="space-y-3 rounded-3xl border border-border/70 bg-card p-5 shadow-[var(--shadow-soft)]">
         <Textarea
           value={content}
           onChange={(e) => setContent(e.target.value)}
           maxLength={50000}
-          rows={6}
-          placeholder="Hari ini aku belajar bahwa tidak apa-apa jika belum sepenuhnya sembuh…"
+          rows={5}
+          placeholder="Hari ini aku belajar bahwa tidak apa-apa jika belum sepenuhnya sembuh… Tulis ceritamu di sini."
           className="rounded-2xl border-border/70 text-sm"
         />
         <div className="flex items-center justify-between">
@@ -278,9 +291,9 @@ export function KomunitasPage() {
           <Button
             onClick={submit}
             disabled={busy || content.trim().length < 5}
-            className="rounded-full px-6 font-semibold"
+            className="rounded-full px-6 font-semibold cursor-pointer"
           >
-            <Send className="mr-2 h-4 w-4" /> {busy ? "Sending…" : "Bagikan Anonim"}
+            <Send className="mr-2 h-4 w-4" /> {busy ? "Mengirim…" : "Bagikan Anonim"}
           </Button>
         </div>
       </section>
@@ -294,7 +307,6 @@ export function KomunitasPage() {
         )}
 
         {parsedPosts.map((p) => {
-          const hugCount = (hugMap[p.id] || 0) + 1; // base seed count for warmth
           const postComments = p.comments;
           const isCommentsOpen = activeCommentPostId === p.id;
           const adminReply = p.adminReply;
@@ -302,6 +314,7 @@ export function KomunitasPage() {
           return (
             <article
               key={p.id}
+              id={`post-${p.id}`}
               className={`rounded-3xl border p-5 transition ${
                 p.hasAdminReply
                   ? "border-primary/40 bg-card shadow-[0_4px_20px_-4px_rgba(20,184,166,0.12)]"
@@ -311,7 +324,7 @@ export function KomunitasPage() {
               {/* Main User Post Content */}
               <p className="text-sm leading-relaxed text-foreground whitespace-pre-wrap">{p.displayContent}</p>
 
-              {/* Prominent Official Admin / Counselor Response Card directly on post */}
+              {/* Official Admin / Counselor Response Card directly on post */}
               {adminReply && (
                 <div className="mt-4 rounded-2xl border border-primary/30 bg-primary/10 p-4 shadow-sm">
                   <div className="flex items-center justify-between gap-2 mb-2">
@@ -347,7 +360,7 @@ export function KomunitasPage() {
                   {/* Comments Toggle Button */}
                   <button
                     onClick={() => setActiveCommentPostId(isCommentsOpen ? null : p.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
                       p.needsUserReply
                         ? "border-primary bg-primary text-primary-foreground shadow-sm animate-pulse"
                         : p.hasAdminReply
@@ -361,20 +374,24 @@ export function KomunitasPage() {
                     </span>
                   </button>
 
-                  {/* Saling Peluk Virtual Hug Button */}
+                  {/* Saling Peluk Virtual Hug / Like Button */}
                   <button
-                    onClick={() => handleHug(p.id)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary-soft/60 px-3.5 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary hover:text-primary-foreground"
+                    onClick={() => void handleHug(p.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                      p.isLiked
+                        ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                        : "border-primary/30 bg-primary-soft/60 text-primary hover:bg-primary hover:text-primary-foreground"
+                    }`}
                   >
-                    <Heart className="h-3.5 w-3.5 fill-current" />
-                    <span>🫂 Saling Peluk ({hugCount})</span>
+                    <Heart className={`h-3.5 w-3.5 ${p.isLiked ? "fill-current" : ""}`} />
+                    <span>🫂 Saling Peluk ({p.hugCount})</span>
                   </button>
                 </div>
               </div>
 
               {/* Expandable Comments Drawer for User Comments */}
               {isCommentsOpen && (
-                <div className="mt-4 space-y-3 rounded-2xl border border-border/60 bg-muted/30 p-4">
+                <div className="mt-4 space-y-3 rounded-2xl border border-border/60 bg-muted/30 p-4 animate-fade-in">
                   <h4 className="text-xs font-bold text-foreground">Dukungan & Komentar Teman:</h4>
 
                   {postComments.length === 0 ? (
@@ -428,11 +445,11 @@ export function KomunitasPage() {
                     />
                     <Button
                       size="sm"
-                      onClick={() => handleSendComment(p.id)}
+                      onClick={() => void handleSendComment(p.id)}
                       disabled={
                         submittingCommentPostId === p.id || !(commentInputMap[p.id]?.trim())
                       }
-                      className="self-end rounded-full px-4 text-xs font-semibold shrink-0"
+                      className="self-end rounded-full px-4 text-xs font-semibold shrink-0 cursor-pointer"
                     >
                       <Send className="h-3.5 w-3.5" />
                     </Button>

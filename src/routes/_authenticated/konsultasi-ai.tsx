@@ -65,7 +65,7 @@ const DEFAULT_WELCOME_MESSAGE: ChatMessage = {
 };
 
 function KonsultasiAIPage() {
-  const { user, profile, refresh } = useAuth();
+  const { user, profile, isPremium, tierPlan, refresh } = useAuth();
   const [messages, setMessages] = useState<ChatMessage[]>([DEFAULT_WELCOME_MESSAGE]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -77,7 +77,7 @@ function KonsultasiAIPage() {
   const [loadingHistory, setLoadingHistory] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const isFreeUser = profile?.tier_plan === "free" || !profile?.tier_plan;
+  const isFreeUser = !isPremium || tierPlan === "free";
   const currentDailyCount = profile?.daily_chat_count || 0;
   const resetInfo = getRemainingResetTime(profile?.last_chat_reset);
 

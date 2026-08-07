@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
-import { Heart, Home, LifeBuoy, NotebookPen, TrendingUp, Sparkles, LogOut, Shield, Compass, Crown } from "lucide-react";
+import { Heart, Home, LifeBuoy, NotebookPen, TrendingUp, Sparkles, LogOut, Shield, Compass, Crown, Bell } from "lucide-react";
 import type { ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { PIN_SESSION_KEY } from "@/lib/pin";
-import { MembershipPricingModal } from "@/components/app/MembershipPricingModal";
+import { fetchUserCommunityNotifications } from "@/lib/communityNotifications";
+import { NotificationHistoryModal } from "@/components/app/NotificationHistoryModal";
 
 const NAV = [
   { to: "/app", label: "Beranda", icon: Home },
@@ -16,11 +18,21 @@ const NAV = [
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { profile, isAdmin, isPremium, isBanned, signOut } = useAuth();
+  const { user, profile, isAdmin, isPremium, tierPlan, isBanned, signOut } = useAuth();
   const router = useRouter();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isAdminRoute = pathname.startsWith("/admin");
-  const [pricingModalOpen, setPricingModalOpen] = useState(false);
+  const [notifHistoryOpen, setNotifHistoryOpen] = useState(false);
+
+  const { data: notifData } = useQuery({
+    queryKey: ["community-user-notifications", user?.id],
+    enabled: !!user?.id,
+    queryFn: async () => {
+      return await fetchUserCommunityNotifications(user!.id);
+    },
+  });
+
+  const unreadCount = notifData?.unreadCount ?? 0;
 
   const handleSignOut = async () => {
     sessionStorage.removeItem(PIN_SESSION_KEY);
@@ -77,7 +89,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               {isPremium ? (
                 <>
                   <Crown className="h-3.5 w-3.5 fill-current" />
-                  <span>Premium</span>
+                  <span className="capitalize">{tierPlan}</span>
                 </>
               ) : (
                 <>
@@ -86,6 +98,21 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </>
               )}
             </Link>
+
+            {/* Notification Bell Button Opening History Modal */}
+            <button
+              onClick={() => setNotifHistoryOpen(true)}
+              aria-label="Riwayat Notifikasi"
+              className="relative grid h-9 w-9 place-items-center rounded-xl border border-border text-foreground transition hover:bg-muted cursor-pointer"
+            >
+              <Bell className="h-4 w-4" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white shadow-xs animate-pulse">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
+            </button>
+
             {isAdmin && (
               <Link
                 to="/admin"
@@ -126,6 +153,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           ))}
         </div>
       </nav>
+
+      {/* Notification History Modal */}
+      <NotificationHistoryModal
+        open={notifHistoryOpen}
+        onOpenChange={setNotifHistoryOpen}
+      />
     </div>
   );
 }

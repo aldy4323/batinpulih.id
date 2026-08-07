@@ -350,8 +350,8 @@ function UpgradePage() {
               </tr>
               <tr>
                 <td className="py-3 px-2 font-medium">Komunitas Dinding Dukungan</td>
-                <td className="py-3 px-2 text-center text-muted-foreground">Publik</td>
-                <td className="py-3 px-2 text-center font-bold text-primary">Privat & Prioritas</td>
+                <td className="py-3 px-2 text-center text-muted-foreground">Akses Penuh (Post, Komen & Peluk)</td>
+                <td className="py-3 px-2 text-center font-bold text-primary">Prioritas Balasan Konselor 🛡️</td>
               </tr>
               <tr>
                 <td className="py-3 px-2 font-medium">Kecepatan Respons AI Psikolog</td>

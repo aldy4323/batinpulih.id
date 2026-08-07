@@ -14,89 +14,28 @@ export type CommunityCommentItem = {
 };
 
 /**
- * Robust fetcher for community comments and admin replies.
- * Reads from community_comments, journal_prompts (admin replies), and mood_entries (user comments).
+ * Fetch all community comments directly from Supabase.
+ * Attaches user profiles for display names.
  */
 export async function fetchCommunityComments(): Promise<CommunityCommentItem[]> {
-  const allComments: CommunityCommentItem[] = [];
+  const { data, error } = await supabase
+    .from("community_comments")
+    .select("*")
+    .order("created_at", { ascending: true });
 
-  // 1. Query community_comments table
-  try {
-    const { data: tableData, error: tableErr } = await supabase
-      .from("community_comments")
-      .select("*")
-      .order("created_at", { ascending: true });
-
-    if (!tableErr && tableData && tableData.length > 0) {
-      allComments.push(...(tableData as CommunityCommentItem[]));
-    }
-  } catch (e) {
-    console.warn("Table community_comments notice:", e);
+  if (error) {
+    console.error("Failed to fetch community_comments:", error.message);
+    return [];
   }
 
-  // 2. Query admin fallback replies from journal_prompts table (mood_category = 'COMMUNITY_REPLY')
-  try {
-    const { data: promptData, error: promptErr } = await supabase
-      .from("journal_prompts")
-      .select("id, question_text, created_at")
-      .eq("mood_category", "COMMUNITY_REPLY")
-      .order("created_at", { ascending: true });
-
-    if (!promptErr && promptData) {
-      for (const item of promptData) {
-        try {
-          const parsed = JSON.parse(item.question_text);
-          if (parsed && parsed.post_id && parsed.content) {
-            allComments.push({
-              id: item.id,
-              post_id: parsed.post_id,
-              user_id: parsed.user_id || "",
-              content: parsed.content,
-              is_admin_reply: !!parsed.is_admin_reply,
-              created_at: parsed.created_at || item.created_at,
-            });
-          }
-        } catch {
-          // ignore malformed JSON
-        }
-      }
-    }
-  } catch (e) {
-    console.warn("Journal prompts fallback notice:", e);
-  }
-
-  // 3. Query user fallback comments from mood_entries table (initial_mood = 'COMMUNITY_COMMENT')
-  try {
-    const { data: moodData, error: moodErr } = await supabase
-      .from("mood_entries")
-      .select("id, user_id, journal_response, created_at")
-      .eq("initial_mood", "COMMUNITY_COMMENT")
-      .order("created_at", { ascending: true });
-
-    if (!moodErr && moodData) {
-      for (const item of moodData) {
-        try {
-          if (item.journal_response) {
-            const parsed = JSON.parse(item.journal_response);
-            if (parsed && parsed.post_id && parsed.content) {
-              allComments.push({
-                id: item.id,
-                post_id: parsed.post_id,
-                user_id: item.user_id,
-                content: parsed.content,
-                is_admin_reply: !!parsed.is_admin_reply,
-                created_at: parsed.created_at || item.created_at,
-              });
-            }
-          }
-        } catch {
-          // ignore malformed JSON
-        }
-      }
-    }
-  } catch (e) {
-    console.warn("Mood entries fallback notice:", e);
-  }
+  const allComments: CommunityCommentItem[] = (data ?? []).map((c) => ({
+    id: c.id,
+    post_id: c.post_id,
+    user_id: c.user_id,
+    content: c.content,
+    is_admin_reply: c.is_admin_reply ?? false,
+    created_at: c.created_at,
+  }));
 
   // Attach profiles for distinct user_ids
   const userIds = Array.from(new Set(allComments.map((c) => c.user_id).filter(Boolean)));
@@ -123,10 +62,7 @@ export async function fetchCommunityComments(): Promise<CommunityCommentItem[]> 
 }
 
 /**
- * Robust writer for sending comments & admin replies.
- * Tries community_comments table first.
- * For Admin replies: falls back to journal_prompts.
- * For User comments: falls back to mood_entries (where user_id = auth.uid() passes RLS).
+ * Send a community comment or admin reply directly to Supabase.
  */
 export async function sendCommunityComment(
   postId: string,
@@ -134,67 +70,29 @@ export async function sendCommunityComment(
   content: string,
   isAdminReply: boolean
 ): Promise<{ success: boolean; error?: string }> {
-  // 1. Try community_comments table first
-  const { error: commentErr } = await supabase.from("community_comments").insert({
+  const { error } = await supabase.from("community_comments").insert({
     post_id: postId,
     user_id: userId,
     content: content,
     is_admin_reply: isAdminReply,
   });
 
-  if (!commentErr) {
-    return { success: true };
+  if (error) {
+    console.error("community_comments insert error:", error.message);
+    return { success: false, error: error.message };
   }
 
-  // 2. Fallback for ADMIN: insert into journal_prompts
-  if (isAdminReply) {
-    const { error: promptErr } = await supabase.from("journal_prompts").insert({
-      mood_category: "COMMUNITY_REPLY",
-      question_text: JSON.stringify({
-        post_id: postId,
-        user_id: userId,
-        content: content,
-        is_admin_reply: true,
-        created_at: new Date().toISOString(),
-      }),
-    });
-
-    if (!promptErr) {
-      return { success: true };
-    }
-    return { success: false, error: promptErr.message };
-  }
-
-  // 3. Fallback for USER: insert into mood_entries (where user_id = auth.uid() passes RLS!)
-  const { error: moodErr } = await supabase.from("mood_entries").insert({
-    user_id: userId,
-    initial_mood: "COMMUNITY_COMMENT",
-    initial_intensity: 5,
-    journal_response: JSON.stringify({
-      post_id: postId,
-      content: content,
-      is_admin_reply: false,
-      created_at: new Date().toISOString(),
-    }),
-  });
-
-  if (!moodErr) {
-    return { success: true };
-  }
-
-  return { success: false, error: moodErr.message };
+  return { success: true };
 }
 
 /**
- * Delete a comment by ID
+ * Delete a comment by ID from community_comments table.
  */
 export async function deleteCommunityComment(commentId: string): Promise<boolean> {
-  const { error: err1 } = await supabase.from("community_comments").delete().eq("id", commentId);
-  if (!err1) return true;
-
-  const { error: err2 } = await supabase.from("journal_prompts").delete().eq("id", commentId);
-  if (!err2) return true;
-
-  const { error: err3 } = await supabase.from("mood_entries").delete().eq("id", commentId);
-  return !err3;
+  const { error } = await supabase.from("community_comments").delete().eq("id", commentId);
+  if (error) {
+    console.error("community_comments delete error:", error.message);
+    return false;
+  }
+  return true;
 }
