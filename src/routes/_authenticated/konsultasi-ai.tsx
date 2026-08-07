@@ -95,7 +95,7 @@ function KonsultasiAIPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // ── Supabase Realtime Presence: aktif sejak halaman dibuka (cross-browser) ──
+  // ── Supabase Realtime Presence & Live Messages: aktif sejak halaman dibuka (cross-browser) ──
   useEffect(() => {
     if (!user) return;
 
@@ -105,13 +105,19 @@ function KonsultasiAIPage() {
       userId: user.id,
       userName: profile?.full_name || user.email?.split("@")[0] || "Pengguna",
       userEmail: user.email || profile?.email || "",
+      messages: messages.map((m) => ({
+        id: m.id,
+        session_id: sessionId || `pending-${user.id.slice(0, 8)}`,
+        sender: m.sender,
+        content: m.content,
+        created_at: m.created_at,
+      })),
     });
 
     return () => {
       untrack();
     };
-    // Re-register when sessionId becomes available so presence has correct sessionId
-  }, [user?.id, sessionId, profile?.full_name, profile?.email]);
+  }, [user?.id, sessionId, profile?.full_name, profile?.email, messages]);
 
   const handleSend = async (textToSend?: string) => {
     const text = (textToSend || input).trim();

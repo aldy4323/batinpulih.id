@@ -127,20 +127,18 @@ export function AIChatMonitoring() {
 
   // ── Messages for selected session (1s polling + realtime broadcast listener) ──
   const { data: messages, isLoading: loadingMessages, refetch: refetchMessages } = useQuery({
-    queryKey: ["admin-ai-messages", selectedSession?.id, selectedSession?.user_id],
-    enabled: Boolean(selectedSession?.id || selectedSession?.user_id),
+    queryKey: ["admin-ai-messages", selectedSession?.id, selectedSession?.user_id, selectedSession?.profiles?.email],
+    enabled: Boolean(selectedSession?.id || selectedSession?.user_id || selectedSession?.profiles?.email),
     refetchInterval: 1000,
     queryFn: async () => {
       if (!selectedSession) return [];
-      const primaryMsgs = selectedSession.id
-        ? await fetchAIMessagesForSession(selectedSession.id)
-        : [];
-      if (primaryMsgs.length > 0) return primaryMsgs as ChatMessageRow[];
-      if (selectedSession.user_id) {
-        const userMsgs = await fetchAIMessagesForSession(selectedSession.user_id);
-        if (userMsgs.length > 0) return userMsgs as ChatMessageRow[];
-      }
-      return primaryMsgs as ChatMessageRow[];
+      const extraKeys = [
+        selectedSession.user_id || "",
+        selectedSession.profiles?.email || "",
+      ].filter(Boolean);
+
+      const msgs = await fetchAIMessagesForSession(selectedSession.id || selectedSession.user_id || "", extraKeys);
+      return msgs as ChatMessageRow[];
     },
   });
 
@@ -336,15 +334,18 @@ export function AIChatMonitoring() {
               <h3 className="font-display font-bold text-sm text-foreground flex items-center gap-2">
                 <Bot className="h-4 w-4 text-primary" /> Percakapan Live Chat AI
               </h3>
-              {selectedSession && presenceMap.has(selectedSession.id) && (
-                <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-100 dark:bg-emerald-900/40 px-2 py-0.5 rounded-full">
-                  <span className="relative flex h-1.5 w-1.5">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
+              {selectedSession &&
+                (presenceMap.has(selectedSession.id) ||
+                  (selectedSession.user_id && presenceMap.has(selectedSession.user_id)) ||
+                  (selectedSession.profiles?.email && presenceMap.has(selectedSession.profiles.email))) && (
+                  <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-100 dark:bg-emerald-900/40 px-2 py-0.5 rounded-full">
+                    <span className="relative flex h-1.5 w-1.5">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                      <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
+                    </span>
+                    Sedang Online
                   </span>
-                  Sedang Online
-                </span>
-              )}
+                )}
             </div>
             <p className="text-[11px] text-muted-foreground">
               Client:{" "}

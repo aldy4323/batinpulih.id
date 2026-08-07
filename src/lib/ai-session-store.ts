@@ -17,60 +17,110 @@ export type ChatMessageRow = {
   created_at: string;
 };
 
-// ─── Presence (Live Monitoring) ─────────────────────────────────────────────
+// ─── Presence & Realtime Chat Streaming (Live Monitoring) ─────────────────────
 export type UserPresence = {
   sessionId: string;
   userId: string;
   userName: string;
   userEmail: string;
   lastActiveAt: string; // ISO timestamp
+  messages?: ChatMessageRow[];
 };
 
 const LOCAL_PRESENCE_KEY = "teman_pulih_active_presences_v1";
 const PRESENCE_TTL_MS = 30_000; // 30 seconds
 const REALTIME_PRESENCE_CHANNEL = "ai-consultation-presence";
 
+// Singleton subscribed channel for seamless realtime broadcast & presence
+let sharedPresenceChannel: ReturnType<typeof supabase.channel> | null = null;
+let isChannelSubscribed = false;
+
+function getSubscribedRealtimeChannel() {
+  if (!sharedPresenceChannel) {
+    sharedPresenceChannel = supabase.channel(REALTIME_PRESENCE_CHANNEL);
+    sharedPresenceChannel.subscribe((status) => {
+      if (status === "SUBSCRIBED") {
+        isChannelSubscribed = true;
+      } else if (status === "CLOSED" || status === "CHANNEL_ERROR") {
+        isChannelSubscribed = false;
+      }
+    });
+  }
+  return sharedPresenceChannel;
+}
+
+// Memory store for realtime messages received by admin / user
+const liveBroadcastMessagesMap = new Map<string, ChatMessageRow[]>();
+
+export function storeLiveMessage(msg: ChatMessageRow & { user_id?: string; user_email?: string }) {
+  if (!msg || !msg.content) return;
+  const storeMessageFor = (key: string) => {
+    const list = liveBroadcastMessagesMap.get(key) || [];
+    if (!list.some((m) => m.id === msg.id || (m.content === msg.content && m.sender === msg.sender))) {
+      list.push({
+        id: msg.id,
+        session_id: msg.session_id,
+        sender: msg.sender,
+        content: msg.content,
+        created_at: msg.created_at,
+      });
+      liveBroadcastMessagesMap.set(key, list);
+    }
+  };
+
+  if (msg.session_id) storeMessageFor(msg.session_id);
+  if (msg.user_id) storeMessageFor(msg.user_id);
+  if (msg.user_email) storeMessageFor(msg.user_email.toLowerCase());
+
+  registerMessageLocally(msg);
+  notifyAIChatUpdated();
+}
+
 /**
- * Track user presence via Supabase Realtime Presence.
- * Works cross-browser and cross-device. Also writes localStorage as same-browser fallback.
- * Returns a cleanup function to call on unmount.
+ * Track user presence via Supabase Realtime Presence & broadcast current messages.
  */
 export function trackConsultationPresence(data: {
   sessionId: string;
   userId: string;
   userName: string;
   userEmail: string;
+  messages?: ChatMessageRow[];
 }): () => void {
   // 1. Write to localStorage (same-browser fallback)
   writeLocalPresence(data);
+
+  // Store messages locally/in-memory if provided
+  if (data.messages && data.messages.length > 0) {
+    for (const m of data.messages) {
+      storeLiveMessage({ ...m, user_id: data.userId, user_email: data.userEmail });
+    }
+  }
 
   // 2. Join Supabase Realtime Presence channel
   const channel = supabase.channel(REALTIME_PRESENCE_CHANNEL, {
     config: { presence: { key: data.userId } },
   });
 
+  const getPayload = () => ({
+    session_id: data.sessionId,
+    user_name: data.userName,
+    user_email: data.userEmail,
+    online_at: new Date().toISOString(),
+    recent_messages: (data.messages || []).slice(-10),
+  });
+
   let subscribed = false;
   const heartbeatInterval = setInterval(() => {
     if (subscribed) {
-      void channel.track({
-        session_id: data.sessionId,
-        user_name: data.userName,
-        user_email: data.userEmail,
-        online_at: new Date().toISOString(),
-      });
+      void channel.track(getPayload());
     }
     writeLocalPresence(data);
-  }, 10_000);
+  }, 5_000);
 
   channel.subscribe(async (status) => {
     if (status === "SUBSCRIBED") {
       subscribed = true;
-      await channel.track({
-        session_id: data.sessionId,
-        user_name: data.userName,
-        user_email: data.userEmail,
-        online_at: new Date().toISOString(),
-      });
+      await channel.track(getPayload());
     }
   });
 
@@ -85,9 +135,6 @@ export function trackConsultationPresence(data: {
   };
 }
 
-// Memory store for realtime broadcast messages received by admin
-const liveBroadcastMessagesMap = new Map<string, ChatMessageRow[]>();
-
 /**
  * Broadcast a chat message to all connected clients (e.g. Admin Monitoring) via Supabase Realtime Broadcast.
  */
@@ -100,17 +147,25 @@ export function broadcastRealtimeMessage(msg: {
   user_id?: string;
   user_email?: string;
 }) {
-  // Store locally
-  registerMessageLocally(msg);
+  // Store locally and in memory
+  storeLiveMessage(msg);
 
   // Broadcast via Supabase Realtime Channel
   try {
-    const channel = supabase.channel(REALTIME_PRESENCE_CHANNEL);
-    void channel.send({
-      type: "broadcast",
-      event: "ai_chat_message",
-      payload: msg,
-    });
+    const channel = getSubscribedRealtimeChannel();
+    const sendPayload = () => {
+      void channel.send({
+        type: "broadcast",
+        event: "ai_chat_message",
+        payload: msg,
+      });
+    };
+
+    if (isChannelSubscribed) {
+      sendPayload();
+    } else {
+      setTimeout(sendPayload, 500);
+    }
   } catch (err) {
     console.warn("broadcastRealtimeMessage error:", err);
   }
@@ -132,6 +187,7 @@ export function subscribeToConsultationPresence(
       user_name: string;
       user_email: string;
       online_at: string;
+      recent_messages?: ChatMessageRow[];
     }>();
 
     const seen = new Map<string, UserPresence>();
@@ -139,12 +195,20 @@ export function subscribeToConsultationPresence(
     // From Supabase Realtime
     for (const [userId, presenceList] of Object.entries(state)) {
       for (const p of presenceList) {
+        const msgs = p.recent_messages || [];
+        if (msgs.length > 0) {
+          for (const m of msgs) {
+            storeLiveMessage({ ...m, session_id: p.session_id || userId, user_id: userId, user_email: p.user_email });
+          }
+        }
+
         seen.set(userId, {
           sessionId: p.session_id || userId,
           userId,
           userName: p.user_name || "Pengguna",
           userEmail: p.user_email || "",
           lastActiveAt: p.online_at || new Date().toISOString(),
+          messages: msgs,
         });
       }
     }
@@ -168,42 +232,12 @@ export function subscribeToConsultationPresence(
     .on("presence", { event: "leave" }, handleSync)
     .on("broadcast", { event: "ai_chat_message" }, (payload) => {
       const msg = payload.payload as ChatMessageRow & { user_id?: string; user_email?: string };
-      if (msg && msg.session_id) {
-        // Store under session_id
-        const list = liveBroadcastMessagesMap.get(msg.session_id) || [];
-        if (!list.some((m) => m.id === msg.id)) {
-          list.push({
-            id: msg.id,
-            session_id: msg.session_id,
-            sender: msg.sender,
-            content: msg.content,
-            created_at: msg.created_at,
-          });
-          liveBroadcastMessagesMap.set(msg.session_id, list);
-        }
-
-        // Store under user_id if present
-        if (msg.user_id) {
-          const uList = liveBroadcastMessagesMap.get(msg.user_id) || [];
-          if (!uList.some((m) => m.id === msg.id)) {
-            uList.push({
-              id: msg.id,
-              session_id: msg.session_id,
-              sender: msg.sender,
-              content: msg.content,
-              created_at: msg.created_at,
-            });
-            liveBroadcastMessagesMap.set(msg.user_id, uList);
-          }
-        }
-
-        registerMessageLocally(msg);
-        notifyAIChatUpdated();
+      if (msg && msg.content) {
+        storeLiveMessage(msg);
       }
     })
     .subscribe((status) => {
       if (status === "SUBSCRIBED") {
-        // Initial sync after subscribe
         handleSync();
       }
     });
@@ -690,9 +724,47 @@ export async function fetchAllAISessions(): Promise<SessionWithProfile[]> {
   return all;
 }
 
+function getLiveRealtimeMessages(sessionId: string, extraKeys: string[] = []): ChatMessageRow[] {
+  const result: ChatMessageRow[] = [];
+  const searchKeys = new Set<string>();
+
+  if (sessionId) {
+    searchKeys.add(sessionId.toLowerCase());
+    if (sessionId.includes("profile-session-")) {
+      searchKeys.add(sessionId.replace("profile-session-", "").toLowerCase());
+    }
+    if (sessionId.includes("pending-")) {
+      searchKeys.add(sessionId.replace("pending-", "").toLowerCase());
+    }
+  }
+
+  for (const k of extraKeys) {
+    if (k) searchKeys.add(k.toLowerCase());
+  }
+
+  for (const [key, msgs] of liveBroadcastMessagesMap.entries()) {
+    const lowerKey = key.toLowerCase();
+    for (const searchKey of searchKeys) {
+      if (!searchKey) continue;
+      if (lowerKey === searchKey || lowerKey.includes(searchKey) || searchKey.includes(lowerKey)) {
+        for (const m of msgs) {
+          if (!result.some((r) => r.id === m.id || (r.content === m.content && r.sender === m.sender))) {
+            result.push(m);
+          }
+        }
+      }
+    }
+  }
+
+  return result;
+}
 
 // Fetch messages for a specific AI session
-export async function fetchAIMessagesForSession(sessionId: string): Promise<ChatMessageRow[]> {
+export async function fetchAIMessagesForSession(
+  sessionId: string,
+  extraKeys: string[] = []
+): Promise<ChatMessageRow[]> {
+  if (!sessionId) return [];
   const messagesMap = new Map<string, ChatMessageRow>();
 
   // 1. Check seed messages
@@ -702,18 +774,23 @@ export async function fetchAIMessagesForSession(sessionId: string): Promise<Chat
     }
   }
 
-  // 2. Check local messages
-  const localMsgs = getLocalMessages().filter((m) => m.session_id === sessionId);
+  // 2. Check local storage messages
+  const extractedId = sessionId.replace("profile-session-", "").replace("pending-", "").toLowerCase();
+  const searchKeys = [sessionId.toLowerCase(), extractedId, ...extraKeys.map((k) => k.toLowerCase())].filter(Boolean);
+
+  const localMsgs = getLocalMessages().filter((m) => {
+    const sid = m.session_id?.toLowerCase() || "";
+    return searchKeys.some((k) => sid === k || sid.includes(k) || k.includes(sid));
+  });
   for (const m of localMsgs) {
     messagesMap.set(m.id, m);
   }
 
-  // 2b. Check live realtime broadcast messages cache
-  const liveRtMsgs = liveBroadcastMessagesMap.get(sessionId) || [];
+  // 2b. Check live realtime broadcast messages cache (matching by sessionId, userId, email)
+  const liveRtMsgs = getLiveRealtimeMessages(sessionId, extraKeys);
   for (const m of liveRtMsgs) {
     messagesMap.set(m.id, m);
   }
-
 
   // 3. Try fetching from Supabase DB (ai_chat_messages)
   try {
@@ -744,7 +821,16 @@ export async function fetchAIMessagesForSession(sessionId: string): Promise<Chat
       for (const m of moodMsgs) {
         try {
           const payload = JSON.parse(m.journal_response || "{}");
-          if (payload.sessionId === sessionId || m.id === sessionId) {
+          const payloadEmail = (payload.userEmail || "").toLowerCase();
+          const matchTarget = searchKeys.some(
+            (k) =>
+              payload.sessionId === sessionId ||
+              m.id === sessionId ||
+              (payloadEmail && payloadEmail === k) ||
+              (payload.userName && payload.userName.toLowerCase().includes(k))
+          );
+
+          if (matchTarget) {
             if (payload.userMessage) {
               const uId = `u-${m.id}`;
               messagesMap.set(uId, {
@@ -776,6 +862,22 @@ export async function fetchAIMessagesForSession(sessionId: string): Promise<Chat
   }
 
   const all = Array.from(messagesMap.values());
-  all.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+  all.sort((a, b) => new Date(a.created_at).getTime() - new Date(a.created_at).getTime());
+
+  // 5. Fallback: If session exists but no user messages have been sent yet,
+  // return default assistant welcome message so the UI renders the active conversation room!
+  if (all.length === 0) {
+    return [
+      {
+        id: `welcome-${sessionId}`,
+        session_id: sessionId,
+        sender: "assistant",
+        content:
+          "Halo Sahabat, aku Teman Pulih AI — representasi digital dari Aldi Wonk Aksan (Professional Life Coach & Certified Clinical Hypnotherapist). Aku hadir 24/7 untuk mendampingi dan mendengarkan keluh kesahmu di ruang aman yang tenang tanpa penghakiman ini. 🌿\n\nBagaimana kondisi batin dan pikiranmu hari ini? Silakan ceritakan apa saja yang sedang membuat dadamu terasa berat atau sesak...",
+        created_at: new Date().toISOString(),
+      },
+    ];
+  }
+
   return all;
 }
