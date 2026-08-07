@@ -12,13 +12,16 @@ import {
   ShieldCheck, 
   MessageCircleHeart,
   HelpCircle,
-  Clock
+  Clock,
+  Trash2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
-import { sendAIChatMessage, type ChatMessage } from "@/lib/ai-agent";
+import { sendAIChatMessage, getRemainingResetTime, type ChatMessage } from "@/lib/ai-agent";
+import { getActiveSessionId, setActiveSessionId, fetchAIMessagesForSession, deleteAISession } from "@/lib/ai-session-store";
 import { MembershipPricingModal } from "@/components/app/MembershipPricingModal";
 
 export const Route = createFileRoute("/_authenticated/konsultasi-ai")({
@@ -43,24 +46,50 @@ const QUICK_PROMPTS = [
   "🌸 Saya butuh ruang tenang untuk merawat emosi",
 ];
 
+const DEFAULT_WELCOME_MESSAGE: ChatMessage = {
+  id: "welcome",
+  sender: "assistant",
+  content: "Halo Sahabat, aku Teman Pulih AI — representasi digital dari Aldi Wonk Aksan (Professional Life Coach & Certified Clinical Hypnotherapist). Aku hadir 24/7 untuk mendampingi dan mendengarkan keluh kesahmu di ruang aman yang tenang tanpa penghakiman ini. 🌿\n\nBagaimana kondisi batin dan pikiranmu hari ini? Silakan ceritakan apa saja yang sedang membuat dadamu terasa berat atau sesak...",
+  created_at: new Date().toISOString(),
+};
+
 function KonsultasiAIPage() {
-  const { user, profile } = useAuth();
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: "welcome",
-      sender: "assistant",
-      content: "Halo Sahabat, aku Teman Pulih AI — representasi digital dari Aldi Wonk Aksan (Professional Life Coach & Certified Clinical Hypnotherapist). Aku hadir 24/7 untuk mendampingi dan mendengarkan keluh kesahmu di ruang aman yang tenang tanpa penghakiman ini. 🌿\n\nBagaimana kondisi batin dan pikiranmu hari ini? Silakan ceritakan apa saja yang sedang membuat dadamu terasa berat atau sesak...",
-      created_at: new Date().toISOString(),
-    },
-  ]);
+  const { user, profile, refresh } = useAuth();
+  const [messages, setMessages] = useState<ChatMessage[]>([DEFAULT_WELCOME_MESSAGE]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [sessionId, setSessionId] = useState<string | undefined>();
   const [pricingModalOpen, setPricingModalOpen] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const isFreeUser = profile?.tier_plan === "free" || !profile?.tier_plan;
   const currentDailyCount = profile?.daily_chat_count || 0;
+  const resetInfo = getRemainingResetTime(profile?.last_chat_reset);
+
+  // Load persistent active session on mount
+  useEffect(() => {
+    async function loadActiveSession() {
+      const activeId = getActiveSessionId();
+      if (activeId) {
+        try {
+          const storedMsgs = await fetchAIMessagesForSession(activeId);
+          if (storedMsgs && storedMsgs.length > 0) {
+            setSessionId(activeId);
+            setMessages(storedMsgs.map((m) => ({
+              id: m.id,
+              sender: m.sender,
+              content: m.content,
+              created_at: m.created_at,
+            })));
+          }
+        } catch (e) {
+          console.warn("Failed to load persistent active chat session:", e);
+        }
+      }
+    }
+    void loadActiveSession();
+  }, []);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -93,7 +122,9 @@ function KonsultasiAIPage() {
       });
 
       setSessionId(res.sessionId);
+      setActiveSessionId(res.sessionId);
       setMessages((prev) => [...prev, res.userMessage, res.assistantMessage]);
+      void refresh();
     } catch (err: unknown) {
       console.error("AI Consultation error:", err);
       const errorMessage = err instanceof Error ? err.message : "";
@@ -107,17 +138,33 @@ function KonsultasiAIPage() {
     }
   };
 
-  const handleResetSession = () => {
+  const handleCreateNewSession = () => {
+    setActiveSessionId(null);
     setSessionId(undefined);
     setMessages([
       {
+        ...DEFAULT_WELCOME_MESSAGE,
         id: "welcome-" + Date.now(),
-        sender: "assistant",
-        content: "Sesi baru telah dimulai. Apa yang ingin kita refleksikan atau uraikan bersama saat ini? Saya siap mendengarkan. 🌿",
-        created_at: new Date().toISOString(),
+        content: "Sesi konsultasi baru telah dimulai. Apa yang ingin kita refleksikan atau uraikan bersama saat ini? Saya siap mendengarkan. 🌿",
       },
     ]);
-    toast.success("Sesi percakapan diperbarui.");
+    toast.success("Sesi konsultasi baru dibuat.");
+  };
+
+  const handleDeleteSession = async () => {
+    if (sessionId) {
+      await deleteAISession(sessionId);
+    }
+    setActiveSessionId(null);
+    setSessionId(undefined);
+    setMessages([
+      {
+        ...DEFAULT_WELCOME_MESSAGE,
+        id: "welcome-" + Date.now(),
+      },
+    ]);
+    setDeleteModalOpen(false);
+    toast.success("Percakapan sesi ini berhasil dihapus.");
   };
 
   return (
@@ -157,14 +204,22 @@ function KonsultasiAIPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 self-start sm:self-auto">
+          <div className="flex items-center gap-2 flex-wrap self-start sm:self-auto">
             <Button
               variant="outline"
               size="sm"
-              onClick={handleResetSession}
+              onClick={handleCreateNewSession}
               className="rounded-full text-xs gap-1.5 border-border/80 hover:bg-muted"
             >
               <RotateCcw className="h-3.5 w-3.5" /> Sesi Baru
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setDeleteModalOpen(true)}
+              className="rounded-full text-xs gap-1.5 border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-900/40 dark:text-rose-400 dark:hover:bg-rose-950/30"
+            >
+              <Trash2 className="h-3.5 w-3.5" /> Hapus Chat
             </Button>
             {isFreeUser && (
               <Button
@@ -186,7 +241,7 @@ function KonsultasiAIPage() {
               Status Sesi:{" "}
               <strong className="text-foreground">
                 {isFreeUser
-                  ? `Gratis (${Math.min(currentDailyCount, 5)}/5 kuota hari ini)`
+                  ? `Gratis (${Math.min(currentDailyCount, 5)}/5 kuota • Reset setiap 5 jam)`
                   : "Unlimited Membership Active"}
               </strong>
             </span>
@@ -289,10 +344,10 @@ function KonsultasiAIPage() {
             <div className="rounded-2xl bg-amber-500/10 border border-amber-500/30 p-4 text-center space-y-2">
               <p className="text-xs font-semibold text-amber-800 dark:text-amber-200 flex items-center justify-center gap-1.5">
                 <AlertCircle className="h-4 w-4 text-amber-500" />
-                Batas 5 sesi harian gratis kamu sudah tercapai hari ini.
+                Batas 5 sesi gratis kamu sudah tercapai.
               </p>
               <p className="text-xs text-muted-foreground">
-                Upgrade ke Paket Membership untuk melanjutkan sesi tanpa batas.
+                Sesi akan di-reset otomatis dalam <strong>{resetInfo.formatted}</strong>. Upgrade ke Paket Membership untuk sesi tanpa batas.
               </p>
               <Button
                 onClick={() => setPricingModalOpen(true)}
@@ -357,8 +412,40 @@ function KonsultasiAIPage() {
         </Link>
       </section>
 
+      {/* Delete Chat Confirmation Modal */}
+      <Dialog open={deleteModalOpen} onOpenChange={setDeleteModalOpen}>
+        <DialogContent className="max-w-md rounded-3xl p-6 text-center">
+          <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-rose-500/10 text-rose-600">
+            <Trash2 className="h-6 w-6" />
+          </div>
+          <DialogTitle className="mt-4 font-display text-lg font-bold">
+            Hapus Percakapan Sesi Ini?
+          </DialogTitle>
+          <DialogDescription className="mt-2 text-xs sm:text-sm leading-relaxed text-muted-foreground">
+            Apakah kamu yakin ingin menghapus seluruh percakapan pada sesi konsultasi ini? Catatan chat ini akan dibersihkan.
+          </DialogDescription>
+          <div className="mt-6 flex items-center justify-end gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setDeleteModalOpen(false)}
+              className="rounded-full text-xs"
+            >
+              Batal
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => void handleDeleteSession()}
+              className="rounded-full text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white"
+            >
+              Ya, Hapus Chat
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Membership Pricing Modal */}
       <MembershipPricingModal open={pricingModalOpen} onOpenChange={setPricingModalOpen} />
     </div>
   );
 }
+

@@ -184,6 +184,51 @@ function saveLocalMessages(messages: ChatMessageRow[]) {
   }
 }
 
+const ACTIVE_SESSION_KEY = "teman_pulih_active_chat_session_id";
+
+export function getActiveSessionId(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem(ACTIVE_SESSION_KEY);
+}
+
+export function setActiveSessionId(sessionId: string | null) {
+  if (typeof window === "undefined") return;
+  if (sessionId) {
+    localStorage.setItem(ACTIVE_SESSION_KEY, sessionId);
+  } else {
+    localStorage.removeItem(ACTIVE_SESSION_KEY);
+  }
+}
+
+export async function deleteAISession(sessionId: string) {
+  if (typeof window !== "undefined") {
+    try {
+      const localSessions = getLocalSessions().filter((s) => s.id !== sessionId);
+      saveLocalSessions(localSessions);
+
+      const localMsgs = getLocalMessages().filter((m) => m.session_id !== sessionId);
+      saveLocalMessages(localMsgs);
+
+      if (localStorage.getItem(ACTIVE_SESSION_KEY) === sessionId) {
+        localStorage.removeItem(ACTIVE_SESSION_KEY);
+      }
+      notifyAIChatUpdated();
+    } catch (e) {
+      console.warn("Error deleting session locally:", e);
+    }
+  }
+
+  try {
+    const authSession = (await supabase.auth.getSession()).data?.session;
+    if (authSession?.user?.id) {
+      await supabase.from("ai_chat_messages").delete().eq("session_id", sessionId);
+      await supabase.from("ai_chat_sessions").delete().eq("id", sessionId);
+    }
+  } catch (err) {
+    console.warn("Error deleting session from Supabase:", err);
+  }
+}
+
 export function registerSessionLocally(session: SessionWithProfile) {
   const current = getLocalSessions();
   const existingIdx = current.findIndex((s) => s.id === session.id);
@@ -193,6 +238,7 @@ export function registerSessionLocally(session: SessionWithProfile) {
     current.unshift(session);
   }
   saveLocalSessions(current);
+  setActiveSessionId(session.id);
   notifyAIChatUpdated();
 }
 
@@ -201,6 +247,9 @@ export function registerMessageLocally(msg: ChatMessageRow) {
   if (!current.some((m) => m.id === msg.id)) {
     current.push(msg);
     saveLocalMessages(current);
+  }
+  if (msg.session_id) {
+    setActiveSessionId(msg.session_id);
   }
   notifyAIChatUpdated();
 }

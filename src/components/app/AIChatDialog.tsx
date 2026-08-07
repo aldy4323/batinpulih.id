@@ -2,10 +2,11 @@ import { useState, useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Sparkles, Send, HeartHandshake, User as UserIcon, AlertCircle, Zap } from "lucide-react";
+import { Sparkles, Send, HeartHandshake, User as UserIcon, AlertCircle, Zap, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
-import { sendAIChatMessage, type ChatMessage } from "@/lib/ai-agent";
+import { sendAIChatMessage, getRemainingResetTime, type ChatMessage } from "@/lib/ai-agent";
+import { getActiveSessionId, setActiveSessionId, fetchAIMessagesForSession, deleteAISession } from "@/lib/ai-session-store";
 import { MembershipPricingModal } from "./MembershipPricingModal";
 
 interface AIChatDialogProps {
@@ -13,25 +14,52 @@ interface AIChatDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
+const DEFAULT_WELCOME_MESSAGE: ChatMessage = {
+  id: "welcome",
+  sender: "assistant",
+  content: "Halo Sahabat, aku Teman Pulih AI — representasi digital dari Aldi Wonk Aksan (Professional Life Coach & Certified Clinical Hypnotherapist). Aku hadir 24/7 untuk mendampingi dan mendengarkan keluh kesahmu di ruang aman yang tenang tanpa penghakiman ini. 🌿\n\nBagaimana kondisi batin dan pikiranmu hari ini? Silakan ceritakan apa saja yang sedang membuat dadamu terasa berat atau sesak...",
+  created_at: new Date().toISOString(),
+};
+
 export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
-  const { user, profile } = useAuth();
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: "welcome",
-      sender: "assistant",
-      content: "Halo Sahabat, aku Teman Pulih AI — representasi digital dari Aldi Wonk Aksan (Professional Life Coach & Certified Clinical Hypnotherapist). Aku hadir 24/7 untuk mendampingi dan mendengarkan keluh kesahmu di ruang aman yang tenang tanpa penghakiman ini. 🌿\n\nBagaimana kondisi batin dan pikiranmu hari ini? Silakan ceritakan apa saja yang sedang membuat dadamu terasa berat atau sesak...",
-      created_at: new Date().toISOString(),
-    },
-  ]);
+  const { user, profile, refresh } = useAuth();
+  const [messages, setMessages] = useState<ChatMessage[]>([DEFAULT_WELCOME_MESSAGE]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [sessionId, setSessionId] = useState<string | undefined>();
   const [limitModalOpen, setLimitModalOpen] = useState(false);
   const [pricingModalOpen, setPricingModalOpen] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const isFreeUser = profile?.tier_plan === "free" || !profile?.tier_plan;
   const currentDailyCount = profile?.daily_chat_count || 0;
+  const resetInfo = getRemainingResetTime(profile?.last_chat_reset);
+
+  // Load persistent active session whenever dialog opens
+  useEffect(() => {
+    if (!open) return;
+    async function loadActiveSession() {
+      const activeId = getActiveSessionId();
+      if (activeId) {
+        try {
+          const storedMsgs = await fetchAIMessagesForSession(activeId);
+          if (storedMsgs && storedMsgs.length > 0) {
+            setSessionId(activeId);
+            setMessages(storedMsgs.map((m) => ({
+              id: m.id,
+              sender: m.sender,
+              content: m.content,
+              created_at: m.created_at,
+            })));
+          }
+        } catch (e) {
+          console.warn("Failed to load active chat session in dialog:", e);
+        }
+      }
+    }
+    void loadActiveSession();
+  }, [open]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -44,7 +72,6 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
     const activeEmail = user?.email || profile?.email || undefined;
     const activeName = profile?.full_name || user?.user_metadata?.full_name || (user?.email ? user.email.split("@")[0] : undefined);
 
-    // Client-side guard for 5/5 daily limit if free user
     if (isFreeUser && currentDailyCount >= 5) {
       setLimitModalOpen(true);
       return;
@@ -65,7 +92,9 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
       });
 
       setSessionId(res.sessionId);
+      setActiveSessionId(res.sessionId);
       setMessages((prev) => [...prev, res.userMessage, res.assistantMessage]);
+      void refresh();
     } catch (err: unknown) {
       console.error("AI Dialog error:", err);
       const errorMessage = err instanceof Error ? err.message : "";
@@ -77,6 +106,35 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
     } finally {
       setSending(false);
     }
+  };
+
+  const handleCreateNewSession = () => {
+    setActiveSessionId(null);
+    setSessionId(undefined);
+    setMessages([
+      {
+        ...DEFAULT_WELCOME_MESSAGE,
+        id: "welcome-" + Date.now(),
+        content: "Sesi konsultasi baru telah dimulai. Apa yang ingin kita refleksikan atau uraikan bersama saat ini? Saya siap mendengarkan. 🌿",
+      },
+    ]);
+    toast.success("Sesi konsultasi baru dibuat.");
+  };
+
+  const handleDeleteSession = async () => {
+    if (sessionId) {
+      await deleteAISession(sessionId);
+    }
+    setActiveSessionId(null);
+    setSessionId(undefined);
+    setMessages([
+      {
+        ...DEFAULT_WELCOME_MESSAGE,
+        id: "welcome-" + Date.now(),
+      },
+    ]);
+    setDeleteModalOpen(false);
+    toast.success("Percakapan sesi ini berhasil dihapus.");
   };
 
   return (
@@ -98,21 +156,42 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
                 </DialogTitle>
                 <DialogDescription className="text-xs text-muted-foreground">
                   {isFreeUser
-                    ? `Kuota Sesi Harian: ${Math.min(currentDailyCount, 5)}/5`
+                    ? `Kuota Sesi: ${Math.min(currentDailyCount, 5)}/5 (Reset 5 jam sekali)`
                     : "Sesi Pendampingan Unlimited Active"}
                 </DialogDescription>
               </div>
             </div>
-            {isFreeUser && (
+
+            <div className="flex items-center gap-1.5 flex-wrap">
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setPricingModalOpen(true)}
-                className="rounded-full text-xs font-semibold border-primary/30 text-primary hover:bg-primary-soft"
+                onClick={handleCreateNewSession}
+                className="rounded-full text-xs gap-1 h-8 px-2.5"
+                title="Buat Sesi Konsultasi Baru"
               >
-                <Zap className="mr-1 h-3.5 w-3.5" /> Upgrade
+                <RotateCcw className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Sesi Baru</span>
               </Button>
-            )}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setDeleteModalOpen(true)}
+                className="rounded-full text-xs gap-1 h-8 px-2.5 border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-900/40 dark:text-rose-400 dark:hover:bg-rose-950/30"
+                title="Hapus Chat Sesi Ini"
+              >
+                <Trash2 className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Hapus</span>
+              </Button>
+              {isFreeUser && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPricingModalOpen(true)}
+                  className="rounded-full text-xs font-semibold h-8 px-2.5 border-primary/30 text-primary hover:bg-primary-soft"
+                >
+                  <Zap className="h-3.5 w-3.5" /> Upgrade
+                </Button>
+              )}
+            </div>
           </DialogHeader>
 
           {/* Chat Messages */}
@@ -129,7 +208,7 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
                 )}
 
                 <div
-                  className={`max-w-[80%] rounded-2xl p-4 text-xs sm:text-sm leading-relaxed ${
+                  className={`max-w-[80%] rounded-2xl p-4 text-xs sm:text-sm leading-relaxed whitespace-pre-line ${
                     m.sender === "user"
                       ? "bg-primary text-primary-foreground rounded-tr-none shadow-sm"
                       : "bg-card border border-border/70 text-foreground rounded-tl-none shadow-sm"
@@ -164,7 +243,10 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
               <div className="rounded-2xl bg-amber-500/10 border border-amber-500/30 p-3 text-center text-xs text-amber-800 dark:text-amber-200 space-y-2">
                 <p className="font-semibold flex items-center justify-center gap-1.5">
                   <AlertCircle className="h-4 w-4 text-amber-500" />
-                  Batas chat harian gratis kamu (5/5) sudah habis hari ini.
+                  Batas 5 sesi gratis kamu telah tercapai.
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  Reset otomatis dalam <strong>{resetInfo.formatted}</strong>.
                 </p>
                 <Button
                   size="sm"
@@ -209,10 +291,10 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
             <AlertCircle className="h-7 w-7" />
           </div>
           <DialogTitle className="mt-4 font-display text-xl font-bold">
-            Batas Chat Harian Habis
+            Batas 5 Sesi Gratis Tercapai
           </DialogTitle>
           <DialogDescription className="mt-2 text-xs sm:text-sm leading-relaxed text-muted-foreground">
-            Batas chat harian gratis kamu <strong>(5/5)</strong> sudah habis hari ini. Agar proses pemulihan emosimu tidak terputus, yuk upgrade ke paket Starter (Free Trial 7 Hari), Basic, atau Premium!
+            Batas 5 sesi gratis kamu sudah tercapai. Sesi akan di-reset otomatis dalam <strong>{resetInfo.formatted}</strong> (setiap 5 jam sekali). Agar proses pemulihan emosimu tidak terputus, yuk upgrade ke Paket Membership!
           </DialogDescription>
           <div className="mt-6 flex flex-col gap-2">
             <Button
@@ -235,8 +317,40 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
         </DialogContent>
       </Dialog>
 
+      {/* Delete Chat Confirmation Modal */}
+      <Dialog open={deleteModalOpen} onOpenChange={setDeleteModalOpen}>
+        <DialogContent className="max-w-md rounded-3xl p-6 text-center">
+          <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-rose-500/10 text-rose-600">
+            <Trash2 className="h-6 w-6" />
+          </div>
+          <DialogTitle className="mt-4 font-display text-lg font-bold">
+            Hapus Percakapan Sesi Ini?
+          </DialogTitle>
+          <DialogDescription className="mt-2 text-xs sm:text-sm leading-relaxed text-muted-foreground">
+            Apakah kamu yakin ingin menghapus seluruh percakapan pada sesi konsultasi ini? Catatan chat ini akan dibersihkan.
+          </DialogDescription>
+          <div className="mt-6 flex items-center justify-end gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setDeleteModalOpen(false)}
+              className="rounded-full text-xs"
+            >
+              Batal
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => void handleDeleteSession()}
+              className="rounded-full text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white"
+            >
+              Ya, Hapus Chat
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Pricing Modal Integration */}
       <MembershipPricingModal open={pricingModalOpen} onOpenChange={setPricingModalOpen} />
     </>
   );
 }
+
