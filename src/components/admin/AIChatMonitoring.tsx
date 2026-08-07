@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Bot,
@@ -17,6 +17,7 @@ import {
   fetchAllAISessions,
   fetchAIMessagesForSession,
   subscribeToRealtimeAIChats,
+  subscribeToConsultationPresence,
   getActivePresences,
   type SessionWithProfile,
   type ChatMessageRow,
@@ -36,24 +37,35 @@ export function AIChatMonitoring() {
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
   const [presences, setPresences] = useState<UserPresence[]>([]);
 
-  // ── Presence polling every 5 seconds ────────────────────────────────────
-  const refreshPresences = useCallback(() => {
-    setPresences(getActivePresences());
-  }, []);
-
+  // ── Supabase Realtime Presence subscription (cross-browser, cross-device) ──
   useEffect(() => {
-    refreshPresences();
-    const interval = setInterval(refreshPresences, 5_000);
+    // Subscribe to Supabase Realtime Presence for cross-browser live tracking
+    const unsubscribeRealtime = subscribeToConsultationPresence((realtimePresences) => {
+      setPresences(realtimePresences);
+    });
 
-    // Also react immediately to BroadcastChannel / localStorage events
-    const handler = () => refreshPresences();
-    window.addEventListener("teman_pulih_presence_updated", handler);
+    // Fallback: poll localStorage every 5s for same-browser scenarios
+    const interval = setInterval(() => {
+      const local = getActivePresences();
+      setPresences((prev) => {
+        // Merge: keep Realtime presences, add any local-only ones
+        if (local.length === 0) return prev;
+        const merged = new Map(prev.map((p) => [p.userId, p]));
+        for (const p of local) {
+          if (!merged.has(p.userId)) merged.set(p.userId, p);
+        }
+        return Array.from(merged.values());
+      });
+    }, 5_000);
+
+    // Initial local read
+    setPresences(getActivePresences());
 
     return () => {
+      unsubscribeRealtime();
       clearInterval(interval);
-      window.removeEventListener("teman_pulih_presence_updated", handler);
     };
-  }, [refreshPresences]);
+  }, []);
 
   // ── Session list ─────────────────────────────────────────────────────────
   const {

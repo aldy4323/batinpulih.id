@@ -17,7 +17,7 @@ export type ChatMessageRow = {
   created_at: string;
 };
 
-// ─── Presence (Live Monitoring) ────────────────────────────────────────────
+// ─── Presence (Live Monitoring) ─────────────────────────────────────────────
 export type UserPresence = {
   sessionId: string;
   userId: string;
@@ -27,57 +27,184 @@ export type UserPresence = {
 };
 
 const LOCAL_PRESENCE_KEY = "teman_pulih_active_presences_v1";
-// A user is considered "live" if their heartbeat is within 30 seconds
-const PRESENCE_TTL_MS = 30_000;
+const PRESENCE_TTL_MS = 30_000; // 30 seconds
+const REALTIME_PRESENCE_CHANNEL = "ai-consultation-presence";
 
-/** Called by the user's chat page every 10 seconds while active */
+/**
+ * Track user presence via Supabase Realtime Presence.
+ * Works cross-browser and cross-device. Also writes localStorage as same-browser fallback.
+ * Returns a cleanup function to call on unmount.
+ */
+export function trackConsultationPresence(data: {
+  sessionId: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+}): () => void {
+  // 1. Write to localStorage (same-browser fallback)
+  writeLocalPresence(data);
+
+  // 2. Join Supabase Realtime Presence channel
+  const channel = supabase.channel(REALTIME_PRESENCE_CHANNEL, {
+    config: { presence: { key: data.userId } },
+  });
+
+  let subscribed = false;
+  const heartbeatInterval = setInterval(() => {
+    if (subscribed) {
+      void channel.track({
+        session_id: data.sessionId,
+        user_name: data.userName,
+        user_email: data.userEmail,
+        online_at: new Date().toISOString(),
+      });
+    }
+    writeLocalPresence(data);
+  }, 10_000);
+
+  channel.subscribe(async (status) => {
+    if (status === "SUBSCRIBED") {
+      subscribed = true;
+      await channel.track({
+        session_id: data.sessionId,
+        user_name: data.userName,
+        user_email: data.userEmail,
+        online_at: new Date().toISOString(),
+      });
+    }
+  });
+
+  // Cleanup: untrack from Supabase channel and clear localStorage
+  return () => {
+    clearInterval(heartbeatInterval);
+    if (subscribed) {
+      void channel.untrack();
+    }
+    void supabase.removeChannel(channel);
+    clearLocalPresence(data.sessionId);
+  };
+}
+
+/**
+ * Subscribe to live presence updates from ALL browsers/devices.
+ * Used by the admin monitoring panel.
+ * Returns a cleanup function.
+ */
+export function subscribeToConsultationPresence(
+  onUpdate: (presences: UserPresence[]) => void
+): () => void {
+  const channel = supabase.channel(REALTIME_PRESENCE_CHANNEL);
+
+  const extractPresences = (): UserPresence[] => {
+    const state = channel.presenceState<{
+      session_id: string;
+      user_name: string;
+      user_email: string;
+      online_at: string;
+    }>();
+
+    const seen = new Map<string, UserPresence>();
+
+    // From Supabase Realtime
+    for (const [userId, presenceList] of Object.entries(state)) {
+      for (const p of presenceList) {
+        seen.set(userId, {
+          sessionId: p.session_id || userId,
+          userId,
+          userName: p.user_name || "Pengguna",
+          userEmail: p.user_email || "",
+          lastActiveAt: p.online_at || new Date().toISOString(),
+        });
+      }
+    }
+
+    // Merge localStorage presences (same-browser fallback)
+    const localPresences = getActiveLocalPresences();
+    for (const p of localPresences) {
+      if (!seen.has(p.userId)) {
+        seen.set(p.userId, p);
+      }
+    }
+
+    return Array.from(seen.values());
+  };
+
+  const handleSync = () => onUpdate(extractPresences());
+
+  channel
+    .on("presence", { event: "sync" }, handleSync)
+    .on("presence", { event: "join" }, handleSync)
+    .on("presence", { event: "leave" }, handleSync)
+    .subscribe((status) => {
+      if (status === "SUBSCRIBED") {
+        // Initial sync after subscribe
+        handleSync();
+      }
+    });
+
+  return () => {
+    void supabase.removeChannel(channel);
+  };
+}
+
+// ── localStorage helpers (same-browser fallback) ─────────────────────────────
+
+/** @deprecated Use trackConsultationPresence instead */
 export function registerUserPresence(presence: Omit<UserPresence, "lastActiveAt">) {
-  if (typeof window === "undefined") return;
-  try {
-    const existing = getLocalPresences();
-    const idx = existing.findIndex((p) => p.sessionId === presence.sessionId);
-    const updated: UserPresence = { ...presence, lastActiveAt: new Date().toISOString() };
-    if (idx >= 0) {
-      existing[idx] = updated;
-    } else {
-      existing.push(updated);
-    }
-    localStorage.setItem(LOCAL_PRESENCE_KEY, JSON.stringify(existing));
-    // Broadcast to other tabs (admin panel)
-    try {
-      broadcastChannel?.postMessage({ type: "presence_update", presence: updated });
-    } catch {
-      // ignore
-    }
+  writeLocalPresence(presence);
+  if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent("teman_pulih_presence_updated"));
-  } catch (e) {
-    console.warn("registerUserPresence error:", e);
   }
 }
 
-/** Called on component unmount to mark user as offline */
+/** @deprecated Use trackConsultationPresence cleanup function instead */
 export function clearUserPresence(sessionId: string) {
+  clearLocalPresence(sessionId);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("teman_pulih_presence_updated"));
+  }
+}
+
+/** Returns active localStorage presences (same-browser only) */
+export function getActivePresences(): UserPresence[] {
+  return getActiveLocalPresences();
+}
+
+function writeLocalPresence(presence: Omit<UserPresence, "lastActiveAt">) {
   if (typeof window === "undefined") return;
   try {
-    const existing = getLocalPresences().filter((p) => p.sessionId !== sessionId);
+    const existing = getLocalPresencesRaw();
+    const updated: UserPresence = { ...presence, lastActiveAt: new Date().toISOString() };
+    const idx = existing.findIndex((p) => p.sessionId === presence.sessionId);
+    if (idx >= 0) existing[idx] = updated;
+    else existing.push(updated);
     localStorage.setItem(LOCAL_PRESENCE_KEY, JSON.stringify(existing));
     try {
       broadcastChannel?.postMessage({ type: "presence_update" });
-    } catch {
-      // ignore
-    }
-    window.dispatchEvent(new CustomEvent("teman_pulih_presence_updated"));
+    } catch { /* ignore */ }
   } catch (e) {
-    console.warn("clearUserPresence error:", e);
+    console.warn("writeLocalPresence error:", e);
   }
 }
 
-/** Returns presences with heartbeat within the last 30 seconds */
-export function getActivePresences(): UserPresence[] {
+function clearLocalPresence(sessionId: string) {
+  if (typeof window === "undefined") return;
+  try {
+    const filtered = getLocalPresencesRaw().filter((p) => p.sessionId !== sessionId);
+    localStorage.setItem(LOCAL_PRESENCE_KEY, JSON.stringify(filtered));
+    try {
+      broadcastChannel?.postMessage({ type: "presence_update" });
+    } catch { /* ignore */ }
+  } catch (e) {
+    console.warn("clearLocalPresence error:", e);
+  }
+}
+
+function getActiveLocalPresences(): UserPresence[] {
   if (typeof window === "undefined") return [];
   try {
     const now = Date.now();
-    return getLocalPresences().filter(
+    return getLocalPresencesRaw().filter(
       (p) => now - new Date(p.lastActiveAt).getTime() < PRESENCE_TTL_MS
     );
   } catch {
@@ -85,16 +212,16 @@ export function getActivePresences(): UserPresence[] {
   }
 }
 
-function getLocalPresences(): UserPresence[] {
+function getLocalPresencesRaw(): UserPresence[] {
   if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(LOCAL_PRESENCE_KEY);
-    return raw ? JSON.parse(raw) : [];
+    return raw ? (JSON.parse(raw) as UserPresence[]) : [];
   } catch {
     return [];
   }
 }
-// ───────────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────
 
 const LOCAL_SESSIONS_KEY = "teman_pulih_ai_sessions_store_v2";
 const LOCAL_MESSAGES_KEY = "teman_pulih_ai_messages_store_v2";
@@ -321,7 +448,26 @@ export function registerSessionLocally(session: SessionWithProfile) {
   saveLocalSessions(current);
   setActiveSessionId(session.id);
   notifyAIChatUpdated();
+
+  // Cross-browser backup: tag user in profiles table so admin can discover them
+  // user_profile_summary is always readable from any browser via Supabase
+  if (session.user_id && session.user_id !== "00000000-0000-0000-0000-000000000000") {
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (uuidRegex.test(session.user_id)) {
+      const existingSummary = session.profiles?.user_profile_summary || "";
+      const marker = `[AI_SESI: ${new Date().toLocaleDateString("id-ID")}]`;
+      if (!existingSummary.includes(marker)) {
+        void supabase
+          .from("profiles")
+          .update({
+            user_profile_summary: `${existingSummary} ${marker}`.trim().slice(-500),
+          })
+          .eq("id", session.user_id);
+      }
+    }
+  }
 }
+
 
 export function registerMessageLocally(msg: ChatMessageRow) {
   const current = getLocalMessages();
@@ -404,6 +550,42 @@ export async function fetchAllAISessions(): Promise<SessionWithProfile[]> {
     console.warn("mood_entries sessions query warning:", mErr);
   }
 
+  // 4b. Fetch all profiles that have an AI session marker (cross-browser fallback)
+  // This catches users consulting from different browsers where localStorage isn't shared
+  try {
+    const { data: profilesWithSession } = await supabase
+      .from("profiles")
+      .select("id, full_name, email, user_profile_summary")
+      .not("user_profile_summary", "is", null)
+      .or("user_profile_summary.ilike.%AI_SESI%,user_profile_summary.ilike.%Topik:%");
+
+    if (profilesWithSession && profilesWithSession.length > 0) {
+      for (const prof of profilesWithSession) {
+        // Check if this user already has a session in the map
+        const existingSession = Array.from(sessionMap.values()).find(
+          (s) => s.user_id === prof.id && s.user_id !== "00000000-0000-0000-0000-000000000000"
+        );
+        if (!existingSession) {
+          // Create a synthetic session entry from profile data
+          const syntheticId = `profile-session-${prof.id}`;
+          sessionMap.set(syntheticId, {
+            id: syntheticId,
+            user_id: prof.id,
+            title: "Sesi Konsultasi AI",
+            created_at: new Date().toISOString(),
+            profiles: {
+              full_name: prof.full_name,
+              email: prof.email,
+              user_profile_summary: prof.user_profile_summary,
+            },
+          });
+        }
+      }
+    }
+  } catch (profileErr) {
+    // Ignore profiles query error
+  }
+
   // 5. Enrich any sessions missing email from profiles table
   const missingProfileUserIds = Array.from(sessionMap.values())
     .filter((s) => !s.profiles?.email && s.user_id && s.user_id !== "00000000-0000-0000-0000-000000000000")
@@ -441,6 +623,7 @@ export async function fetchAllAISessions(): Promise<SessionWithProfile[]> {
   all.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
   return all;
 }
+
 
 // Fetch messages for a specific AI session
 export async function fetchAIMessagesForSession(sessionId: string): Promise<ChatMessageRow[]> {
