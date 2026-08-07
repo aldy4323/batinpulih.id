@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { LifeBuoy, NotebookPen, TrendingUp, Sparkles, Users, MessageCircleHeart, Bell, HeartHandshake, Settings, Compass, Crown, Zap, ArrowRight } from "lucide-react";
+import { LifeBuoy, NotebookPen, TrendingUp, Sparkles, Users, MessageCircleHeart, Bell, HeartHandshake, Settings, Compass, Crown, Zap, ArrowRight, MessageSquare } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { fetchCommunityComments } from "@/lib/communityComments";
 import { MembershipPricingModal } from "@/components/app/MembershipPricingModal";
+import { setActiveSessionId } from "@/lib/ai-session-store";
 
 export const Route = createFileRoute("/_authenticated/app")({
   head: () => ({
@@ -22,6 +23,7 @@ export const Route = createFileRoute("/_authenticated/app")({
 });
 
 function Dashboard() {
+  const navigate = useNavigate();
   const { user, profile, isPremium } = useAuth();
   const [pricingModalOpen, setPricingModalOpen] = useState(false);
 
@@ -30,7 +32,7 @@ function Dashboard() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("mood_entries")
-        .select("id, initial_mood, initial_intensity, post_intensity, created_at")
+        .select("id, initial_mood, initial_intensity, post_intensity, journal_response, created_at")
         .neq("initial_mood", "COMMUNITY_COMMENT")
         .order("created_at", { ascending: false })
         .limit(5);
@@ -202,26 +204,81 @@ function Dashboard() {
       </div>
 
       <section className="rounded-3xl border border-border/70 bg-card p-5">
-        <h2 className="font-display text-lg font-bold">Catatan Terakhirmu</h2>
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-lg font-bold">Catatan Terakhirmu</h2>
+          <Link to="/progres" className="text-xs font-semibold text-primary hover:underline">
+            Lihat Semua →
+          </Link>
+        </div>
         {!entries?.length ? (
           <p className="mt-2 text-sm text-muted-foreground">
             Belum ada catatan. Tulis satu kalimat saja hari ini — itu sudah cukup.
           </p>
         ) : (
           <ul className="mt-3 space-y-2">
-            {entries.map((e) => (
-              <li
-                key={e.id}
-                className="flex items-center justify-between rounded-2xl bg-muted/60 px-4 py-3 text-sm"
-              >
-                <span className="font-medium">{e.initial_mood}</span>
-                <span className="text-muted-foreground">
-                  {e.initial_intensity}
-                  {e.post_intensity != null ? ` → ${e.post_intensity}` : ""} ·{" "}
-                  {new Date(e.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}
-                </span>
-              </li>
-            ))}
+            {entries.map((e) => {
+              const isAiSession = e.initial_mood === "AI_CHAT_SESSION";
+              let aiTitle = "Konsultasi AI";
+              let sessionId: string | null = null;
+
+              if (isAiSession && e.journal_response) {
+                try {
+                  const payload = JSON.parse(e.journal_response);
+                  if (payload.sessionId) sessionId = payload.sessionId;
+                  if (payload.userMessage) {
+                    const msgSnippet = payload.userMessage.length > 30 
+                      ? payload.userMessage.slice(0, 30) + "..." 
+                      : payload.userMessage;
+                    aiTitle = `Konsultasi AI — ${msgSnippet}`;
+                  }
+                } catch {
+                  // ignore parse error
+                }
+              }
+
+              const handleClick = () => {
+                if (isAiSession) {
+                  if (sessionId) setActiveSessionId(sessionId);
+                  void navigate({ to: "/konsultasi-ai" });
+                } else {
+                  void navigate({ to: "/progres" });
+                }
+              };
+
+              return (
+                <li
+                  key={e.id}
+                  onClick={handleClick}
+                  className="flex items-center justify-between rounded-2xl bg-muted/60 px-4 py-3 text-sm transition hover:bg-muted cursor-pointer"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0 pr-2">
+                    {isAiSession ? (
+                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+                        <HeartHandshake className="h-4 w-4" />
+                      </span>
+                    ) : (
+                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground">
+                        <NotebookPen className="h-4 w-4" />
+                      </span>
+                    )}
+                    <span className="font-medium text-foreground truncate">
+                      {isAiSession ? aiTitle : e.initial_mood}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0 text-xs text-muted-foreground">
+                    {!isAiSession && (
+                      <span>
+                        {e.initial_intensity}
+                        {e.post_intensity != null ? ` → ${e.post_intensity}` : ""} ·{" "}
+                      </span>
+                    )}
+                    <span>
+                      {new Date(e.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

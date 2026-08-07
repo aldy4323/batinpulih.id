@@ -13,7 +13,10 @@ import {
   MessageCircleHeart,
   HelpCircle,
   Clock,
-  Trash2
+  Trash2,
+  History,
+  MessageSquare,
+  Plus
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -21,7 +24,15 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { sendAIChatMessage, getRemainingResetTime, type ChatMessage } from "@/lib/ai-agent";
-import { getActiveSessionId, setActiveSessionId, fetchAIMessagesForSession, deleteAISession, trackConsultationPresence } from "@/lib/ai-session-store";
+import { 
+  getActiveSessionId, 
+  setActiveSessionId, 
+  fetchAIMessagesForSession, 
+  deleteAISession, 
+  trackConsultationPresence,
+  fetchUserAISessions,
+  type SessionWithProfile 
+} from "@/lib/ai-session-store";
 import { MembershipPricingModal } from "@/components/app/MembershipPricingModal";
 
 export const Route = createFileRoute("/_authenticated/konsultasi-ai")({
@@ -61,6 +72,9 @@ function KonsultasiAIPage() {
   const [sessionId, setSessionId] = useState<string | undefined>();
   const [pricingModalOpen, setPricingModalOpen] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [historyModalOpen, setHistoryModalOpen] = useState(false);
+  const [historySessions, setHistorySessions] = useState<SessionWithProfile[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const isFreeUser = profile?.tier_plan === "free" || !profile?.tier_plan;
@@ -95,29 +109,43 @@ function KonsultasiAIPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // ── Supabase Realtime Presence & Live Messages: aktif sejak halaman dibuka (cross-browser) ──
+  // Stable ref so the presence heartbeat can always read the latest messages
+  // without re-creating the entire effect on every new chat message
+  const messagesRef = useRef<ChatMessage[]>(messages);
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
+
+  // ── Supabase Realtime Presence: aktif sejak halaman dibuka, tidak restart saat ada pesan baru ──
   useEffect(() => {
     if (!user) return;
 
+    const sessionIdForPresence = sessionId || `pending-${user.id.slice(0, 8)}`;
+
     const untrack = trackConsultationPresence({
-      // Gunakan real sessionId jika sudah ada, atau ID sementara
-      sessionId: sessionId || `pending-${user.id.slice(0, 8)}`,
+      sessionId: sessionIdForPresence,
       userId: user.id,
       userName: profile?.full_name || user.email?.split("@")[0] || "Pengguna",
       userEmail: user.email || profile?.email || "",
-      messages: messages.map((m) => ({
-        id: m.id,
-        session_id: sessionId || `pending-${user.id.slice(0, 8)}`,
-        sender: m.sender,
-        content: m.content,
-        created_at: m.created_at,
-      })),
+      // Pass a getter callback so heartbeats always include fresh messages
+      // without needing this effect to re-run on every message change
+      getLatestMessages: () =>
+        messagesRef.current.map((m) => ({
+          id: m.id,
+          session_id: sessionIdForPresence,
+          sender: m.sender,
+          content: m.content,
+          created_at: m.created_at,
+        })),
     });
 
     return () => {
       untrack();
     };
-  }, [user?.id, sessionId, profile?.full_name, profile?.email, messages]);
+  // CRITICAL: do NOT include `messages` here — it would destroy/recreate the
+  // presence WebSocket connection on every chat message, breaking live status.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, sessionId, profile?.full_name, profile?.email]);
 
   const handleSend = async (textToSend?: string) => {
     const text = (textToSend || input).trim();
@@ -191,6 +219,59 @@ function KonsultasiAIPage() {
     toast.success("Percakapan sesi ini berhasil dihapus.");
   };
 
+  const handleOpenHistory = async () => {
+    setHistoryModalOpen(true);
+    setLoadingHistory(true);
+    try {
+      const activeUserId = user?.id || "";
+      const sessions = await fetchUserAISessions(activeUserId);
+      setHistorySessions(sessions);
+    } catch (err) {
+      console.warn("Error loading user session history:", err);
+    } finally {
+      setLoadingHistory(false);
+    }
+  };
+
+  const handleSelectSessionFromHistory = async (targetSessionId: string) => {
+    try {
+      const msgs = await fetchAIMessagesForSession(targetSessionId);
+      if (msgs && msgs.length > 0) {
+        setSessionId(targetSessionId);
+        setActiveSessionId(targetSessionId);
+        setMessages(msgs.map((m) => ({
+          id: m.id,
+          sender: m.sender,
+          content: m.content,
+          created_at: m.created_at,
+        })));
+        setHistoryModalOpen(false);
+        toast.success("Sesi konsultasi dimuat.");
+      } else {
+        toast.error("Tidak dapat memuat isi percakapan sesi ini.");
+      }
+    } catch (err) {
+      toast.error("Gagal memuat sesi konsultasi.");
+    }
+  };
+
+  const handleDeleteHistorySession = async (targetSessionId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    await deleteAISession(targetSessionId);
+    setHistorySessions((prev) => prev.filter((s) => s.id !== targetSessionId));
+    if (sessionId === targetSessionId) {
+      setActiveSessionId(null);
+      setSessionId(undefined);
+      setMessages([
+        {
+          ...DEFAULT_WELCOME_MESSAGE,
+          id: "welcome-" + Date.now(),
+        },
+      ]);
+    }
+    toast.success("Sesi berhasil dihapus.");
+  };
+
   return (
     <div className="space-y-6 pb-8">
       {/* Navigation Breadcrumb */}
@@ -229,6 +310,14 @@ function KonsultasiAIPage() {
           </div>
 
           <div className="flex items-center gap-2 flex-wrap self-start sm:self-auto">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void handleOpenHistory()}
+              className="rounded-full text-xs gap-1.5 border-border/80 hover:bg-muted"
+            >
+              <History className="h-3.5 w-3.5 text-primary" /> Riwayat Chat
+            </Button>
             <Button
               variant="outline"
               size="sm"
@@ -465,6 +554,95 @@ function KonsultasiAIPage() {
             >
               Ya, Hapus Chat
             </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Session History Modal */}
+      <Dialog open={historyModalOpen} onOpenChange={setHistoryModalOpen}>
+        <DialogContent className="max-w-lg rounded-3xl p-6">
+          <DialogHeader className="text-left">
+            <DialogTitle className="font-display text-lg font-bold flex items-center gap-2">
+              <History className="h-5 w-5 text-primary" /> Riwayat Sesi Konsultasi AI
+            </DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">
+              Pilih sesi terdahulu untuk melihat kembali percakapan atau buat sesi baru.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="mt-4 space-y-3 max-h-[350px] overflow-y-auto pr-1">
+            <Button
+              variant="outline"
+              onClick={() => {
+                handleCreateNewSession();
+                setHistoryModalOpen(false);
+              }}
+              className="w-full justify-start rounded-2xl text-xs gap-2 py-5 border-dashed border-primary/40 text-primary hover:bg-primary-soft/40 cursor-pointer"
+            >
+              <Plus className="h-4 w-4" /> Mulai Sesi Konsultasi Baru
+            </Button>
+
+            {loadingHistory ? (
+              <div className="py-8 text-center text-xs text-muted-foreground">
+                Memuat riwayat sesi konsultasi...
+              </div>
+            ) : historySessions.length === 0 ? (
+              <div className="py-6 text-center text-xs text-muted-foreground">
+                Belum ada riwayat sesi konsultasi terdahulu.
+              </div>
+            ) : (
+              historySessions.map((s) => {
+                const isActive = s.id === sessionId;
+                return (
+                  <div
+                    key={s.id}
+                    onClick={() => void handleSelectSessionFromHistory(s.id)}
+                    className={`group flex items-center justify-between rounded-2xl border p-3.5 text-xs transition cursor-pointer ${
+                      isActive
+                        ? "border-primary bg-primary-soft/40 shadow-xs"
+                        : "border-border/70 bg-card hover:bg-muted/60"
+                    }`}
+                  >
+                    <div className="flex items-start gap-3 min-w-0 pr-2">
+                      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl ${isActive ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+                        <MessageSquare className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex items-center gap-2">
+                          <p className="font-semibold text-foreground truncate max-w-[220px]">
+                            {s.title || "Konsultasi AI"}
+                          </p>
+                          {isActive && (
+                            <span className="rounded-full bg-primary px-2 py-0.5 text-[9px] font-bold text-primary-foreground">
+                              Aktif
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[10px] text-muted-foreground">
+                          {new Date(s.created_at).toLocaleDateString("id-ID", {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </p>
+                      </div>
+                    </div>
+
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={(e) => void handleDeleteHistorySession(s.id, e)}
+                      className="h-8 w-8 rounded-xl text-muted-foreground opacity-70 hover:opacity-100 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                      title="Hapus sesi ini"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                );
+              })
+            )}
           </div>
         </DialogContent>
       </Dialog>

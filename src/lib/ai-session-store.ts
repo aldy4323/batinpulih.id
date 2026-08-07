@@ -30,23 +30,29 @@ export type UserPresence = {
 const LOCAL_PRESENCE_KEY = "teman_pulih_active_presences_v1";
 const PRESENCE_TTL_MS = 30_000; // 30 seconds
 const REALTIME_PRESENCE_CHANNEL = "ai-consultation-presence";
+const ADMIN_PRESENCE_KEY = "__admin_monitor__";
 
-// Singleton subscribed channel for seamless realtime broadcast & presence
-let sharedPresenceChannel: ReturnType<typeof supabase.channel> | null = null;
-let isChannelSubscribed = false;
+// Per-user presence channels: userId -> { channel, isSubscribed }
+// CRITICAL: each user needs their OWN channel with presence.key = their userId
+// so they don't overwrite each other's presence state.
+const userPresenceChannels = new Map<string, {
+  channel: ReturnType<typeof supabase.channel>;
+  isSubscribed: boolean;
+}>();
 
-function getSubscribedRealtimeChannel() {
-  if (!sharedPresenceChannel) {
-    sharedPresenceChannel = supabase.channel(REALTIME_PRESENCE_CHANNEL);
-    sharedPresenceChannel.subscribe((status) => {
-      if (status === "SUBSCRIBED") {
-        isChannelSubscribed = true;
-      } else if (status === "CLOSED" || status === "CHANNEL_ERROR") {
-        isChannelSubscribed = false;
-      }
+function getOrCreateUserChannel(userId: string) {
+  if (!userPresenceChannels.has(userId)) {
+    const ch = supabase.channel(REALTIME_PRESENCE_CHANNEL, {
+      config: { presence: { key: userId } },
     });
+    const entry = { channel: ch, isSubscribed: false };
+    ch.subscribe((status) => {
+      if (status === "SUBSCRIBED") entry.isSubscribed = true;
+      else if (status === "CLOSED" || status === "CHANNEL_ERROR") entry.isSubscribed = false;
+    });
+    userPresenceChannels.set(userId, entry);
   }
-  return sharedPresenceChannel;
+  return userPresenceChannels.get(userId)!;
 }
 
 // Memory store for realtime messages received by admin / user
@@ -76,8 +82,118 @@ export function storeLiveMessage(msg: ChatMessageRow & { user_id?: string; user_
   notifyAIChatUpdated();
 }
 
+// ─── DB-backed presence (primary, 100% cross-browser reliable) ───────────────
+// We embed a compact JSON marker into profiles.user_profile_summary to signal
+// that the user is currently active on the AI consultation page.
+// Format: ...existing summary... [LIVE_AI:{"t":"<ISO>","s":"<sessionId>"}]
+// The admin panel queries profiles WHERE user_profile_summary ILIKE '%LIVE_AI%'
+// and checks that "t" (timestamp) is within the last 30 seconds.
+
+const LIVE_MARKER_KEY = "LIVE_AI";
+const LIVE_PRESENCE_TTL_MS = 30_000;
+
+/** Upsert a live marker into the user's profiles.user_profile_summary */
+async function upsertDbLiveMarker(data: {
+  userId: string;
+  sessionId: string;
+  userName: string;
+  userEmail: string;
+}): Promise<void> {
+  const now = new Date().toISOString();
+  const marker = `[${LIVE_MARKER_KEY}:{"t":"${now}","s":"${data.sessionId}","n":"${data.userName}","e":"${data.userEmail}"}]`;
+
+  try {
+    // Fetch existing summary
+    const { data: profileRow } = await supabase
+      .from("profiles")
+      .select("user_profile_summary")
+      .eq("id", data.userId)
+      .single();
+
+    const existing = profileRow?.user_profile_summary || "";
+    // Remove any previous LIVE_AI marker
+    const cleaned = existing.replace(/\[LIVE_AI:[^\]]*\]/g, "").trim();
+    const newSummary = (cleaned + " " + marker).trim().slice(-1000);
+
+    await supabase
+      .from("profiles")
+      .update({ user_profile_summary: newSummary })
+      .eq("id", data.userId);
+  } catch (e) {
+    console.warn("upsertDbLiveMarker error:", e);
+  }
+}
+
+/** Remove the live marker from the user's profiles.user_profile_summary */
+async function clearDbLiveMarker(userId: string): Promise<void> {
+  try {
+    const { data: profileRow } = await supabase
+      .from("profiles")
+      .select("user_profile_summary")
+      .eq("id", userId)
+      .single();
+
+    const existing = profileRow?.user_profile_summary || "";
+    const cleaned = existing.replace(/\[LIVE_AI:[^\]]*\]/g, "").trim();
+    await supabase
+      .from("profiles")
+      .update({ user_profile_summary: cleaned })
+      .eq("id", userId);
+  } catch (e) {
+    console.warn("clearDbLiveMarker error:", e);
+  }
+}
+
 /**
- * Track user presence via Supabase Realtime Presence & broadcast current messages.
+ * Query the profiles table for all users currently live on the AI consultation page.
+ * Returns UserPresence[] for all users whose LIVE_AI marker is within the TTL window.
+ */
+export async function fetchLivePresencesFromDB(): Promise<UserPresence[]> {
+  try {
+    const { data: rows, error } = await supabase
+      .from("profiles")
+      .select("id, full_name, email, user_profile_summary")
+      .ilike("user_profile_summary", `%${LIVE_MARKER_KEY}%`);
+
+    if (error || !rows) return [];
+
+    const result: UserPresence[] = [];
+    const now = Date.now();
+
+    for (const row of rows) {
+      const summary = row.user_profile_summary || "";
+      const match = summary.match(/\[LIVE_AI:({[^}]*})\]/);
+      if (!match) continue;
+
+      try {
+        const payload = JSON.parse(match[1]) as {
+          t: string; s: string; n: string; e: string;
+        };
+        const age = now - new Date(payload.t).getTime();
+        if (age > LIVE_PRESENCE_TTL_MS) continue; // expired
+
+        result.push({
+          sessionId: payload.s || row.id,
+          userId: row.id,
+          userName: payload.n || row.full_name || "Pengguna",
+          userEmail: payload.e || row.email || "",
+          lastActiveAt: payload.t,
+        });
+      } catch {
+        continue;
+      }
+    }
+
+    return result;
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Track user presence via Supabase DB + localStorage + Realtime broadcast.
+ * DB approach is primary (cross-browser reliable).
+ * localStorage is a fast same-browser supplement.
  */
 export function trackConsultationPresence(data: {
   sessionId: string;
@@ -85,52 +201,64 @@ export function trackConsultationPresence(data: {
   userName: string;
   userEmail: string;
   messages?: ChatMessageRow[];
+  getLatestMessages?: () => ChatMessageRow[];
 }): () => void {
-  // Store messages locally/in-memory if provided
-  if (data.messages && data.messages.length > 0) {
-    for (const m of data.messages) {
-      storeLiveMessage({ ...m, user_id: data.userId, user_email: data.userEmail });
-    }
+  // Store initial messages
+  const initialMsgs = data.messages || [];
+  for (const m of initialMsgs) {
+    storeLiveMessage({ ...m, user_id: data.userId, user_email: data.userEmail });
   }
 
-  // 1. Write to localStorage (same-browser fallback)
+  // 1. Write to localStorage immediately (same-browser fast path)
   writeLocalPresence(data);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("teman_pulih_presence_updated"));
+  }
 
-  // 2. Join Supabase Realtime Presence channel
-  const channel = getSubscribedRealtimeChannel();
+  // 2. Write to Supabase DB (cross-browser reliable path)
+  void upsertDbLiveMarker(data);
 
-  const getPayload = () => ({
-    session_id: data.sessionId,
-    user_name: data.userName,
-    user_email: data.userEmail,
-    online_at: new Date().toISOString(),
-    recent_messages: (data.messages || []).slice(-15),
-  });
+  // 3. Also join Supabase Realtime Presence channel (extra signal for real-time)
+  const entry = getOrCreateUserChannel(data.userId);
+  const { channel } = entry;
 
+  const buildPayload = () => {
+    const msgs = data.getLatestMessages ? data.getLatestMessages() : (data.messages || []);
+    return {
+      session_id: data.sessionId,
+      user_id: data.userId,
+      user_name: data.userName,
+      user_email: data.userEmail,
+      online_at: new Date().toISOString(),
+      recent_messages: msgs.slice(-15),
+    };
+  };
+
+  const doTrack = () => void channel.track(buildPayload());
+  if (entry.isSubscribed) doTrack();
+  else setTimeout(doTrack, 500);
+
+  // Heartbeat every 5s: DB + localStorage + Realtime
   const heartbeatInterval = setInterval(() => {
-    if (isChannelSubscribed) {
-      void channel.track(getPayload());
+    void upsertDbLiveMarker(data); // DB heartbeat (cross-browser)
+    writeLocalPresence(data);       // localStorage heartbeat (same-browser)
+    doTrack();                      // Realtime heartbeat (best-effort)
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("teman_pulih_presence_updated"));
     }
-    writeLocalPresence(data);
   }, 5_000);
 
-  if (isChannelSubscribed) {
-    void channel.track(getPayload());
-  } else {
-    setTimeout(() => {
-      void channel.track(getPayload());
-    }, 500);
-  }
-
-  // Cleanup: untrack from Supabase channel and clear localStorage
   return () => {
     clearInterval(heartbeatInterval);
     clearLocalPresence(data.sessionId);
+    void clearDbLiveMarker(data.userId); // Remove DB marker on leave
   };
 }
 
+
 /**
  * Broadcast a chat message to all connected clients (e.g. Admin Monitoring) via Supabase Realtime Broadcast.
+ * Uses the caller's user channel if available, otherwise a temporary channel.
  */
 export function broadcastRealtimeMessage(msg: {
   id: string;
@@ -144,21 +272,31 @@ export function broadcastRealtimeMessage(msg: {
   // Store locally and in memory
   storeLiveMessage(msg);
 
-  // Broadcast via Supabase Realtime Channel
+  // Broadcast via the user's own Realtime channel (or any available one)
   try {
-    const channel = getSubscribedRealtimeChannel();
-    const sendPayload = () => {
-      void channel.send({
-        type: "broadcast",
-        event: "ai_chat_message",
-        payload: msg,
-      });
-    };
+    let channelEntry = msg.user_id ? userPresenceChannels.get(msg.user_id) : undefined;
 
-    if (isChannelSubscribed) {
-      sendPayload();
-    } else {
-      setTimeout(sendPayload, 500);
+    // Fallback: use any available subscribed channel
+    if (!channelEntry) {
+      for (const entry of userPresenceChannels.values()) {
+        channelEntry = entry;
+        break;
+      }
+    }
+
+    if (channelEntry) {
+      const sendPayload = () =>
+        void channelEntry!.channel.send({
+          type: "broadcast",
+          event: "ai_chat_message",
+          payload: msg,
+        });
+
+      if (channelEntry.isSubscribed) {
+        sendPayload();
+      } else {
+        setTimeout(sendPayload, 600);
+      }
     }
   } catch (err) {
     console.warn("broadcastRealtimeMessage error:", err);
@@ -167,17 +305,25 @@ export function broadcastRealtimeMessage(msg: {
 
 /**
  * Subscribe to live presence updates from ALL browsers/devices.
- * Used by the admin monitoring panel.
+ * Used by the admin monitoring panel only.
+ * The admin does NOT call .track() so it never appears in presenceState.
  * Returns a cleanup function.
  */
 export function subscribeToConsultationPresence(
   onUpdate: (presences: UserPresence[]) => void
 ): () => void {
-  const channel = supabase.channel(REALTIME_PRESENCE_CHANNEL);
+  // Use a unique admin key so the admin never pollutes presence state
+  const adminKey = `${ADMIN_PRESENCE_KEY}-${Date.now()}`;
+  const channel = supabase.channel(REALTIME_PRESENCE_CHANNEL, {
+    config: {
+      presence: { key: adminKey },
+    },
+  });
 
   const extractPresences = (): UserPresence[] => {
     const state = channel.presenceState<{
       session_id: string;
+      user_id?: string;
       user_name: string;
       user_email: string;
       online_at: string;
@@ -186,14 +332,22 @@ export function subscribeToConsultationPresence(
 
     const seen = new Map<string, UserPresence>();
 
-    // From Supabase Realtime
-    for (const [userId, presenceList] of Object.entries(state)) {
+    // Each key in state = one user's userId (since we use userId as presence.key)
+    for (const [presenceKey, presenceList] of Object.entries(state)) {
+      // Skip the admin's own entry
+      if (presenceKey.startsWith(ADMIN_PRESENCE_KEY)) continue;
+
       for (const p of presenceList) {
+        const userId = p.user_id || presenceKey;
         const msgs = p.recent_messages || [];
-        if (msgs.length > 0) {
-          for (const m of msgs) {
-            storeLiveMessage({ ...m, session_id: p.session_id || userId, user_id: userId, user_email: p.user_email });
-          }
+
+        for (const m of msgs) {
+          storeLiveMessage({
+            ...m,
+            session_id: p.session_id || userId,
+            user_id: userId,
+            user_email: p.user_email,
+          });
         }
 
         seen.set(userId, {
@@ -228,10 +382,13 @@ export function subscribeToConsultationPresence(
       const msg = payload.payload as ChatMessageRow & { user_id?: string; user_email?: string };
       if (msg && msg.content) {
         storeLiveMessage(msg);
+        // Trigger a re-read so admin sees updated messages even without a presence sync
+        handleSync();
       }
     })
     .subscribe((status) => {
       if (status === "SUBSCRIBED") {
+        // Admin does NOT call .track() — it just listens
         handleSync();
       }
     });
@@ -641,7 +798,7 @@ export async function fetchAllAISessions(): Promise<SessionWithProfile[]> {
           sessionMap.set(sId, {
             id: sId,
             user_id: m.user_id,
-            title: payload.userMessage ? payload.userMessage.slice(0, 30) + "..." : "Sesi Konsultasi AI",
+            title: payload.userMessage ? (payload.userMessage.length > 35 ? payload.userMessage.slice(0, 35) + "..." : payload.userMessage) : "Konsultasi AI",
             created_at: payload.timestamp || m.created_at,
             profiles: {
               full_name: payload.userName || prof?.full_name || "Client",
@@ -679,7 +836,7 @@ export async function fetchAllAISessions(): Promise<SessionWithProfile[]> {
           sessionMap.set(syntheticId, {
             id: syntheticId,
             user_id: prof.id,
-            title: "Sesi Konsultasi AI",
+            title: "Konsultasi AI",
             created_at: new Date().toISOString(),
             profiles: {
               full_name: prof.full_name,
@@ -731,6 +888,86 @@ export async function fetchAllAISessions(): Promise<SessionWithProfile[]> {
   all.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
   return all;
 }
+
+/** Fetch AI sessions for a specific user ID */
+export async function fetchUserAISessions(userId: string): Promise<SessionWithProfile[]> {
+  if (!userId) return [];
+  const sessionMap = new Map<string, SessionWithProfile>();
+
+  // 1. Fetch from Supabase DB ai_chat_sessions for user
+  try {
+    const { data: dbSessions, error } = await supabase
+      .from("ai_chat_sessions")
+      .select("*, profiles(full_name, email, user_profile_summary)")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false });
+
+    if (!error && dbSessions && dbSessions.length > 0) {
+      for (const s of dbSessions) {
+        sessionMap.set(s.id, s as SessionWithProfile);
+      }
+    }
+  } catch (err) {
+    console.warn("fetchUserAISessions DB error:", err);
+  }
+
+  // 2. Fetch from mood_entries backup for user
+  try {
+    const { data: moodSessions, error: moodErr } = await supabase
+      .from("mood_entries")
+      .select("*, profiles(full_name, email, user_profile_summary)")
+      .eq("user_id", userId)
+      .eq("initial_mood", "AI_CHAT_SESSION")
+      .order("created_at", { ascending: false });
+
+    if (!moodErr && moodSessions && moodSessions.length > 0) {
+      for (const m of moodSessions) {
+        try {
+          const payload = JSON.parse(m.journal_response || "{}");
+          const sId = payload.sessionId || m.id;
+          const prof = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles;
+
+          if (!sessionMap.has(sId)) {
+            sessionMap.set(sId, {
+              id: sId,
+              user_id: m.user_id,
+              title: payload.userMessage
+                ? payload.userMessage.length > 35
+                  ? payload.userMessage.slice(0, 35) + "..."
+                  : payload.userMessage
+                : "Konsultasi AI",
+              created_at: payload.timestamp || m.created_at,
+              profiles: {
+                full_name: payload.userName || prof?.full_name || "Client",
+                email: payload.userEmail || prof?.email || null,
+                user_profile_summary: prof?.user_profile_summary || null,
+              },
+            });
+          }
+        } catch {
+          // ignore parse error
+        }
+      }
+    }
+  } catch (mErr) {
+    console.warn("fetchUserAISessions mood_entries error:", mErr);
+  }
+
+  // 3. Fetch from local storage sessions matching user
+  const localSessions = getLocalSessions();
+  for (const s of localSessions) {
+    if (s.user_id === userId || !s.user_id || s.user_id === "guest-user") {
+      if (!sessionMap.has(s.id)) {
+        sessionMap.set(s.id, s);
+      }
+    }
+  }
+
+  const all = Array.from(sessionMap.values());
+  all.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  return all;
+}
+
 
 function getLiveRealtimeMessages(sessionId: string, extraKeys: string[] = []): ChatMessageRow[] {
   const result: ChatMessageRow[] = [];

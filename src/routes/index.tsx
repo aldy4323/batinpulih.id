@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { BreathingWidget } from "@/components/landing/BreathingWidget";
 import { PainCards } from "@/components/landing/PainCards";
-import { Pricing } from "@/components/landing/Pricing";
+import { FreeOffer } from "@/components/landing/FreeOffer";
 import { Testimonials } from "@/components/landing/Testimonials";
 
 export const Route = createFileRoute("/")({
@@ -54,7 +54,7 @@ function Nav() {
           <a href="#fitur" className="hover:text-foreground">Fitur</a>
           <a href="#demo" className="hover:text-foreground">Demo SOS</a>
           <a href="#mentoring" className="hover:text-foreground">Private 1-on-1 Konsultasi</a>
-          <a href="#harga" className="hover:text-foreground">Harga</a>
+          <a href="#gratis" className="hover:text-foreground">Akses Gratis</a>
         </nav>
         <a
           href="/auth"
@@ -304,22 +304,11 @@ function MentoringSection() {
   );
 }
 
-function PricingSection() {
+function FreeOfferSection() {
   return (
-    <section id="harga" className="bg-gradient-to-b from-background to-lavender/25 py-20 sm:py-28">
+    <section id="gratis" className="bg-gradient-to-b from-background to-lavender/25 py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-semibold uppercase tracking-widest text-primary">Harga</p>
-          <h2 className="mt-3 font-display text-3xl font-black tracking-tight sm:text-4xl">
-            Investasi kecil untuk ketenangan sehari-hari.
-          </h2>
-          <p className="mt-4 text-muted-foreground">
-            Batalkan kapan saja. Tidak ada biaya tersembunyi.
-          </p>
-        </div>
-        <div className="mt-12">
-          <Pricing />
-        </div>
+        <FreeOffer />
       </div>
     </section>
   );
@@ -402,7 +391,7 @@ function Footer() {
             <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
               <li><a href="#fitur" className="hover:text-foreground">Fitur</a></li>
               <li><a href="#demo" className="hover:text-foreground">Demo SOS</a></li>
-              <li><a href="#harga" className="hover:text-foreground">Harga</a></li>
+              <li><a href="#gratis" className="hover:text-foreground">Akses Gratis</a></li>
               <li><a href="#mentoring" className="hover:text-foreground">Mentoring 1-on-1</a></li>
             </ul>
           </div>
@@ -437,7 +426,7 @@ function Landing() {
         <Features />
         <DemoSection />
         <MentoringSection />
-        <PricingSection />
+        <FreeOfferSection />
         <TestimonialsSection />
         <FinalCTA />
       </main>

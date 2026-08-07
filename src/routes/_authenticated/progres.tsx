@@ -52,7 +52,8 @@ export function ProgresPage() {
   // Calculate emotion distribution breakdown
   const emotionCounts: Record<string, number> = {};
   data?.forEach((e) => {
-    const m = e.initial_mood || "Lainnya";
+    let m = e.initial_mood || "Lainnya";
+    if (m === "AI_CHAT_SESSION") m = "Konsultasi AI";
     emotionCounts[m] = (emotionCounts[m] || 0) + 1;
   });
 

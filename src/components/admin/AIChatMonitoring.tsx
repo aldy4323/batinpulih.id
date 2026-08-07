@@ -19,6 +19,7 @@ import {
   subscribeToRealtimeAIChats,
   subscribeToConsultationPresence,
   getActivePresences,
+  fetchLivePresencesFromDB,
   type SessionWithProfile,
   type ChatMessageRow,
   type UserPresence,
@@ -37,35 +38,71 @@ export function AIChatMonitoring() {
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
   const [presences, setPresences] = useState<UserPresence[]>([]);
 
-  // ── Supabase Realtime Presence subscription (cross-browser, cross-device) ──
+  // ── Presence detection: DB (primary, cross-browser) + localStorage (fast same-browser) ──
   useEffect(() => {
-    // Subscribe to Supabase Realtime Presence for cross-browser live tracking
-    const unsubscribeRealtime = subscribeToConsultationPresence((realtimePresences) => {
-      setPresences(realtimePresences);
+    const syncPresences = async (realtimePresences?: UserPresence[]) => {
+      const mergedMap = new Map<string, UserPresence>();
+
+      // 1. Local storage (instant same-browser, fast)
+      const local = getActivePresences();
+      for (const p of local) {
+        if (p.userId) mergedMap.set(p.userId, p);
+      }
+
+      // 2. Supabase DB (authoritative, cross-browser)
+      const dbPresences = await fetchLivePresencesFromDB();
+      for (const p of dbPresences) {
+        if (p.userId) mergedMap.set(p.userId, p); // DB overrides local
+      }
+
+      // 3. Supabase Realtime (best-effort additional signal)
+      if (realtimePresences && realtimePresences.length > 0) {
+        for (const p of realtimePresences) {
+          if (p.userId) mergedMap.set(p.userId, p);
+        }
+      }
+
+      setPresences(Array.from(mergedMap.values()));
+    };
+
+    // Subscribe to Supabase Realtime (additional signal on top of DB)
+    const unsubscribeRealtime = subscribeToConsultationPresence((rtPresences) => {
+      void syncPresences(rtPresences);
     });
 
-    // Fallback: poll localStorage every 5s for same-browser scenarios
-    const interval = setInterval(() => {
-      const local = getActivePresences();
-      setPresences((prev) => {
-        // Merge: keep Realtime presences, add any local-only ones
-        if (local.length === 0) return prev;
-        const merged = new Map(prev.map((p) => [p.userId, p]));
-        for (const p of local) {
-          if (!merged.has(p.userId)) merged.set(p.userId, p);
-        }
-        return Array.from(merged.values());
-      });
-    }, 5_000);
+    // Initial load
+    void syncPresences();
 
-    // Initial local read
-    setPresences(getActivePresences());
+    // Poll DB every 5s to catch cross-browser presence changes
+    const dbPollInterval = setInterval(() => void syncPresences(), 5_000);
+
+    // Fast 1s poll of localStorage for instant same-browser feedback
+    const localPollInterval = setInterval(() => {
+      const local = getActivePresences();
+      if (local.length > 0) {
+        setPresences((prev) => {
+          const merged = new Map(prev.map((p) => [p.userId, p]));
+          for (const p of local) {
+            if (p.userId) merged.set(p.userId, p);
+          }
+          return Array.from(merged.values());
+        });
+      }
+    }, 1_000);
+
+    const handleUpdate = () => void syncPresences();
+    window.addEventListener("teman_pulih_presence_updated", handleUpdate);
+    window.addEventListener("storage", handleUpdate);
 
     return () => {
       unsubscribeRealtime();
-      clearInterval(interval);
+      clearInterval(dbPollInterval);
+      clearInterval(localPollInterval);
+      window.removeEventListener("teman_pulih_presence_updated", handleUpdate);
+      window.removeEventListener("storage", handleUpdate);
     };
   }, []);
+
 
   // ── Session list ─────────────────────────────────────────────────────────
   const {
@@ -406,8 +443,15 @@ export function AIChatMonitoring() {
 
             <div className="space-y-3 text-xs">
               {/* Live status detail */}
-              {selectedSession && presenceMap.has(selectedSession.id) && (() => {
-                const p = presenceMap.get(selectedSession.id)!;
+              {selectedSession &&
+                (presenceMap.has(selectedSession.id) ||
+                  (selectedSession.user_id && presenceMap.has(selectedSession.user_id)) ||
+                  (selectedSession.profiles?.email && presenceMap.has(selectedSession.profiles.email))) && (() => {
+                const p =
+                  presenceMap.get(selectedSession.id) ||
+                  (selectedSession.user_id ? presenceMap.get(selectedSession.user_id) : undefined) ||
+                  (selectedSession.profiles?.email ? presenceMap.get(selectedSession.profiles.email) : undefined);
+                if (!p) return null;
                 return (
                   <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-400/30">
                     <p className="font-bold text-emerald-700 dark:text-emerald-400 text-[11px] flex items-center gap-1.5 mb-1">
