@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -106,23 +106,6 @@ const DEFAULT_SEED_PROGRAMS: ProgramRow[] = [
     is_active: true,
     order_index: 2,
   },
-  {
-    id: "p3",
-    slug: "mentoring",
-    title: "🌿 Mentoring Privat 1-on-1",
-    badge_tag: null,
-    price: 599000,
-    normal_price: 2000000,
-    duration_text: "⏱ 45–60 Menit",
-    platform_text: "WhatsApp Call",
-    benefits: [
-      "Membahas masalah luka batin & trauma secara personal",
-      "Pendampingan intensif & langkah pemulihan 30 hari",
-      "Menjadikan diri Bunda sumber kekuatan & ketenangan",
-    ],
-    is_active: true,
-    order_index: 3,
-  },
 ];
 
 export function ConsultationBookingManager() {
@@ -188,7 +171,33 @@ export function ConsultationBookingManager() {
     },
   });
 
-  // 2. Fetch Programs CMS (Supabase + localStorage merged)
+  // Realtime subscription for Consultation Programs
+  useEffect(() => {
+    const handler = () => {
+      qc.invalidateQueries({ queryKey: ["admin-consultation-programs"] });
+    };
+    window.addEventListener("teman_pulih_programs_updated", handler);
+    window.addEventListener("storage", handler);
+
+    const channel = supabase
+      .channel("public:consultation_programs_admin")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "consultation_programs" },
+        () => {
+          qc.invalidateQueries({ queryKey: ["admin-consultation-programs"] });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      window.removeEventListener("teman_pulih_programs_updated", handler);
+      window.removeEventListener("storage", handler);
+      supabase.removeChannel(channel);
+    };
+  }, [qc]);
+
+  // 2. Fetch Programs CMS (Supabase + localStorage fallback)
   const {
     data: dbPrograms,
     isLoading: loadingPrograms,
@@ -203,19 +212,19 @@ export function ConsultationBookingManager() {
           .select("*")
           .order("order_index", { ascending: true });
 
-        if (!error && data && data.length > 0) {
+        if (!error && data) {
           remoteData = data as ProgramRow[];
         }
       } catch (err) {
         console.warn("Supabase consultation_programs fetch failed:", err);
       }
 
-      let localProgs: ProgramRow[] = [];
+      let localProgs: ProgramRow[] | null = null;
       const localStr = localStorage.getItem("teman_pulih_consultation_programs");
-      if (localStr) {
+      if (localStr !== null) {
         try {
           const parsed = JSON.parse(localStr);
-          if (Array.isArray(parsed) && parsed.length > 0) {
+          if (Array.isArray(parsed)) {
             localProgs = parsed as ProgramRow[];
           }
         } catch (e) {
@@ -223,24 +232,20 @@ export function ConsultationBookingManager() {
         }
       }
 
-      // Merge remote and local programs cleanly
-      let merged: ProgramRow[] = remoteData ? [...remoteData] : [...localProgs];
-      if (remoteData && localProgs.length > 0) {
-        for (const lp of localProgs) {
-          if (!merged.some((mp) => mp.slug === lp.slug || mp.id === lp.id)) {
-            merged.push(lp);
-          }
-        }
+      let finalProgs: ProgramRow[];
+
+      if (remoteData && remoteData.length > 0) {
+        finalProgs = remoteData;
+        localStorage.setItem("teman_pulih_consultation_programs", JSON.stringify(finalProgs));
+      } else if (localProgs !== null) {
+        finalProgs = localProgs;
+      } else {
+        finalProgs = [...DEFAULT_SEED_PROGRAMS];
+        localStorage.setItem("teman_pulih_consultation_programs", JSON.stringify(finalProgs));
       }
 
-      if (merged.length === 0) {
-        merged = [...DEFAULT_SEED_PROGRAMS];
-      }
-
-      merged.sort((a, b) => (a.order_index || 0) - (b.order_index || 0));
-
-      localStorage.setItem("teman_pulih_consultation_programs", JSON.stringify(merged));
-      return merged;
+      finalProgs.sort((a, b) => (a.order_index || 0) - (b.order_index || 0));
+      return finalProgs;
     },
   });
 
@@ -424,16 +429,22 @@ export function ConsultationBookingManager() {
   const handleToggleProgramActive = async (program: ProgramRow) => {
     const currentProgs = dbPrograms || DEFAULT_SEED_PROGRAMS;
     const updatedProgs = currentProgs.map((p) =>
-      p.id === program.id ? { ...p, is_active: !p.is_active } : p
+      p.id === program.id || p.slug === program.slug ? { ...p, is_active: !p.is_active } : p
     );
     localStorage.setItem("teman_pulih_consultation_programs", JSON.stringify(updatedProgs));
 
     try {
-      if (!program.id.startsWith("p")) {
+      if (program.id && !program.id.startsWith("p")) {
         await supabase
           .from("consultation_programs")
           .update({ is_active: !program.is_active })
           .eq("id", program.id);
+      }
+      if (program.slug) {
+        await supabase
+          .from("consultation_programs")
+          .update({ is_active: !program.is_active })
+          .eq("slug", program.slug);
       }
     } catch (e) {
       console.warn("Supabase toggle program warning:", e);
@@ -450,12 +461,20 @@ export function ConsultationBookingManager() {
     if (!confirm("Apakah Anda yakin ingin menghapus program ini dari CMS?")) return;
 
     const currentProgs = dbPrograms || DEFAULT_SEED_PROGRAMS;
-    const updatedProgs = currentProgs.filter((p) => p.id !== id);
+    const targetProg = currentProgs.find((p) => p.id === id);
+    const targetSlug = targetProg?.slug;
+
+    const updatedProgs = currentProgs.filter(
+      (p) => p.id !== id && (targetSlug ? p.slug !== targetSlug : true)
+    );
     localStorage.setItem("teman_pulih_consultation_programs", JSON.stringify(updatedProgs));
 
     try {
-      if (!id.startsWith("p")) {
+      if (id && !id.startsWith("p")) {
         await supabase.from("consultation_programs").delete().eq("id", id);
+      }
+      if (targetSlug) {
+        await supabase.from("consultation_programs").delete().eq("slug", targetSlug);
       }
     } catch (e) {
       console.warn("Supabase delete program warning:", e);

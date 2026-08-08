@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { createMayarTransaction, formatRupiah } from "@/lib/mayar";
+import { UserTransactionHistory } from "@/components/app/UserTransactionHistory";
 
 export const Route = createFileRoute("/_authenticated/mentoring")({
   head: () => ({
@@ -73,22 +74,6 @@ const DEFAULT_PROGRAMS: Program[] = [
     ],
     is_active: true,
   },
-  {
-    id: "p3",
-    slug: "mentoring",
-    title: "🌿 Mentoring Privat 1-on-1",
-    badge_tag: null,
-    price: 599000,
-    normal_price: 2000000,
-    duration_text: "⏱ 45–60 Menit",
-    platform_text: "WhatsApp Call",
-    benefits: [
-      "Membahas masalah luka batin & trauma secara personal",
-      "Pendampingan intensif & langkah pemulihan 30 hari",
-      "Menjadikan diri Bunda sumber kekuatan & ketenangan",
-    ],
-    is_active: true,
-  },
 ];
 
 const TIME_SLOTS = [
@@ -109,20 +94,34 @@ export function MentoringPage() {
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  // Listen for admin program updates
+  // Listen for admin program updates (Realtime Supabase + Local Events)
   useEffect(() => {
     const handler = () => {
       qc.invalidateQueries({ queryKey: ["consultation-programs"] });
     };
     window.addEventListener("teman_pulih_programs_updated", handler);
     window.addEventListener("storage", handler);
+
+    // Supabase Realtime subscription
+    const channel = supabase
+      .channel("public:consultation_programs_mentoring")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "consultation_programs" },
+        () => {
+          qc.invalidateQueries({ queryKey: ["consultation-programs"] });
+        }
+      )
+      .subscribe();
+
     return () => {
       window.removeEventListener("teman_pulih_programs_updated", handler);
       window.removeEventListener("storage", handler);
+      supabase.removeChannel(channel);
     };
   }, [qc]);
 
-  // Fetch active programs from database and localStorage (merged)
+  // Fetch active programs from database and localStorage
   const { data: dbPrograms } = useQuery({
     queryKey: ["consultation-programs"],
     queryFn: async () => {
@@ -133,7 +132,7 @@ export function MentoringPage() {
           .select("*")
           .order("order_index", { ascending: true });
 
-        if (!error && data && data.length > 0) {
+        if (!error && data) {
           remoteData = data as Program[];
         }
       } catch (err) {
@@ -141,12 +140,12 @@ export function MentoringPage() {
       }
 
       // Check local storage
-      let localProgs: Program[] = [];
+      let localProgs: Program[] | null = null;
       const localStr = localStorage.getItem("teman_pulih_consultation_programs");
-      if (localStr) {
+      if (localStr !== null) {
         try {
           const parsed = JSON.parse(localStr);
-          if (Array.isArray(parsed) && parsed.length > 0) {
+          if (Array.isArray(parsed)) {
             localProgs = parsed as Program[];
           }
         } catch (e) {
@@ -154,22 +153,20 @@ export function MentoringPage() {
         }
       }
 
-      // Merge remote + local programs
-      let mergedList: Program[] = remoteData ? [...remoteData] : [...localProgs];
-      if (remoteData && localProgs.length > 0) {
-        for (const lp of localProgs) {
-          if (!mergedList.some((mp) => mp.slug === lp.slug || mp.id === lp.id)) {
-            mergedList.push(lp);
-          }
-        }
-      }
+      let finalProgs: Program[];
 
-      if (mergedList.length === 0) {
-        mergedList = [...DEFAULT_PROGRAMS];
+      if (remoteData && remoteData.length > 0) {
+        finalProgs = remoteData;
+        localStorage.setItem("teman_pulih_consultation_programs", JSON.stringify(finalProgs));
+      } else if (localProgs !== null) {
+        finalProgs = localProgs;
+      } else {
+        finalProgs = [...DEFAULT_PROGRAMS];
+        localStorage.setItem("teman_pulih_consultation_programs", JSON.stringify(finalProgs));
       }
 
       // Filter active items only for user view
-      const activePrograms = mergedList.filter((p: any) => p.is_active !== false);
+      const activePrograms = finalProgs.filter((p: any) => p.is_active !== false);
 
       // Sort by order_index if present
       activePrograms.sort((a: any, b: any) => (a.order_index || 0) - (b.order_index || 0));
@@ -178,7 +175,7 @@ export function MentoringPage() {
     },
   });
 
-  const programs = dbPrograms || DEFAULT_PROGRAMS;
+  const programs = dbPrograms || [];
 
   // Fetch user bookings history
   const { data: myBookings } = useQuery({
@@ -310,6 +307,7 @@ export function MentoringPage() {
       setModalOpen(false);
       setNotes("");
       toast.success("Booking berhasil dibuat! Membuka halaman pembayaran...");
+      window.dispatchEvent(new Event("teman_pulih_user_history_updated"));
       qc.invalidateQueries({ queryKey: ["my-consultation-bookings"] });
       qc.invalidateQueries({ queryKey: ["admin-consultation-bookings"] });
 
@@ -414,38 +412,10 @@ export function MentoringPage() {
         <span>🔒 Semua sesi bersifat privat, aman, dan rahasia.</span>
       </div>
 
-      {/* User's Consultation Bookings History */}
-      {!!myBookings?.length && (
-        <section className="max-w-4xl mx-auto space-y-4 pt-6">
-          <h2 className="font-display text-lg font-bold">Riwayat Booking Konsultasimu</h2>
-          <div className="grid gap-3">
-            {myBookings.map((b: any) => (
-              <div key={b.id} className="rounded-2xl border border-border/70 bg-card p-4 text-xs sm:text-sm space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-foreground">
-                    {b.consultation_programs?.title || "Konsultasi 1-on-1"}
-                  </span>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                      b.payment_status === "paid"
-                        ? "bg-emerald-500/15 text-emerald-600"
-                        : "bg-amber-500/15 text-amber-600"
-                    }`}
-                  >
-                    {b.payment_status === "paid" ? "Pembayaran Sukses" : "Menunggu Pembayaran"}
-                  </span>
-                </div>
-                <div className="text-xs text-muted-foreground flex flex-wrap gap-4">
-                  <span>📅 Tanggal: {b.preferred_date}</span>
-                  <span>⏱ Jam: {b.preferred_time_slot}</span>
-                  <span>📱 WA: {b.phone_number}</span>
-                </div>
-                {b.client_notes && <p className="text-xs italic text-muted-foreground">"{b.client_notes}"</p>}
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+      {/* User's Combined Realtime Transaction & Booking History */}
+      <div className="max-w-4xl mx-auto">
+        <UserTransactionHistory />
+      </div>
 
       {/* Booking Form Modal */}
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>

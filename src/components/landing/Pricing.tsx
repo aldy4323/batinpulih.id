@@ -5,7 +5,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { createMayarTransaction, formatRupiah } from "@/lib/mayar";
-import { fetchMergedMembershipPlans } from "@/lib/membershipPlans";
+import { fetchMergedMembershipPlans, useMembershipPlansRealtime } from "@/lib/membershipPlans";
 import { toast } from "sonner";
 
 interface PlanItem {
@@ -66,6 +66,8 @@ const DEFAULT_PLANS: PlanItem[] = [
 export function Pricing() {
   const navigate = useNavigate();
   const { user, profile } = useAuth();
+  useMembershipPlansRealtime();
+
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
 
   // Fetch live active plans from database and localStorage merged
@@ -75,7 +77,7 @@ export function Pricing() {
   });
 
   // Combine DB data with defaults if available
-  const plans: PlanItem[] = dbPlans && dbPlans.length > 0
+  const plans: PlanItem[] = Array.isArray(dbPlans)
     ? dbPlans.map((p) => ({
         id: p.id,
         name: p.name,

@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { createMayarTransaction, formatRupiah } from "@/lib/mayar";
-import { fetchMergedMembershipPlans } from "@/lib/membershipPlans";
+import { fetchMergedMembershipPlans, useMembershipPlansRealtime } from "@/lib/membershipPlans";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import {
@@ -118,6 +118,7 @@ const FAQS = [
 function UpgradePage() {
   const navigate = useNavigate();
   const { user, profile, isPremium } = useAuth();
+  useMembershipPlansRealtime();
   const [selectedPlanId, setSelectedPlanId] = useState<string>("basic");
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
 
@@ -127,7 +128,7 @@ function UpgradePage() {
     queryFn: () => fetchMergedMembershipPlans(true),
   });
 
-  const displayPlans = dbPlans && dbPlans.length > 0
+  const displayPlans = Array.isArray(dbPlans)
     ? dbPlans.map((p) => {
         const iconMap: Record<string, any> = {
           starter: Zap,
@@ -242,6 +243,15 @@ function UpgradePage() {
 
         {(() => {
           const planCount = displayPlans.length;
+          if (planCount === 0) {
+            return (
+              <div className="rounded-3xl border border-dashed border-border/80 bg-card p-10 text-center space-y-2 max-w-md mx-auto my-6">
+                <p className="font-bold text-foreground text-base">Belum Ada Paket Aktif</p>
+                <p className="text-xs text-muted-foreground">Saat ini belum ada tier membership publik yang tersedia.</p>
+              </div>
+            );
+          }
+
           const gridLayoutClass =
             planCount === 1
               ? "grid grid-cols-1 max-w-md mx-auto gap-6 pt-4"

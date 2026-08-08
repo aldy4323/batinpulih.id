@@ -56,6 +56,31 @@ export async function createMayarTransaction({
     .update({ mayar_payment_url: mayarRedirectUrl })
     .eq("id", txn.id);
 
+  // Save to local storage cache partitioned by user_id
+  try {
+    const localTxStr = localStorage.getItem("teman_pulih_transactions");
+    const localList = localTxStr ? JSON.parse(localTxStr) : [];
+    const newTxRecord = {
+      id: txn.id,
+      user_id: userId,
+      item_type: itemType,
+      reference_id: referenceId,
+      amount,
+      payment_gateway: "mayar",
+      mayar_payment_url: mayarRedirectUrl,
+      status: "pending",
+      created_at: new Date().toISOString(),
+    };
+    localStorage.setItem("teman_pulih_transactions", JSON.stringify([newTxRecord, ...localList]));
+  } catch (e) {
+    console.error(e);
+  }
+
+  // Trigger realtime update event
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("teman_pulih_user_history_updated"));
+  }
+
   return {
     transactionId: txn.id,
     paymentUrl: mayarRedirectUrl,

@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { createMayarTransaction, formatRupiah } from "@/lib/mayar";
-import { fetchMergedMembershipPlans } from "@/lib/membershipPlans";
+import { fetchMergedMembershipPlans, useMembershipPlansRealtime } from "@/lib/membershipPlans";
 
 interface MembershipPricingModalProps {
   open: boolean;
@@ -61,6 +61,8 @@ const PLANS = [
 
 export function MembershipPricingModal({ open, onOpenChange, defaultPlanId = "starter" }: MembershipPricingModalProps) {
   const { user, profile } = useAuth();
+  useMembershipPlansRealtime();
+
   const [selectedPlan, setSelectedPlan] = useState(defaultPlanId);
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
 
@@ -70,7 +72,7 @@ export function MembershipPricingModal({ open, onOpenChange, defaultPlanId = "st
     queryFn: () => fetchMergedMembershipPlans(true),
   });
 
-  const displayPlans = dbPlans && dbPlans.length > 0
+  const displayPlans = Array.isArray(dbPlans)
     ? dbPlans.map((p) => {
         const iconMap: Record<string, any> = {
           starter: Zap,

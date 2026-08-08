@@ -9,6 +9,7 @@ import { formatPassword } from "@/lib/password";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { UserTransactionHistory } from "@/components/app/UserTransactionHistory";
 
 export const Route = createFileRoute("/_authenticated/pengaturan")({
   head: () => ({
@@ -164,6 +165,9 @@ function PengaturanPage() {
           {isPremium ? `Paket ${tierPlan?.toUpperCase()} Aktif. Fitur keanggotaan terbuka.` : "Paket Gratis. Upgrade untuk membuka semua modul."}
         </p>
       </section>
+
+      {/* Realtime User History Section */}
+      <UserTransactionHistory />
     </div>
   );
 }

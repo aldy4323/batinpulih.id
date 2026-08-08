@@ -25,7 +25,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { formatRupiah } from "@/lib/mayar";
-import { fetchMergedMembershipPlans } from "@/lib/membershipPlans";
+import {
+  fetchMergedMembershipPlans,
+  useMembershipPlansRealtime,
+  dispatchMembershipPlansUpdated,
+} from "@/lib/membershipPlans";
 
 export type PlanRow = {
   id: string;
@@ -118,6 +122,8 @@ const DEFAULT_SEED_PLANS: PlanRow[] = [
 
 export function MembershipTransactionManager() {
   const qc = useQueryClient();
+  useMembershipPlansRealtime();
+
   const [activeTab, setActiveTab] = useState<"transactions" | "plans">("transactions");
   
   // Transaction Filters & Search
@@ -312,6 +318,7 @@ export function MembershipTransactionManager() {
       );
 
       setPlanModalOpen(false);
+      dispatchMembershipPlansUpdated();
       qc.invalidateQueries({ queryKey: ["admin-membership-plans"] });
       qc.invalidateQueries({ queryKey: ["user-membership-plans"] });
       qc.invalidateQueries({ queryKey: ["landing-membership-plans"] });
@@ -344,6 +351,7 @@ export function MembershipTransactionManager() {
       toast.success(
         `Paket ${plan.name} sekarang ${nextState ? "Aktif (Tampil di User)" : "Non-Aktif (Tersembunyi)"}`
       );
+      dispatchMembershipPlansUpdated();
       qc.invalidateQueries({ queryKey: ["admin-membership-plans"] });
       qc.invalidateQueries({ queryKey: ["user-membership-plans"] });
       qc.invalidateQueries({ queryKey: ["landing-membership-plans"] });
@@ -369,6 +377,7 @@ export function MembershipTransactionManager() {
       updateLocalPlansStorage(updatedList);
 
       toast.success(`Tier paket '${plan.name}' berhasil dihapus.`);
+      dispatchMembershipPlansUpdated();
       qc.invalidateQueries({ queryKey: ["admin-membership-plans"] });
       qc.invalidateQueries({ queryKey: ["user-membership-plans"] });
       qc.invalidateQueries({ queryKey: ["landing-membership-plans"] });
@@ -397,6 +406,7 @@ export function MembershipTransactionManager() {
 
       toast.success("Berhasil memuat 3 paket standar Teman Pulih!");
       setActiveTab("plans");
+      dispatchMembershipPlansUpdated();
       qc.invalidateQueries({ queryKey: ["admin-membership-plans"] });
       qc.invalidateQueries({ queryKey: ["user-membership-plans"] });
       qc.invalidateQueries({ queryKey: ["landing-membership-plans"] });

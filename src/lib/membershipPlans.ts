@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 export type PlanRow = {
@@ -75,17 +77,21 @@ export const DEFAULT_PLANS: PlanRow[] = [
   },
 ];
 
-export async function fetchMergedMembershipPlans(onlyActive = true): Promise<PlanRow[]> {
-  let remotePlans: PlanRow[] | null = null;
+export function dispatchMembershipPlansUpdated() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("teman_pulih_plans_updated"));
+  }
+}
 
+export async function fetchMergedMembershipPlans(onlyActive = true): Promise<PlanRow[]> {
   try {
     const { data, error } = await supabase
       .from("membership_plans")
       .select("*")
-      .order("price", { ascending: true });
+      .order("order_index", { ascending: true });
 
-    if (!error && data && data.length > 0) {
-      remotePlans = data.map((p: any) => {
+    if (!error && data) {
+      const parsedPlans: PlanRow[] = data.map((p: any) => {
         let benefitsArr: string[] = [];
         if (Array.isArray(p.benefits)) {
           benefitsArr = p.benefits.map(String);
@@ -97,42 +103,103 @@ export async function fetchMergedMembershipPlans(onlyActive = true): Promise<Pla
           }
         }
         return {
-          ...p,
+          id: p.id,
+          name: p.name,
+          price: Number(p.price || 0),
+          original_price: p.original_price ? Number(p.original_price) : 0,
+          duration_days: Number(p.duration_days || 30),
+          is_free_trial: Boolean(p.is_free_trial),
           benefits: benefitsArr,
+          is_active: p.is_active ?? true,
+          badge: p.badge || null,
+          is_popular: Boolean(p.is_popular),
+          order_index: p.order_index ?? 0,
+          created_at: p.created_at,
         } as PlanRow;
       });
+
+      // Sync latest DB data to localStorage for offline cache fallback
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem("teman_pulih_membership_plans", JSON.stringify(parsedPlans));
+        } catch (e) {
+          console.warn("Could not cache plans to localStorage:", e);
+        }
+      }
+
+      let result = parsedPlans;
+      if (onlyActive) {
+        result = result.filter((p) => p.is_active);
+      }
+      result.sort((a, b) => (a.order_index || a.price || 0) - (b.order_index || b.price || 0));
+      return result;
     }
   } catch (err) {
-    console.warn("Supabase fetch membership_plans failed:", err);
+    console.warn("Supabase fetch membership_plans error, attempting local cache fallback:", err);
   }
 
-  let localPlans: PlanRow[] | null = null;
-  const localStr = typeof window !== "undefined" ? localStorage.getItem("teman_pulih_membership_plans") : null;
-  if (localStr) {
-    try {
-      const parsed = JSON.parse(localStr);
-      if (Array.isArray(parsed)) {
-        localPlans = parsed;
+  // Fallback to localStorage ONLY if network request fails completely
+  if (typeof window !== "undefined") {
+    const localStr = localStorage.getItem("teman_pulih_membership_plans");
+    if (localStr) {
+      try {
+        const parsed = JSON.parse(localStr);
+        if (Array.isArray(parsed)) {
+          let result = parsed as PlanRow[];
+          if (onlyActive) {
+            result = result.filter((p) => p.is_active);
+          }
+          result.sort((a, b) => (a.order_index || a.price || 0) - (b.order_index || b.price || 0));
+          return result;
+        }
+      } catch (e) {
+        console.error("Parse local membership plans error:", e);
       }
-    } catch (e) {
-      console.error("Parse local membership plans error:", e);
     }
   }
 
-  let merged: PlanRow[];
-
-  if (localPlans !== null) {
-    merged = [...localPlans];
-  } else if (remotePlans && remotePlans.length > 0) {
-    merged = [...remotePlans];
-  } else {
-    merged = [...DEFAULT_PLANS];
-  }
-
+  // Fallback to default static plans if table doesn't exist yet or is offline
+  let result = [...DEFAULT_PLANS];
   if (onlyActive) {
-    merged = merged.filter((p) => p.is_active);
+    result = result.filter((p) => p.is_active);
   }
+  return result;
+}
 
-  merged.sort((a, b) => (a.order_index || a.price || 0) - (b.order_index || b.price || 0));
-  return merged;
+/**
+ * Custom Hook to listen for Supabase Realtime postgres_changes on `membership_plans`
+ * and invalidate all React Query caches instantly.
+ */
+export function useMembershipPlansRealtime() {
+  const qc = useQueryClient();
+
+  useEffect(() => {
+    const handleUpdate = () => {
+      qc.invalidateQueries({ queryKey: ["user-membership-plans"] });
+      qc.invalidateQueries({ queryKey: ["admin-membership-plans"] });
+      qc.invalidateQueries({ queryKey: ["landing-membership-plans"] });
+      qc.invalidateQueries({ queryKey: ["modal-membership-plans"] });
+    };
+
+    window.addEventListener("teman_pulih_plans_updated", handleUpdate);
+    window.addEventListener("storage", handleUpdate);
+
+    const channel = supabase
+      .channel("public:membership_plans_realtime")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "membership_plans" },
+        (payload) => {
+          console.log("[Realtime] membership_plans update received:", payload);
+          handleUpdate();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      window.removeEventListener("teman_pulih_plans_updated", handleUpdate);
+      window.removeEventListener("storage", handleUpdate);
+      supabase.removeChannel(channel);
+    };
+  }, [qc]);
 }
