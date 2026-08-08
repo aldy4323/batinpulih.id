@@ -113,10 +113,10 @@ export function MembershipPricingModal({ open, onOpenChange, defaultPlanId = "st
 
       toast.success("Memproses pembayaran via Mayar.id...");
       onOpenChange(false);
-      window.open(res.paymentUrl, "_blank");
-    } catch (err) {
+      window.location.href = res.paymentUrl;
+    } catch (err: any) {
       console.error(err);
-      toast.error("Gagal memproses transaksi. Coba lagi ya.");
+      toast.error(err?.message || "Gagal memproses transaksi. Coba lagi ya.");
     } finally {
       setLoadingPlan(null);
     }

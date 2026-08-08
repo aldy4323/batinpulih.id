@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { registerSessionLocally, registerMessageLocally, broadcastRealtimeMessage } from "@/lib/ai-session-store";
+import { checkAndExpireUserMembership } from "@/lib/mayar";
 
 export type ChatMessage = {
   id: string;
@@ -53,7 +54,7 @@ export async function checkAndIncrementDailyChatLimit(userId: string): Promise<{
       return { allowed: true, tierPlan: "free", dailyCount: 0, remaining: 5, lastResetIso: nowIso };
     }
 
-    // Check tier expiration
+    // Check tier expiration — also write the downgrade to DB if expired
     let currentTier = profile.tier_plan || "free";
     if (
       currentTier !== "free" &&
@@ -61,6 +62,8 @@ export async function checkAndIncrementDailyChatLimit(userId: string): Promise<{
       new Date(profile.tier_expires_at) < new Date()
     ) {
       currentTier = "free";
+      // Asynchronously expire in DB (don't await to avoid blocking chat)
+      void checkAndExpireUserMembership(userId);
     }
 
     // Paid tiers are unlimited

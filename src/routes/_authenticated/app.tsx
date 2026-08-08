@@ -1,12 +1,15 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { LifeBuoy, NotebookPen, TrendingUp, Sparkles, Users, MessageCircleHeart, HeartHandshake, Settings, Compass, Crown, Zap, ArrowRight } from "lucide-react";
+import { LifeBuoy, NotebookPen, TrendingUp, Sparkles, Users, MessageCircleHeart, HeartHandshake, Settings, Compass, Crown, Zap, ArrowRight, Clock } from "lucide-react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { validateAndCompleteMayarTransaction, syncLatestUserMembership } from "@/lib/mayar";
 import { MembershipPricingModal } from "@/components/app/MembershipPricingModal";
 import { setActiveSessionId } from "@/lib/ai-session-store";
 import { CommunityNotificationsSection } from "@/components/app/CommunityNotificationsSection";
+import { ConsultationBookingNotificationSection } from "@/components/app/ConsultationBookingNotificationSection";
 
 export const Route = createFileRoute("/_authenticated/app")({
   head: () => ({
@@ -24,8 +27,44 @@ export const Route = createFileRoute("/_authenticated/app")({
 
 function Dashboard() {
   const navigate = useNavigate();
-  const { user, profile, isPremium, tierPlan } = useAuth();
+  const { user, profile, isPremium, tierPlan, refresh } = useAuth();
   const [pricingModalOpen, setPricingModalOpen] = useState(false);
+  const [justUpgraded, setJustUpgraded] = useState<string | null>(null);
+
+  // Auto-validate payment redirect & sync membership tier from Mayar gateway
+  useEffect(() => {
+    if (!user?.id) return;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const paymentStatus = urlParams.get("payment");
+    const txId = urlParams.get("txId");
+
+    void (async () => {
+      let isUpgraded = false;
+      if (txId && (paymentStatus === "success" || paymentStatus === "paid")) {
+        const updatedTx = await validateAndCompleteMayarTransaction(txId);
+        if (updatedTx) {
+          isUpgraded = true;
+          if (updatedTx.item_type === "consultation_1on1") {
+            // Booking konsultasi privat 1-on-1 berhasil dibayar
+            toast.success(
+              "✅ Pembayaran Konsultasi Privat berhasil! Tim Teman Pulih akan menghubungi kamu via WhatsApp. Pastikan nomor kamu aktif.",
+              { duration: 8000 }
+            );
+          } else {
+            // Membership upgrade
+            setJustUpgraded(updatedTx.reference_id || "VIP");
+            toast.success("🎉 Pembayaran Berhasil! Paket Membership kamu telah di-upgrade.");
+          }
+        }
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+
+      // Sync latest paid membership transaction to user profile tier
+      await syncLatestUserMembership(user.id);
+      await refresh();
+    })();
+  }, [user?.id, refresh]);
 
   const { data: entries } = useQuery({
     queryKey: ["mood-entries-recent"],
@@ -43,6 +82,25 @@ function Dashboard() {
 
   const nama = profile?.full_name || "Teman";
 
+  // Calculate membership expiration date & remaining days
+  const expiresAt = profile?.tier_expires_at || profile?.membership_expires_at;
+  let expiresDateStr = "";
+  let daysRemaining: number | null = null;
+
+  if (expiresAt) {
+    const expDate = new Date(expiresAt);
+    expiresDateStr = expDate.toLocaleDateString("id-ID", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+    const diffMs = expDate.getTime() - Date.now();
+    daysRemaining = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+  }
+
+  // Check 1-week (7 days) expiration threshold
+  const isNearExpiry = isPremium && daysRemaining !== null && daysRemaining <= 7 && daysRemaining > 0;
+
   return (
     <div className="space-y-6">
       <section>
@@ -52,6 +110,65 @@ function Dashboard() {
           Tidak ada perasaan yang salah. Mulai dari langkah kecil saja.
         </p>
       </section>
+
+      {/* Upgrade Success Celebratory Banner */}
+      {justUpgraded && (
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-emerald-700 via-teal-800 to-slate-900 p-5 text-white shadow-xl animate-fade-in border border-emerald-400/40">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start sm:items-center gap-3">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/20 text-white shadow-xs">
+                <Crown className="h-6 w-6 fill-amber-300 text-amber-300" />
+              </span>
+              <div className="space-y-0.5">
+                <h2 className="font-display text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                  🎉 Upgrade Membership Berhasil!
+                </h2>
+                <p className="text-xs text-emerald-100 leading-relaxed">
+                  Selamat! Paket keanggotaan <strong className="uppercase text-amber-300 font-extrabold">{justUpgraded}</strong> kamu telah aktif.
+                  {expiresDateStr && <> Masa berlaku hingga <strong className="text-white">{expiresDateStr}</strong>.</>}
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={() => setJustUpgraded(null)}
+              className="text-emerald-200 hover:text-white text-xs font-bold px-2.5 py-1 rounded-xl bg-black/20 hover:bg-black/30 transition cursor-pointer"
+            >
+              ✕ Tutup
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 1-Week (7-Days) Expiration Warning Reminder Banner */}
+      {isNearExpiry && (
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-amber-500/15 via-amber-500/10 to-amber-500/5 p-4 sm:p-5 border border-amber-500/30 text-foreground shadow-sm">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="flex items-start sm:items-center gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-amber-500/20 text-amber-600 dark:text-amber-400">
+                <Clock className="h-5 w-5 animate-pulse" />
+              </span>
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-2">
+                  <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300 border border-amber-500/30">
+                    ⚠️ Pengingat Perpanjangan (Sisa {daysRemaining} Hari)
+                  </span>
+                </div>
+                <p className="text-xs text-muted-foreground leading-relaxed mt-1">
+                  Masa berlaku Paket Membership <strong className="text-foreground uppercase">{tierPlan}</strong> kamu akan berakhir pada{" "}
+                  <strong className="text-foreground">{expiresDateStr}</strong>. Perpanjang keanggotaan kamu sekarang agar sesi Konsultasi AI 24/7 & modul audio relaksasi tetap aktif tanpa hambatan!
+                </p>
+              </div>
+            </div>
+            <Link
+              to="/upgrade"
+              className="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-4 py-2.5 text-xs transition shadow-sm cursor-pointer"
+            >
+              <Sparkles className="h-4 w-4 text-slate-950" />
+              <span>Perpanjang Membership</span>
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* Membership Active Status Card */}
       {(() => {
@@ -99,6 +216,12 @@ function Dashboard() {
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   {tierInfo.description}
+                  {expiresDateStr && (
+                    <span className="block mt-0.5 font-medium text-foreground">
+                      📅 Masa berlaku hingga: <strong>{expiresDateStr}</strong>
+                      {daysRemaining !== null && daysRemaining > 0 && ` (Sisa ${daysRemaining} hari)`}
+                    </span>
+                  )}
                 </p>
               </div>
             </div>
@@ -107,12 +230,15 @@ function Dashboard() {
               to="/upgrade"
               className="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground transition hover:bg-accent active:scale-95 cursor-pointer shadow-xs"
             >
-              <span>{tierInfo.isPaid ? "Detail Paket" : "Lihat Opsi Paket"}</span>
+              <span>{isNearExpiry ? "Perpanjang Membership" : tierInfo.isPaid ? "Detail Paket" : "Lihat Opsi Paket"}</span>
               <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
             </Link>
           </div>
         );
       })()}
+
+      {/* Active Consultation Booking Notification Banner for User Dashboard */}
+      <ConsultationBookingNotificationSection />
 
       {/* Community Activity Realtime Notification Section for User Dashboard */}
       <CommunityNotificationsSection />

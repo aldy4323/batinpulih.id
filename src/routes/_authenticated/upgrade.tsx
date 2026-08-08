@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { createMayarTransaction, formatRupiah } from "@/lib/mayar";
+import { createMayarTransaction, formatRupiah, validateAndCompleteMayarTransaction } from "@/lib/mayar";
 import { fetchMergedMembershipPlans, useMembershipPlansRealtime } from "@/lib/membershipPlans";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -17,6 +17,11 @@ import {
   CheckCircle2,
   XCircle,
   HelpCircle,
+  Clock,
+  AlertCircle,
+  ExternalLink,
+  RefreshCw,
+  Loader2,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/upgrade")({
@@ -117,10 +122,47 @@ const FAQS = [
 
 function UpgradePage() {
   const navigate = useNavigate();
-  const { user, profile, isPremium } = useAuth();
+  const qc = useQueryClient();
+  const { user, profile, isPremium, refresh } = useAuth();
   useMembershipPlansRealtime();
   const [selectedPlanId, setSelectedPlanId] = useState<string>("basic");
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
+  const [checkingTxId, setCheckingTxId] = useState<string | null>(null);
+
+  // Fetch pending transactions for user
+  const { data: pendingTx } = useQuery({
+    queryKey: ["user-pending-upgrade", user?.id],
+    enabled: !!user?.id,
+    queryFn: async () => {
+      if (!user?.id) return null;
+      try {
+        const { data } = await supabase
+          .from("transactions")
+          .select("*")
+          .eq("user_id", user.id)
+          .eq("item_type", "membership")
+          .eq("status", "pending")
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (data) return data;
+
+        // Fallback local storage
+        const localTxStr = localStorage.getItem("teman_pulih_transactions");
+        if (localTxStr) {
+          const parsed = JSON.parse(localTxStr);
+          const found = parsed.find(
+            (t: any) => t.user_id === user.id && t.item_type === "membership" && t.status === "pending"
+          );
+          if (found) return found;
+        }
+      } catch (e) {
+        console.warn("Failed fetching pending tx:", e);
+      }
+      return null;
+    },
+  });
 
   // Fetch live active plans from database and localStorage merged
   const { data: dbPlans } = useQuery({
@@ -171,13 +213,33 @@ function UpgradePage() {
         customerEmail: user.email || "",
       });
 
-      toast.success("Mengarahkan ke halaman pembayaran aman Mayar.id...");
-      window.open(res.paymentUrl, "_blank");
-    } catch (err) {
+      toast.success("Mengarahkan ke halaman pembayaran Mayar.id...");
+      window.location.href = res.paymentUrl;
+    } catch (err: any) {
       console.error(err);
-      toast.error("Gagal memproses transaksi. Silakan coba lagi.");
+      toast.error(err?.message || "Gagal memproses transaksi. Silakan coba lagi.");
     } finally {
       setLoadingPlan(null);
+    }
+  };
+
+  const handleCheckPendingStatus = async (txId: string) => {
+    setCheckingTxId(txId);
+    try {
+      const updated = await validateAndCompleteMayarTransaction(txId, { forceCheck: true });
+      if (updated && updated.status === "paid") {
+        toast.success("🎉 Pembayaran LUNAS! Status membership kamu telah berhasil di-upgrade.");
+        await refresh();
+        qc.invalidateQueries({ queryKey: ["user-pending-upgrade", user?.id] });
+        qc.invalidateQueries({ queryKey: ["user-combined-history", user?.id] });
+      } else {
+        toast.info("Pembayaran belum terkonfirmasi Lunas dari Mayar.id. Jika sudah membayar, mohon tunggu beberapa saat.");
+      }
+    } catch (e) {
+      console.error(e);
+      toast.error("Gagal mengecek status pembayaran.");
+    } finally {
+      setCheckingTxId(null);
     }
   };
 
@@ -198,6 +260,62 @@ function UpgradePage() {
           </span>
         )}
       </div>
+
+      {/* Active Pending Transaction Alert Banner */}
+      {pendingTx && (
+        <div className="rounded-3xl border border-amber-500/40 bg-amber-500/10 p-5 sm:p-6 space-y-3 shadow-sm animate-fade-in">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-0.5 text-xs font-bold text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                <AlertCircle className="h-3.5 w-3.5" /> Transaksi Belum Dibayar (Pending)
+              </span>
+              <h2 className="font-display font-bold text-foreground text-sm sm:text-base">
+                Kamu memiliki transaksi upgrade membership yang sedang menunggu pembayaran
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Paket: <strong className="text-foreground uppercase">{pendingTx.reference_id}</strong> — Total:{" "}
+                <strong className="text-foreground">{formatRupiah(pendingTx.amount)}</strong>.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {pendingTx.mayar_payment_url && (
+                <a
+                  href={pendingTx.mayar_payment_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 px-4 py-2 text-xs font-bold shadow-sm transition cursor-pointer"
+                >
+                  Lanjutkan Pembayaran <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              )}
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={checkingTxId === pendingTx.id}
+                onClick={() => void handleCheckPendingStatus(pendingTx.id)}
+                className="rounded-xl text-xs font-bold border-amber-500/40 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 cursor-pointer"
+              >
+                {checkingTxId === pendingTx.id ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> Mengecek...
+                  </>
+                ) : (
+                  <>
+                    <RefreshCw className="h-3.5 w-3.5 mr-1" /> Cek Status
+                  </>
+                )}
+              </Button>
+              <Link
+                to="/pengaturan"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground underline ml-1"
+              >
+                Lihat Riwayat →
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Hero Section */}
       <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-950 via-teal-900 to-slate-900 p-6 sm:p-10 text-white shadow-2xl border border-emerald-500/30">

@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { hashPin, PIN_SESSION_KEY } from "@/lib/pin";
 import { formatPassword } from "@/lib/password";
+import { validateAndCompleteMayarTransaction } from "@/lib/mayar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -32,6 +33,37 @@ function PengaturanPage() {
   const [newPassword, setNewPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  // Auto-validate payment redirect from Mayar gateway
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const paymentStatus = urlParams.get("payment");
+    const txId = urlParams.get("txId");
+
+    if (txId && (paymentStatus === "success" || paymentStatus === "paid")) {
+      void (async () => {
+        const updatedTx = await validateAndCompleteMayarTransaction(txId);
+        if (updatedTx) {
+          if ((updatedTx as any).item_type === "consultation_1on1") {
+            toast.success(
+              "✅ Pembayaran Konsultasi Privat berhasil! Tim Teman Pulih akan menghubungi kamu via WhatsApp. Pastikan nomor kamu aktif.",
+              { duration: 8000 }
+            );
+          } else {
+            toast.success("🎉 Pembayaran Berhasil! Status transaksi kamu telah diperbarui menjadi LUNAS / PAID.");
+          }
+          await refresh();
+        }
+        // Scroll to transaction history section smoothly
+        const historyEl = document.getElementById("riwayat-transaksi-section");
+        if (historyEl) {
+          historyEl.scrollIntoView({ behavior: "smooth" });
+        }
+        // Clean URL query parameters
+        window.history.replaceState({}, document.title, window.location.pathname);
+      })();
+    }
+  }, [refresh]);
 
   const saveName = async () => {
     setBusy(true);

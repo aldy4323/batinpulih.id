@@ -21,10 +21,11 @@ import {
   ExternalLink,
   Zap,
   Tag,
-  Star
+  Star,
+  XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
-import { formatRupiah } from "@/lib/mayar";
+import { formatRupiah, activateUserTierAndMembership } from "@/lib/mayar";
 import {
   fetchMergedMembershipPlans,
   useMembershipPlansRealtime,
@@ -54,10 +55,11 @@ export type TransactionRow = {
   amount: number;
   payment_gateway: string;
   mayar_payment_url: string | null;
+  mayar_payment_id?: string | null;
   status: "pending" | "paid" | "failed" | "expired";
   created_at: string;
   paid_at: string | null;
-  profiles?: { full_name: string | null; email: string | null };
+  profiles?: { full_name: string | null; email: string | null; tier_plan?: string | null; tier_expires_at?: string | null };
 };
 
 const DEFAULT_SEED_PLANS: PlanRow[] = [
@@ -147,6 +149,7 @@ export function MembershipTransactionManager() {
   const [planIsActive, setPlanIsActive] = useState<boolean>(true);
   const [planBenefitsText, setPlanBenefitsText] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [verifyingTxId, setVerifyingTxId] = useState<string | null>(null);
 
   // Fetch Transactions
   const { data: transactions, isLoading: loadingTxns } = useQuery({
@@ -155,7 +158,7 @@ export function MembershipTransactionManager() {
       try {
         const { data, error } = await supabase
           .from("transactions")
-          .select("*, profiles(full_name, email)")
+          .select("*, profiles(full_name, email, tier_plan, tier_expires_at)")
           .order("created_at", { ascending: false });
         if (!error && data) return data as TransactionRow[];
       } catch (e) {
@@ -197,6 +200,130 @@ export function MembershipTransactionManager() {
     }
     return true;
   });
+
+  // Admin Verify Transaction as Paid (manual override)
+  const handleAdminVerifyPaid = async (t: TransactionRow) => {
+    if (!confirm(`Konfirmasi tandai transaksi ini sebagai LUNAS dan aktifkan tier ${t.reference_id?.toUpperCase()} untuk user ${t.profiles?.full_name || t.user_id}?`)) return;
+
+    setVerifyingTxId(t.id);
+    try {
+      const paidAt = new Date().toISOString();
+
+      // 1. Mark transaction as paid in DB
+      const { error: txErr } = await supabase
+        .from("transactions")
+        .update({ status: "paid", paid_at: paidAt })
+        .eq("id", t.id);
+
+      if (txErr) {
+        toast.error("Gagal memperbarui status transaksi: " + txErr.message);
+        return;
+      }
+
+      // 2. Activate user tier with correct expiration date
+      await activateUserTierAndMembership(
+        { ...t, paid_at: paidAt },
+        { isNewPayment: true }
+      );
+
+      toast.success(`✅ Transaksi LUNAS! Tier ${t.reference_id?.toUpperCase()} telah diaktifkan untuk user ${t.profiles?.full_name || t.user_id}.`);
+      window.dispatchEvent(new Event("teman_pulih_user_history_updated"));
+      qc.invalidateQueries({ queryKey: ["admin-transactions"] });
+      qc.invalidateQueries({ queryKey: ["user-combined-history"] });
+      qc.invalidateQueries({ queryKey: ["admin-user-directory"] });
+    } catch (err: any) {
+      console.error("Admin verify paid error:", err);
+      toast.error("Gagal memverifikasi transaksi sebagai lunas.");
+    } finally {
+      setVerifyingTxId(null);
+    }
+  };
+
+  // Admin Cancel Transaction Action
+  const handleAdminCancelTransaction = async (t: TransactionRow) => {
+    if (!confirm(`Apakah Anda yakin ingin membatalkan transaksi (${t.item_type}) sebesar ${formatRupiah(t.amount)} ini?`)) return;
+
+    try {
+      if (t.item_type === "consultation_1on1" && t.reference_id) {
+        await supabase
+          .from("consultation_bookings")
+          .update({ payment_status: "expired" })
+          .eq("id", t.reference_id);
+      }
+
+      await supabase
+        .from("transactions")
+        .update({ status: "expired" })
+        .eq("id", t.id);
+
+      try {
+        const localTxStr = localStorage.getItem("teman_pulih_transactions");
+        if (localTxStr) {
+          const parsed = JSON.parse(localTxStr);
+          if (Array.isArray(parsed)) {
+            const updated = parsed.map((item: any) =>
+              item.id === t.id ? { ...item, status: "expired" } : item
+            );
+            localStorage.setItem("teman_pulih_transactions", JSON.stringify(updated));
+          }
+        }
+      } catch (e) {
+        console.error(e);
+      }
+
+      toast.success("Status transaksi berhasil diubah menjadi DIBATALKAN.");
+      window.dispatchEvent(new Event("teman_pulih_user_history_updated"));
+      qc.invalidateQueries({ queryKey: ["admin-transactions"] });
+      qc.invalidateQueries({ queryKey: ["user-combined-history"] });
+    } catch (err: any) {
+      console.error("Admin cancel transaction error:", err);
+      toast.error("Gagal membatalkan transaksi.");
+    }
+  };
+
+  // Admin Delete Transaction Action
+  const handleAdminDeleteTransaction = async (t: TransactionRow) => {
+    if (!confirm(`HAPUS PERMANEN transaksi ID '${t.id}'? Data di database akan terhapus sepenuhnya.`)) return;
+
+    try {
+      if (t.item_type === "consultation_1on1" && t.reference_id) {
+        await supabase
+          .from("consultation_bookings")
+          .delete()
+          .eq("id", t.reference_id);
+      }
+
+      const { error } = await supabase
+        .from("transactions")
+        .delete()
+        .eq("id", t.id);
+
+      if (error) {
+        console.warn("Supabase delete transaction error:", error);
+      }
+
+      try {
+        const localTxStr = localStorage.getItem("teman_pulih_transactions");
+        if (localTxStr) {
+          const parsed = JSON.parse(localTxStr);
+          if (Array.isArray(parsed)) {
+            const updated = parsed.filter((item: any) => item.id !== t.id);
+            localStorage.setItem("teman_pulih_transactions", JSON.stringify(updated));
+          }
+        }
+      } catch (e) {
+        console.error(e);
+      }
+
+      toast.success("Transaksi berhasil dihapus dari database.");
+      window.dispatchEvent(new Event("teman_pulih_user_history_updated"));
+      qc.invalidateQueries({ queryKey: ["admin-transactions"] });
+      qc.invalidateQueries({ queryKey: ["user-combined-history"] });
+    } catch (err: any) {
+      console.error("Admin delete transaction error:", err);
+      toast.error("Gagal menghapus transaksi.");
+    }
+  };
 
   // Open modal for creating new plan
   const handleOpenCreateModal = () => {
@@ -544,7 +671,7 @@ export function MembershipTransactionManager() {
                     <th className="p-3.5">Nominal</th>
                     <th className="p-3.5">Gateway</th>
                     <th className="p-3.5">Status</th>
-                    <th className="p-3.5">Tanggal Dibuat</th>
+                    <th className="p-3.5">Tgl Dibuat / Expired Tier</th>
                     <th className="p-3.5 text-right">Aksi</th>
                   </tr>
                 </thead>
@@ -567,6 +694,16 @@ export function MembershipTransactionManager() {
                         <td className="p-3.5">
                           <p className="font-bold text-foreground">{t.profiles?.full_name || "User Teman Pulih"}</p>
                           <p className="text-[11px] text-muted-foreground">{t.profiles?.email || "-"}</p>
+                          {t.profiles?.tier_plan && t.profiles.tier_plan !== "free" && (
+                            <p className="text-[10px] font-semibold mt-0.5">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-1.5 py-0.5">
+                                Tier: {t.profiles.tier_plan.toUpperCase()}
+                                {t.profiles.tier_expires_at && (
+                                  <> · Exp: {new Date(t.profiles.tier_expires_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}</>
+                                )}
+                              </span>
+                            </p>
+                          )}
                         </td>
                         <td className="p-3.5 font-semibold text-foreground">
                           <span className="inline-flex items-center gap-1.5">
@@ -598,27 +735,75 @@ export function MembershipTransactionManager() {
                           </span>
                         </td>
                         <td className="p-3.5 text-muted-foreground text-[11px]">
-                          {new Date(t.created_at).toLocaleDateString("id-ID", {
-                            day: "numeric",
-                            month: "short",
-                            year: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
+                          <span className="block">
+                            {new Date(t.created_at).toLocaleDateString("id-ID", {
+                              day: "numeric",
+                              month: "short",
+                              year: "numeric",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </span>
+                          {t.status === "paid" && t.paid_at && (
+                            <span className="block text-emerald-600 font-semibold mt-0.5">
+                              Lunas: {new Date(t.paid_at).toLocaleDateString("id-ID", {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                              })}
+                            </span>
+                          )}
                         </td>
                         <td className="p-3.5 text-right">
-                          {t.mayar_payment_url ? (
-                            <a
-                              href={t.mayar_payment_url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+                          <div className="flex items-center justify-end gap-1.5">
+                            {t.mayar_payment_url && (
+                              <a
+                                href={t.mayar_payment_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 dark:text-amber-300 bg-amber-500/10 px-2 py-1 rounded-lg border border-amber-500/20 hover:bg-amber-500/20"
+                                title="Buka Link Pembayaran"
+                              >
+                                Pay Link <ExternalLink className="h-3 w-3" />
+                              </a>
+                            )}
+
+                            {t.status === "pending" && t.item_type === "membership" && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={verifyingTxId === t.id}
+                                onClick={() => void handleAdminVerifyPaid(t)}
+                                className="h-7 text-[10px] px-2 rounded-lg border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/15 cursor-pointer"
+                                title="Verifikasi sebagai Lunas & Aktifkan Tier"
+                              >
+                                <CheckCircle2 className="h-3 w-3 mr-1" />
+                                {verifyingTxId === t.id ? "Memproses..." : "Verifikasi Lunas"}
+                              </Button>
+                            )}
+
+                            {t.status === "pending" && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => void handleAdminCancelTransaction(t)}
+                                className="h-7 text-[10px] px-2 rounded-lg border-amber-500/40 text-amber-700 dark:text-amber-300 hover:bg-amber-500/15 cursor-pointer"
+                                title="Batalkan Transaksi"
+                              >
+                                <XCircle className="h-3 w-3 mr-1" /> Batalkan
+                              </Button>
+                            )}
+
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => void handleAdminDeleteTransaction(t)}
+                              className="h-7 text-[10px] px-2 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-500/15 hover:text-rose-700 cursor-pointer"
+                              title="Hapus Transaksi Permanen dari DB"
                             >
-                              Pay Link <ExternalLink className="h-3 w-3" />
-                            </a>
-                          ) : (
-                            <span className="text-muted-foreground text-[11px]">-</span>
-                          )}
+                              <Trash2 className="h-3 w-3 mr-1" /> Hapus
+                            </Button>
+                          </div>
                         </td>
                       </tr>
                     ))

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
+import { activateUserTierAndMembership } from "@/lib/mayar";
 
 export const Route = createFileRoute("/api/webhooks/mayar")({
   loader: async () => {
@@ -7,57 +8,64 @@ export const Route = createFileRoute("/api/webhooks/mayar")({
   },
 });
 
-export async function handleMayarWebhookPayload(payload: {
-  transaction_id?: string;
-  event?: string;
-  status?: string;
-  reference_id?: string;
-  item_type?: string;
-}) {
-  const { transaction_id, event, status, reference_id, item_type } = payload;
-  const isPaid = event === "payment.received" || status === "paid" || status === "SUCCESS";
+export async function handleMayarWebhookPayload(payload: any) {
+  if (!payload) return { success: false, message: "Empty payload" };
 
-  if (isPaid) {
-    if (transaction_id) {
+  const eventStr = (payload.event || payload.type || "").toLowerCase();
+  const statusStr = (
+    payload.status ||
+    payload.data?.status ||
+    payload.data?.paymentStatus ||
+    payload.data?.payment_status ||
+    payload.data?.linkStatus ||
+    ""
+  )
+    .toString()
+    .toLowerCase();
+
+  const isPaidEvent =
+    eventStr.includes("payment.received") ||
+    eventStr.includes("payment.success") ||
+    eventStr.includes("payment.settled") ||
+    eventStr.includes("invoice.paid") ||
+    eventStr.includes("transaction.success");
+
+  const isPaidStatus =
+    ["paid", "success", "successful", "settlement", "completed", "lunas", "done", "closed"].includes(
+      statusStr
+    ) || Boolean(payload.data?.isPaid || payload.data?.paid);
+
+  const isPaid = isPaidEvent || isPaidStatus;
+
+  // Extract transaction ID from any location in Mayar webhook payload
+  const txId =
+    payload.transaction_id ||
+    payload.transactionId ||
+    payload.data?.extraData?.transactionId ||
+    payload.extraData?.transactionId ||
+    payload.data?.id ||
+    payload.id;
+
+  if (isPaid && txId) {
+    // Look up transaction by UUID or Mayar payment ID
+    let { data: txn } = await supabase
+      .from("transactions")
+      .select("*")
+      .or(`id.eq.${txId},mayar_payment_id.eq.${txId}`)
+      .maybeSingle();
+
+    if (txn) {
+      const paidAt = new Date().toISOString();
+
       await supabase
         .from("transactions")
-        .update({ status: "paid", paid_at: new Date().toISOString() })
-        .eq("id", transaction_id);
-    }
+        .update({ status: "paid", paid_at: paidAt })
+        .eq("id", txn.id);
 
-    if (item_type === "consultation_1on1" && reference_id) {
-      await supabase
-        .from("consultation_bookings")
-        .update({ payment_status: "paid" })
-        .eq("id", reference_id);
-    } else if (item_type === "membership" && reference_id) {
-      const { data: plan } = await supabase
-        .from("membership_plans")
-        .select("duration_days")
-        .eq("id", reference_id)
-        .maybeSingle();
+      txn.status = "paid";
+      txn.paid_at = paidAt;
 
-      const durationDays = plan?.duration_days || 30;
-      const expiresAt = new Date();
-      expiresAt.setDate(expiresAt.getDate() + durationDays);
-
-      if (transaction_id) {
-        const { data: txn } = await supabase
-          .from("transactions")
-          .select("user_id")
-          .eq("id", transaction_id)
-          .maybeSingle();
-
-        if (txn?.user_id) {
-          await supabase
-            .from("profiles")
-            .update({
-              tier_plan: reference_id,
-              tier_expires_at: expiresAt.toISOString(),
-            })
-            .eq("id", txn.user_id);
-        }
-      }
+      await activateUserTierAndMembership(txn);
     }
   }
 

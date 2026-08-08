@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { syncLatestUserMembership, checkAndExpireUserMembership } from "@/lib/mayar";
+import { toast } from "sonner";
 
 export type Profile = {
   id: string;
@@ -121,7 +123,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    setProfile(currentProfile);
+    // Auto-expire membership if past expiration date, then re-fetch profile
+    let finalProfile = currentProfile;
+    if (currentProfile?.id && currentProfile.tier_plan && currentProfile.tier_plan !== "free") {
+      const wasExpired = await checkAndExpireUserMembership(currentProfile.id);
+      if (wasExpired) {
+        // Re-fetch profile after resetting to free
+        const { data: refreshedProf } = await supabase
+          .from("profiles")
+          .select("*")
+          .eq("id", userId)
+          .maybeSingle();
+        if (refreshedProf) finalProfile = refreshedProf as Profile;
+      }
+    }
+
+    setProfile(finalProfile);
 
     // Hardcode aldyaksan@gmail.com or check if roles array contains 'admin'
     const hasAdminRole = isHardcodedAdmin || Boolean(roles?.some((r) => r.role === "admin"));
@@ -166,6 +183,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sub.subscription.unsubscribe();
     };
   }, []);
+
+  // Auto-sync pending Mayar payments whenever user opens/switches back to the application tab
+  useEffect(() => {
+    if (!session?.user?.id) return;
+
+    const handleAutoSync = async () => {
+      try {
+        const synced = await syncLatestUserMembership(session.user.id);
+        if (synced) {
+          await loadProfile(session.user.id);
+          toast.success("🎉 Pembayaran Berhasil Terkonfirmasi! Status membership kamu telah aktif.");
+        }
+      } catch (err) {
+        console.warn("[Auto-Sync Error]", err);
+      }
+    };
+
+    // Run initial sync on login/session load
+    void handleAutoSync();
+
+    const handleFocus = () => {
+      void handleAutoSync();
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void handleAutoSync();
+      }
+    };
+
+    window.addEventListener("focus", handleFocus);
+    document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("teman_pulih_membership_updated", handleFocus);
+
+    return () => {
+      window.removeEventListener("focus", handleFocus);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("teman_pulih_membership_updated", handleFocus);
+    };
+  }, [session?.user?.id]);
 
   const refresh = async () => {
     if (session?.user) await loadProfile(session.user.id);

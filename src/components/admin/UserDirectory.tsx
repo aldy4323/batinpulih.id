@@ -178,7 +178,10 @@ export function UserDirectory() {
     const currentTier = getEffectiveTier(user);
     const nextTier = targetTier || (currentTier !== "free" ? "free" : "premium");
     const nextStatus = nextTier === "free" ? "free" : "premium";
-    const nextExpiry = nextTier !== "free" ? new Date(Date.now() + 30 * 864e5).toISOString() : null;
+
+    // Determine expiry duration per tier
+    const durationDays = nextTier === "starter" ? 7 : nextTier === "basic" ? 14 : 30;
+    const nextExpiry = nextTier !== "free" ? new Date(Date.now() + durationDays * 864e5).toISOString() : null;
 
     const { error } = await supabase
       .from("profiles")
@@ -195,7 +198,7 @@ export function UserDirectory() {
       return;
     }
 
-    toast.success(`Status keanggotaan ${user.email || user.full_name || "pengguna"} diubah ke ${nextTier.toUpperCase()}`);
+    toast.success(`Status keanggotaan ${user.email || user.full_name || "pengguna"} diubah ke ${nextTier.toUpperCase()}${nextExpiry ? ` (aktif ${durationDays} hari)` : ""}`);
     qc.invalidateQueries({ queryKey: ["admin-user-directory"] });
   };
 
@@ -224,8 +227,10 @@ export function UserDirectory() {
     const { error } = await supabase
       .from("profiles")
       .update({
-        membership_status: isNowPremium ? "premium" : editingExpiryUser.membership_status,
+        membership_status: isNowPremium ? "premium" : "free",
+        tier_plan: isNowPremium ? (editingExpiryUser.tier_plan || "premium") : "free",
         membership_expires_at: newDate,
+        tier_expires_at: newDate,
       })
       .eq("id", editingExpiryUser.id);
 

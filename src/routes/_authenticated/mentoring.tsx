@@ -8,7 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { createMayarTransaction, formatRupiah } from "@/lib/mayar";
+import { createMayarTransaction, formatRupiah, validateAndCompleteMayarTransaction, syncLatestUserMembership } from "@/lib/mayar";
+import { useAuth } from "@/hooks/useAuth";
+import { QrCode, Building2, Wallet } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/mentoring")({
   head: () => ({
@@ -84,6 +86,7 @@ const TIME_SLOTS = [
 ];
 
 export function MentoringPage() {
+  const { user } = useAuth();
   const qc = useQueryClient();
   const [selectedProgram, setSelectedProgram] = useState<Program | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -92,6 +95,38 @@ export function MentoringPage() {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  // Auto-validate payment redirect & sync consultation booking status from Mayar gateway
+  useEffect(() => {
+    if (!user?.id) return;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const paymentStatus = urlParams.get("payment");
+    const txId = urlParams.get("txId");
+
+    void (async () => {
+      if (txId && (paymentStatus === "success" || paymentStatus === "paid")) {
+        const updatedTx = await validateAndCompleteMayarTransaction(txId, { forceCheck: true });
+        if (updatedTx) {
+          toast.success(
+            "✅ Pembayaran Konsultasi Privat Berhasil! Status otomatis terverifikasi PAID / LUNAS. Tim Teman Pulih akan segera menghubungi kamu via WhatsApp.",
+            { duration: 8000 }
+          );
+          qc.invalidateQueries({ queryKey: ["my-consultation-bookings"] });
+          qc.invalidateQueries({ queryKey: ["user-combined-history", user.id] });
+          qc.invalidateQueries({ queryKey: ["admin-consultation-bookings"] });
+        }
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+
+      // Automatically sync all pending consultation transactions with Mayar API
+      const updated = await syncLatestUserMembership(user.id);
+      if (updated) {
+        qc.invalidateQueries({ queryKey: ["my-consultation-bookings"] });
+        qc.invalidateQueries({ queryKey: ["user-combined-history", user.id] });
+      }
+    })();
+  }, [user?.id, qc]);
 
   // Listen for admin program updates (Realtime Supabase + Local Events)
   useEffect(() => {
@@ -288,6 +323,7 @@ export function MentoringPage() {
         itemType: "consultation_1on1",
         referenceId: bookingId,
         amount: selectedProgram.price,
+        customerName: userData.user.user_metadata?.full_name || userData.user.email?.split("@")[0] || "Client",
         customerEmail: userData.user.email || "",
         customerPhone: phoneNumber.trim(),
       });
@@ -310,11 +346,11 @@ export function MentoringPage() {
       qc.invalidateQueries({ queryKey: ["my-consultation-bookings"] });
       qc.invalidateQueries({ queryKey: ["admin-consultation-bookings"] });
 
-      // Open payment URL or WA fallback
-      window.open(res.paymentUrl || waUrl, "_blank");
-    } catch (err) {
+      // Redirect to payment URL
+      window.location.href = res.paymentUrl || waUrl;
+    } catch (err: any) {
       console.error(err);
-      toast.error("Gagal memproses booking. Silakan coba lagi.");
+      toast.error(err?.message || "Gagal memproses booking. Silakan coba lagi.");
     } finally {
       setSubmitting(false);
     }
@@ -486,14 +522,42 @@ export function MentoringPage() {
               />
             </div>
 
-            <div className="pt-2 rounded-2xl bg-muted/40 p-4 text-xs space-y-1">
-              <div className="flex justify-between font-semibold">
-                <span>Total Pembayaran:</span>
-                <span className="text-primary font-bold">{formatRupiah(selectedProgram?.price || 0)}</span>
+            <div className="rounded-2xl border border-primary/20 bg-primary-soft/20 p-4 text-xs space-y-3">
+              <div className="flex items-center justify-between font-semibold border-b border-primary/10 pb-2">
+                <span className="text-foreground">Total Nominal Konsultasi:</span>
+                <span className="text-primary font-bold text-base">{formatRupiah(selectedProgram?.price || 0)}</span>
               </div>
-              <p className="text-[11px] text-muted-foreground">
-                Pembayaran diproses aman via Gateway Mayar.id / Bank Transfer / QRIS.
-              </p>
+
+              <div className="space-y-2">
+                <p className="text-[11px] font-bold text-foreground flex items-center gap-1">
+                  <span>Metode Pembayaran Resmi (Mayar Gateway):</span>
+                </p>
+
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="flex flex-col items-center justify-center p-2 rounded-xl bg-card border border-border/80 text-center space-y-1">
+                    <QrCode className="h-4 w-4 text-primary" />
+                    <span className="font-bold text-[10px] text-foreground">QRIS</span>
+                    <span className="text-[9px] text-muted-foreground leading-tight">All E-Wallet & Bank App</span>
+                  </div>
+
+                  <div className="flex flex-col items-center justify-center p-2 rounded-xl bg-card border border-border/80 text-center space-y-1">
+                    <Building2 className="h-4 w-4 text-primary" />
+                    <span className="font-bold text-[10px] text-foreground">Transfer Bank</span>
+                    <span className="text-[9px] text-muted-foreground leading-tight">BCA, Mandiri, BRI, BNI</span>
+                  </div>
+
+                  <div className="flex flex-col items-center justify-center p-2 rounded-xl bg-card border border-border/80 text-center space-y-1">
+                    <Wallet className="h-4 w-4 text-primary" />
+                    <span className="font-bold text-[10px] text-foreground">E-Wallet</span>
+                    <span className="text-[9px] text-muted-foreground leading-tight">Dana, GoPay, ShopeePay</span>
+                  </div>
+                </div>
+
+                <div className="rounded-xl bg-emerald-500/10 p-2 text-[10px] font-semibold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5 border border-emerald-500/20 mt-1">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                  <span>Status otomatis terverifikasi <strong>PAID / Lunas</strong> setelah pembayaran selesai.</span>
+                </div>
+              </div>
             </div>
 
             <Button
