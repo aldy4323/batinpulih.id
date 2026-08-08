@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -159,11 +159,21 @@ function PengaturanPage() {
         </div>
       </section>
 
-      <section className="rounded-3xl border border-border/70 bg-card p-5">
-        <p className="font-display text-sm font-bold">Keanggotaan & Tier</p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {isPremium ? `Paket ${tierPlan?.toUpperCase()} Aktif. Fitur keanggotaan terbuka.` : "Paket Gratis. Upgrade untuk membuka semua modul."}
-        </p>
+      <section className="rounded-3xl border border-border/70 bg-card p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <p className="font-display text-sm font-bold">Keanggotaan & Tier</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {isPremium ? `Paket ${tierPlan?.toUpperCase()} Aktif. Fitur keanggotaan terbuka.` : "Paket Gratis. Upgrade untuk membuka semua modul."}
+          </p>
+        </div>
+        {!isPremium && (
+          <Link
+            to="/upgrade"
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 text-xs font-semibold text-primary-foreground shadow-sm transition hover:brightness-110 shrink-0"
+          >
+            Upgrade Keanggotaan Membership
+          </Link>
+        )}
       </section>
 
       {/* Realtime User History Section */}

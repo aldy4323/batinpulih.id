@@ -22,7 +22,7 @@ export function AdminLayout({ activeTab, setActiveTab, counts, children }: Admin
       case "users":
         return "Direktori & Keanggotaan Pengguna";
       case "cms":
-        return "CMS Kelola Konten & Modul";
+        return "CMS Audio, Modul Pemulihan & Jurnal R.A.S.A";
       case "leads":
         return "Konsultasi Privat 1-on-1 & CMS Program";
       case "community":

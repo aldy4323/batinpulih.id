@@ -1,6 +1,23 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2, Edit3, ArrowUp, ArrowDown, Headphones, BookOpen, HelpCircle, X, Check, Youtube, HardDrive, FileAudio } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import {
+  Plus,
+  Trash2,
+  Edit3,
+  ArrowUp,
+  ArrowDown,
+  Headphones,
+  BookOpen,
+  HelpCircle,
+  Search,
+  Sparkles,
+  ExternalLink,
+  Youtube,
+  HardDrive,
+  FileAudio,
+  Zap,
+} from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -11,18 +28,102 @@ import { AudioPlayer } from "@/components/common/AudioPlayer";
 import { parseAudioUrl } from "@/lib/audioUtils";
 
 export function CMSManager() {
+  // Query quick stats count for header banner
+  const audioCountQuery = useQuery({
+    queryKey: ["admin-cms-audio-count"],
+    queryFn: async () => {
+      const { count, error } = await supabase.from("audio_first_aid").select("id", { count: "exact", head: true });
+      if (error) return 0;
+      return count ?? 0;
+    },
+  });
+
+  const healingCountQuery = useQuery({
+    queryKey: ["admin-cms-healing-count"],
+    queryFn: async () => {
+      const { count, error } = await supabase.from("healing_modules").select("id", { count: "exact", head: true });
+      if (error) return 0;
+      return count ?? 0;
+    },
+  });
+
+  const promptsCountQuery = useQuery({
+    queryKey: ["admin-cms-prompts-count"],
+    queryFn: async () => {
+      const { count, error } = await supabase.from("journal_prompts").select("id", { count: "exact", head: true });
+      if (error) return 0;
+      return count ?? 0;
+    },
+  });
+
   return (
-    <div className="space-y-4">
-      <Tabs defaultValue="audio">
-        <TabsList className="grid w-full grid-cols-3 rounded-full bg-muted/60">
-          <TabsTrigger value="audio" className="rounded-full text-xs font-semibold">
-            <Headphones className="mr-2 h-3.5 w-3.5" /> Audio First-Aid
+    <div className="space-y-5">
+      {/* Top Banner Header & User Sync Links */}
+      <div className="rounded-3xl border border-primary/20 bg-gradient-to-r from-primary/10 via-card to-emerald-500/10 p-5 shadow-sm">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-start gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
+              <Headphones className="h-5 w-5" />
+            </span>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="font-display text-lg font-bold text-foreground">
+                  CMS Program & Content Pemulihan
+                </h2>
+                <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                  Realtime Synced
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">
+                Kelola trek Audio Penenang (SOS 24/7), Modul Terstruktur 7-Day Healing Path, dan Pertanyaan Pemandu Jurnal R.A.S.A yang tampil langsung di dashboard pengguna.
+              </p>
+            </div>
+          </div>
+
+          {/* Quick Metrics & Links */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Link
+              to="/sos"
+              target="_blank"
+              className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-background/80 px-3 py-1.5 text-xs font-semibold text-foreground transition hover:bg-muted hover:text-primary"
+            >
+              <Zap className="h-3.5 w-3.5 text-amber-500" />
+              SOS Audio ({audioCountQuery.data ?? 0})
+              <ExternalLink className="h-3 w-3 opacity-60" />
+            </Link>
+            <Link
+              to="/healing"
+              target="_blank"
+              className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-background/80 px-3 py-1.5 text-xs font-semibold text-foreground transition hover:bg-muted hover:text-primary"
+            >
+              <BookOpen className="h-3.5 w-3.5 text-primary" />
+              Modul ({healingCountQuery.data ?? 0})
+              <ExternalLink className="h-3 w-3 opacity-60" />
+            </Link>
+            <Link
+              to="/jurnal"
+              target="_blank"
+              className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-background/80 px-3 py-1.5 text-xs font-semibold text-foreground transition hover:bg-muted hover:text-primary"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-indigo-500" />
+              Jurnal ({promptsCountQuery.data ?? 0})
+              <ExternalLink className="h-3 w-3 opacity-60" />
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Main CMS Sub-Tabs */}
+      <Tabs defaultValue="audio" className="w-full">
+        <TabsList className="grid w-full grid-cols-3 rounded-full bg-muted/70 p-1 shadow-inner">
+          <TabsTrigger value="audio" className="rounded-full text-xs font-semibold data-[state=active]:bg-card data-[state=active]:shadow-sm">
+            <Headphones className="mr-2 h-3.5 w-3.5" /> SOS Audio Penenang
           </TabsTrigger>
-          <TabsTrigger value="healing" className="rounded-full text-xs font-semibold">
-            <BookOpen className="mr-2 h-3.5 w-3.5" /> Healing Modules
+          <TabsTrigger value="healing" className="rounded-full text-xs font-semibold data-[state=active]:bg-card data-[state=active]:shadow-sm">
+            <BookOpen className="mr-2 h-3.5 w-3.5" /> 7-Day Healing Path
           </TabsTrigger>
-          <TabsTrigger value="prompts" className="rounded-full text-xs font-semibold">
-            <HelpCircle className="mr-2 h-3.5 w-3.5" /> Journal Prompts
+          <TabsTrigger value="prompts" className="rounded-full text-xs font-semibold data-[state=active]:bg-card data-[state=active]:shadow-sm">
+            <HelpCircle className="mr-2 h-3.5 w-3.5" /> Jurnal R.A.S.A Prompts
           </TabsTrigger>
         </TabsList>
 
@@ -43,7 +144,7 @@ export function CMSManager() {
 }
 
 /* =========================================================================
-   1. Audio First-Aid CMS Component
+   1. Audio First-Aid CMS Component (SOS Penenangan 24/7)
    ========================================================================= */
 type AudioItem = {
   id: string;
@@ -58,6 +159,9 @@ function AudioCMS() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<AudioItem | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>("Semua");
 
   const [form, setForm] = useState<{
     title: string;
@@ -79,6 +183,12 @@ function AudioCMS() {
       return data as AudioItem[];
     },
   });
+
+  const invalidateAudioQueries = () => {
+    qc.invalidateQueries({ queryKey: ["admin-cms-audio"] });
+    qc.invalidateQueries({ queryKey: ["audio-first-aid"] });
+    qc.invalidateQueries({ queryKey: ["admin-cms-audio-count"] });
+  };
 
   const openAddModal = () => {
     setEditingItem(null);
@@ -118,7 +228,7 @@ function AudioCMS() {
         console.error("Gagal update audio:", error);
         return toast.error(`Gagal memperbarui audio: ${error.message}`);
       }
-      toast.success("Audio berhasil diperbarui.");
+      toast.success("Audio SOS berhasil diperbarui.");
     } else {
       const { error } = await supabase.from("audio_first_aid").insert({
         title: form.title.trim(),
@@ -131,11 +241,11 @@ function AudioCMS() {
         console.error("Gagal insert audio:", error);
         return toast.error(`Gagal menambahkan audio: ${error.message}`);
       }
-      toast.success("Audio baru berhasil ditambahkan.");
+      toast.success("Audio SOS baru berhasil ditambahkan.");
     }
 
     setModalOpen(false);
-    qc.invalidateQueries({ queryKey: ["admin-cms-audio"] });
+    invalidateAudioQueries();
   };
 
   const deleteAudio = async (id: string) => {
@@ -148,43 +258,86 @@ function AudioCMS() {
       }
       toast.success("Audio berhasil dihapus.");
       setDeleteConfirmId(null);
-      qc.invalidateQueries({ queryKey: ["admin-cms-audio"] });
+      invalidateAudioQueries();
     } catch (err: any) {
       console.error("Error deleting audio:", err);
       toast.error(`Gagal menghapus audio: ${err.message || "Terjadi kesalahan"}`);
     }
   };
 
+  // Filtering
+  const filteredData = query.data?.filter((item) => {
+    const matchesSearch = item.title.toLowerCase().includes(searchQuery.toLowerCase()) || item.audio_url.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesCat = selectedCategoryFilter === "Semua" || item.category.toLowerCase() === selectedCategoryFilter.toLowerCase();
+    return matchesSearch && matchesCat;
+  });
+
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold text-muted-foreground">
-          Kelola trek audio pertolongan pertama (SOS First-Aid)
-        </p>
-        <Button onClick={openAddModal} className="rounded-full text-xs">
-          <Plus className="mr-1 h-4 w-4" /> Tambah Audio Baru
+      {/* Controls Bar */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-border/70 bg-card p-3 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Search Box */}
+          <div className="relative min-w-[200px] flex-1 sm:w-64">
+            <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+            <Input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari judul atau URL audio..."
+              className="h-8 pl-8 text-xs rounded-xl"
+            />
+          </div>
+          {/* Category Filter */}
+          <div className="flex items-center gap-1 bg-muted/60 p-1 rounded-xl text-xs font-semibold">
+            {["Semua", "Cemas", "Marah", "Sedih"].map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setSelectedCategoryFilter(cat)}
+                className={`rounded-lg px-2.5 py-1 transition ${
+                  selectedCategoryFilter === cat ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <Button onClick={openAddModal} className="rounded-full text-xs shrink-0">
+          <Plus className="mr-1.5 h-4 w-4" /> Tambah Audio SOS Baru
         </Button>
       </div>
 
+      {/* Table List */}
       <div className="w-full overflow-x-auto rounded-3xl border border-border/70 bg-card shadow-[var(--shadow-soft)]">
-        <table className="w-full min-w-[640px] text-left text-xs">
+        <table className="w-full min-w-[720px] text-left text-xs">
           <thead className="border-b border-border/70 bg-muted/50 text-muted-foreground">
             <tr>
-              <th className="px-4 py-3 font-semibold">Judul Audio</th>
+              <th className="px-4 py-3 font-semibold">Judul Audio SOS</th>
               <th className="px-4 py-3 font-semibold">Kategori Emosi</th>
               <th className="px-4 py-3 font-semibold">Durasi</th>
-              <th className="px-4 py-3 font-semibold">URL File</th>
+              <th className="px-4 py-3 font-semibold">Tipe & URL Audio</th>
+              <th className="px-4 py-3 font-semibold">Preview Play</th>
               <th className="px-4 py-3 font-semibold text-right min-w-[90px]">Aksi</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
             {query.isLoading && (
               <tr>
-                <td colSpan={5} className="py-8 text-center text-muted-foreground">Memuat daftar audio…</td>
+                <td colSpan={6} className="py-8 text-center text-muted-foreground">Memuat daftar audio SOS…</td>
               </tr>
             )}
-            {query.data?.map((a) => {
+            {filteredData?.length === 0 && !query.isLoading && (
+              <tr>
+                <td colSpan={6} className="py-8 text-center text-muted-foreground">Tidak ada trek audio SOS yang cocok.</td>
+              </tr>
+            )}
+            {filteredData?.map((a) => {
               const info = parseAudioUrl(a.audio_url);
+              const minutes = Math.floor((a.duration_seconds || 0) / 60);
+              const seconds = (a.duration_seconds || 0) % 60;
+              const formattedDuration = `${minutes}m ${seconds < 10 ? "0" : ""}${seconds}s`;
+
               return (
                 <tr key={a.id} className="transition hover:bg-muted/40">
                   <td className="px-4 py-3 font-semibold text-foreground">{a.title}</td>
@@ -193,8 +346,8 @@ function AudioCMS() {
                       {a.category}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {Math.round((a.duration_seconds || 0) / 60)} menit ({a.duration_seconds}s)
+                  <td className="px-4 py-3 text-muted-foreground font-medium">
+                    {formattedDuration}
                   </td>
                   <td className="max-w-[200px] px-4 py-3">
                     <div className="flex items-center gap-1.5 overflow-hidden">
@@ -218,6 +371,9 @@ function AudioCMS() {
                       </span>
                     </div>
                   </td>
+                  <td className="px-4 py-2 min-w-[200px]">
+                    <AudioPlayer src={a.audio_url} title={a.title} compact />
+                  </td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-1">
                       <Button size="sm" variant="ghost" onClick={() => openEditModal(a)} className="h-8 w-8 rounded-full p-0" title="Edit Audio">
@@ -240,12 +396,12 @@ function AudioCMS() {
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-2xl">
             <h3 className="font-display font-bold text-foreground">
-              {editingItem ? "Edit Audio First-Aid" : "Tambah Audio First-Aid Baru"}
+              {editingItem ? "Edit Audio SOS Penenangan" : "Tambah Audio SOS Penenangan Baru"}
             </h3>
 
             <div className="mt-4 space-y-3 text-xs">
               <div className="space-y-1">
-                <label className="font-semibold">Judul Audio:</label>
+                <label className="font-semibold">Judul Audio SOS:</label>
                 <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Contoh: Menenangkan Detak Jantung" className="rounded-xl" />
               </div>
 
@@ -256,9 +412,9 @@ function AudioCMS() {
                   onChange={(e) => setForm({ ...form, category: e.target.value as "Cemas" | "Marah" | "Sedih" })}
                   className="w-full rounded-xl border border-border bg-background p-2.5 text-xs text-foreground focus:ring-2 focus:ring-primary"
                 >
-                  <option value="Cemas">Cemas</option>
-                  <option value="Marah">Marah</option>
-                  <option value="Sedih">Sedih</option>
+                  <option value="Cemas">Cemas (Anxiety / Panic)</option>
+                  <option value="Marah">Marah (Anger / Frustration)</option>
+                  <option value="Sedih">Sedih (Sadness / Grief)</option>
                 </select>
               </div>
 
@@ -271,7 +427,7 @@ function AudioCMS() {
                   className="rounded-xl"
                 />
                 <p className="text-[10px] text-muted-foreground leading-tight">
-                  💡 Mendukung link MP3/WAV langsung, share link Google Drive (Public Access), dan link YouTube.
+                  💡 Mendukung link MP3/WAV langsung, share link Google Drive (Public), dan link YouTube.
                 </p>
               </div>
 
@@ -285,7 +441,12 @@ function AudioCMS() {
 
               <div className="space-y-1">
                 <label className="font-semibold">Durasi (Detik):</label>
-                <Input type="number" value={form.duration_seconds} onChange={(e) => setForm({ ...form, duration_seconds: Number(e.target.value) })} className="rounded-xl" />
+                <div className="flex items-center gap-2">
+                  <Input type="number" value={form.duration_seconds} onChange={(e) => setForm({ ...form, duration_seconds: Number(e.target.value) })} className="rounded-xl" />
+                  <span className="text-[11px] text-muted-foreground shrink-0 font-medium">
+                    = {Math.floor((form.duration_seconds || 0) / 60)}m {(form.duration_seconds || 0) % 60}s
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -301,8 +462,8 @@ function AudioCMS() {
       {deleteConfirmId && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm">
           <div className="w-full max-w-sm rounded-3xl border border-border bg-card p-6 text-center shadow-2xl">
-            <h3 className="font-display font-bold text-foreground">Hapus Audio Ini?</h3>
-            <p className="mt-1 text-xs text-muted-foreground">Tindakan ini tidak dapat dibatalkan.</p>
+            <h3 className="font-display font-bold text-foreground">Hapus Audio SOS Ini?</h3>
+            <p className="mt-1 text-xs text-muted-foreground">Tindakan ini tidak dapat dibatalkan dan audio akan hilang dari halaman SOS pengguna.</p>
             <div className="mt-5 flex justify-center gap-2">
               <Button variant="outline" onClick={() => setDeleteConfirmId(null)} className="rounded-full">Batal</Button>
               <Button variant="destructive" onClick={() => deleteAudio(deleteConfirmId)} className="rounded-full">Ya, Hapus</Button>
@@ -315,7 +476,7 @@ function AudioCMS() {
 }
 
 /* =========================================================================
-   2. Healing Path Module CMS Component (With Re-Order functionality)
+   2. 7-Day Healing Path Module CMS Component
    ========================================================================= */
 type HealingItem = {
   id: string;
@@ -331,6 +492,8 @@ function HealingCMS() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<HealingItem | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+
+  const [searchQuery, setSearchQuery] = useState("");
 
   const [form, setForm] = useState({
     title: "",
@@ -348,6 +511,12 @@ function HealingCMS() {
       return data as HealingItem[];
     },
   });
+
+  const invalidateHealingQueries = () => {
+    qc.invalidateQueries({ queryKey: ["admin-cms-healing"] });
+    qc.invalidateQueries({ queryKey: ["healing-modules"] });
+    qc.invalidateQueries({ queryKey: ["admin-cms-healing-count"] });
+  };
 
   const openAddModal = () => {
     const nextOrder = (query.data?.length ?? 0) + 1;
@@ -390,7 +559,7 @@ function HealingCMS() {
         console.error("Gagal update modul:", error);
         return toast.error(`Gagal memperbarui modul: ${error.message}`);
       }
-      toast.success("Modul berhasil diperbarui.");
+      toast.success("Modul pemulihan berhasil diperbarui.");
     } else {
       const { error } = await supabase.from("healing_modules").insert({
         title: form.title.trim(),
@@ -404,11 +573,11 @@ function HealingCMS() {
         console.error("Gagal insert modul:", error);
         return toast.error(`Gagal menambahkan modul: ${error.message}`);
       }
-      toast.success("Modul baru berhasil ditambahkan.");
+      toast.success("Modul pemulihan baru berhasil ditambahkan.");
     }
 
     setModalOpen(false);
-    qc.invalidateQueries({ queryKey: ["admin-cms-healing"] });
+    invalidateHealingQueries();
   };
 
   const moveOrder = async (item: HealingItem, direction: "up" | "down") => {
@@ -425,8 +594,8 @@ function HealingCMS() {
       supabase.from("healing_modules").update({ order_index: item.order_index }).eq("id", other.id),
     ]);
 
-    toast.success("Urutan modul diperbarui.");
-    qc.invalidateQueries({ queryKey: ["admin-cms-healing"] });
+    toast.success("Urutan modul 7-Day Healing Path diperbarui.");
+    invalidateHealingQueries();
   };
 
   const deleteModule = async (id: string) => {
@@ -434,60 +603,87 @@ function HealingCMS() {
     if (error) return toast.error("Gagal menghapus modul.");
     toast.success("Modul berhasil dihapus.");
     setDeleteConfirmId(null);
-    qc.invalidateQueries({ queryKey: ["admin-cms-healing"] });
+    invalidateHealingQueries();
   };
+
+  const filteredData = query.data?.filter((item) =>
+    item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (item.description && item.description.toLowerCase().includes(searchQuery.toLowerCase()))
+  );
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold text-muted-foreground">
-          Kelola urutan dan materi 7-Day Healing Path
-        </p>
-        <Button onClick={openAddModal} className="rounded-full text-xs">
-          <Plus className="mr-1 h-4 w-4" /> Tambah Modul Baru
+      {/* Controls Bar */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-border/70 bg-card p-3 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative min-w-[200px] flex-1 sm:w-64">
+          <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+          <Input
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Cari judul atau deskripsi modul..."
+            className="h-8 pl-8 text-xs rounded-xl"
+          />
+        </div>
+
+        <Button onClick={openAddModal} className="rounded-full text-xs shrink-0">
+          <Plus className="mr-1.5 h-4 w-4" /> Tambah Modul Pemulihan Baru
         </Button>
       </div>
 
+      {/* Table List */}
       <div className="w-full overflow-x-auto rounded-3xl border border-border/70 bg-card shadow-[var(--shadow-soft)]">
-        <table className="w-full min-w-[640px] text-left text-xs">
+        <table className="w-full min-w-[680px] text-left text-xs">
           <thead className="border-b border-border/70 bg-muted/50 text-muted-foreground">
             <tr>
-              <th className="px-4 py-3 font-semibold">Urutan</th>
+              <th className="px-4 py-3 font-semibold">Urutan Hari</th>
               <th className="px-4 py-3 font-semibold">Judul Modul</th>
-              <th className="px-4 py-3 font-semibold">Akses</th>
-              <th className="px-4 py-3 font-semibold">Deskripsi</th>
-              <th className="px-4 py-3 font-semibold text-right">Aksi & Urutan</th>
+              <th className="px-4 py-3 font-semibold">Akses Keanggotaan</th>
+              <th className="px-4 py-3 font-semibold">Deskripsi Singkat</th>
+              <th className="px-4 py-3 font-semibold">Media Audio/Video</th>
+              <th className="px-4 py-3 font-semibold text-right">Aksi & Reorder</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
             {query.isLoading && (
               <tr>
-                <td colSpan={5} className="py-8 text-center text-muted-foreground">Memuat modul pemulihan…</td>
+                <td colSpan={6} className="py-8 text-center text-muted-foreground">Memuat modul pemulihan 7-Day Healing…</td>
               </tr>
             )}
-            {query.data?.map((m, i) => (
+            {filteredData?.length === 0 && !query.isLoading && (
+              <tr>
+                <td colSpan={6} className="py-8 text-center text-muted-foreground">Tidak ada modul yang cocok.</td>
+              </tr>
+            )}
+            {filteredData?.map((m, i) => (
               <tr key={m.id} className="transition hover:bg-muted/40">
                 <td className="px-4 py-3 font-bold text-primary">Hari {m.order_index}</td>
                 <td className="px-4 py-3 font-semibold text-foreground">{m.title}</td>
                 <td className="px-4 py-3">
-                  <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${m.is_premium ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+                  <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${m.is_premium ? "bg-primary text-primary-foreground shadow-xs" : "bg-muted text-muted-foreground"}`}>
                     {m.is_premium ? "PREMIUM" : "FREE"}
                   </span>
                 </td>
-                <td className="max-w-[200px] truncate px-4 py-3 text-muted-foreground">{m.description || "—"}</td>
+                <td className="max-w-[220px] truncate px-4 py-3 text-muted-foreground">{m.description || "—"}</td>
+                <td className="px-4 py-2 min-w-[180px]">
+                  {m.media_url ? (
+                    <AudioPlayer src={m.media_url} title={m.title} compact />
+                  ) : (
+                    <span className="text-[11px] italic text-muted-foreground">Tanpa media</span>
+                  )}
+                </td>
                 <td className="px-4 py-3 text-right">
                   <div className="flex items-center justify-end gap-1">
-                    <Button size="sm" variant="ghost" disabled={i === 0} onClick={() => moveOrder(m, "up")} className="rounded-full p-1.5" title="Naikkan Urutan">
+                    <Button size="sm" variant="ghost" disabled={i === 0} onClick={() => moveOrder(m, "up")} className="h-8 w-8 rounded-full p-0" title="Naikkan Urutan">
                       <ArrowUp className="h-3.5 w-3.5 text-muted-foreground" />
                     </Button>
-                    <Button size="sm" variant="ghost" disabled={i === (query.data?.length ?? 1) - 1} onClick={() => moveOrder(m, "down")} className="rounded-full p-1.5" title="Turunkan Urutan">
+                    <Button size="sm" variant="ghost" disabled={i === (query.data?.length ?? 1) - 1} onClick={() => moveOrder(m, "down")} className="h-8 w-8 rounded-full p-0" title="Turunkan Urutan">
                       <ArrowDown className="h-3.5 w-3.5 text-muted-foreground" />
                     </Button>
-                    <Button size="sm" variant="ghost" onClick={() => openEditModal(m)} className="rounded-full p-1.5">
-                      <Edit3 className="h-3.5 w-3.5 text-muted-foreground" />
+                    <Button size="sm" variant="ghost" onClick={() => openEditModal(m)} className="h-8 w-8 rounded-full p-0" title="Edit Modul">
+                      <Edit3 className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground" />
                     </Button>
-                    <Button size="sm" variant="ghost" onClick={() => setDeleteConfirmId(m.id)} className="rounded-full p-1.5">
-                      <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                    <Button size="sm" variant="ghost" onClick={() => setDeleteConfirmId(m.id)} className="h-8 w-8 rounded-full p-0 text-destructive hover:bg-destructive/10" title="Hapus Modul">
+                      <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </div>
                 </td>
@@ -502,12 +698,12 @@ function HealingCMS() {
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-2xl">
             <h3 className="font-display font-bold text-foreground">
-              {editingItem ? "Edit Modul Pemulihan" : "Tambah Modul Pemulihan Baru"}
+              {editingItem ? "Edit Modul Pemulihan (7-Day)" : "Tambah Modul Pemulihan Baru"}
             </h3>
 
             <div className="mt-4 space-y-3 text-xs">
               <div className="space-y-1">
-                <label className="font-semibold">Urutan Hari (Order Index):</label>
+                <label className="font-semibold">Urutan Hari (Hari ke-N):</label>
                 <Input type="number" value={form.order_index} onChange={(e) => setForm({ ...form, order_index: Number(e.target.value) })} className="rounded-xl" />
               </div>
 
@@ -518,20 +714,17 @@ function HealingCMS() {
 
               <div className="space-y-1">
                 <label className="font-semibold">Deskripsi Singkat:</label>
-                <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} className="rounded-xl" />
+                <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} placeholder="Tuliskan gambaran singkat modul..." className="rounded-xl" />
               </div>
 
               <div className="space-y-1">
-                <label className="font-semibold">Media URL (Opsional MP3, Google Drive, atau YouTube):</label>
+                <label className="font-semibold">Media Audio/Video URL (Opsional MP3, Google Drive, YouTube):</label>
                 <Input
                   value={form.media_url}
                   onChange={(e) => setForm({ ...form, media_url: e.target.value })}
                   placeholder="https://drive.google.com/... atau https://youtube.com/watch?v=..."
                   className="rounded-xl"
                 />
-                <p className="text-[10px] text-muted-foreground leading-tight">
-                  💡 Mendukung MP3/WAV, Google Drive, dan YouTube.
-                </p>
               </div>
 
               {form.media_url.trim() && (
@@ -547,9 +740,11 @@ function HealingCMS() {
                   id="is_premium"
                   checked={form.is_premium}
                   onChange={(e) => setForm({ ...form, is_premium: e.target.checked })}
-                  className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+                  className="h-4 w-4 rounded border-border text-primary focus:ring-primary cursor-pointer"
                 />
-                <label htmlFor="is_premium" className="font-semibold">Khusus Anggota Premium</label>
+                <label htmlFor="is_premium" className="font-semibold cursor-pointer select-none">
+                  Khusus Anggota Premium (Berlangganan)
+                </label>
               </div>
             </div>
 
@@ -579,7 +774,7 @@ function HealingCMS() {
 }
 
 /* =========================================================================
-   3. Journal Prompts CMS Component
+   3. Journal Prompts (Jurnal R.A.S.A) CMS Component
    ========================================================================= */
 type PromptItem = {
   id: string;
@@ -587,11 +782,23 @@ type PromptItem = {
   question_text: string;
 };
 
+const PRESET_MOODS = [
+  { name: "Cemas", emoji: "😰" },
+  { name: "Sedih", emoji: "🥺" },
+  { name: "Marah", emoji: "😡" },
+  { name: "Kesepian", emoji: "🌌" },
+  { name: "Lelah", emoji: "😮‍💨" },
+  { name: "Tenang", emoji: "🌿" },
+];
+
 function PromptsCMS() {
   const qc = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<PromptItem | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedMoodFilter, setSelectedMoodFilter] = useState<string>("Semua");
 
   const [form, setForm] = useState({
     mood_category: "Cemas",
@@ -606,6 +813,12 @@ function PromptsCMS() {
       return data as PromptItem[];
     },
   });
+
+  const invalidatePromptsQueries = () => {
+    qc.invalidateQueries({ queryKey: ["admin-cms-prompts"] });
+    qc.invalidateQueries({ queryKey: ["journal-prompts"] });
+    qc.invalidateQueries({ queryKey: ["admin-cms-prompts-count"] });
+  };
 
   const openAddModal = () => {
     setEditingItem(null);
@@ -624,7 +837,7 @@ function PromptsCMS() {
 
   const savePrompt = async () => {
     if (!form.question_text.trim()) {
-      toast.error("Kalimat pertanyaan wajib diisi.");
+      toast.error("Kalimat pertanyaan pemandu wajib diisi.");
       return;
     }
 
@@ -641,7 +854,7 @@ function PromptsCMS() {
         console.error("Gagal update pertanyaan:", error);
         return toast.error(`Gagal memperbarui pertanyaan: ${error.message}`);
       }
-      toast.success("Pertanyaan berhasil diperbarui.");
+      toast.success("Pertanyaan pemandu berhasil diperbarui.");
     } else {
       const { error } = await supabase.from("journal_prompts").insert({
         mood_category: form.mood_category.trim(),
@@ -652,67 +865,120 @@ function PromptsCMS() {
         console.error("Gagal insert pertanyaan:", error);
         return toast.error(`Gagal menambahkan pertanyaan: ${error.message}`);
       }
-      toast.success("Pertanyaan baru berhasil ditambahkan.");
+      toast.success("Pertanyaan pemandu baru berhasil ditambahkan.");
     }
 
     setModalOpen(false);
-    qc.invalidateQueries({ queryKey: ["admin-cms-prompts"] });
+    invalidatePromptsQueries();
   };
 
   const deletePrompt = async (id: string) => {
     const { error } = await supabase.from("journal_prompts").delete().eq("id", id);
     if (error) return toast.error("Gagal menghapus pertanyaan.");
-    toast.success("Pertanyaan berhasil dihapus.");
+    toast.success("Pertanyaan pemandu berhasil dihapus.");
     setDeleteConfirmId(null);
-    qc.invalidateQueries({ queryKey: ["admin-cms-prompts"] });
+    invalidatePromptsQueries();
   };
+
+  const filteredData = query.data?.filter((item) => {
+    const matchesSearch =
+      item.question_text.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.mood_category.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesMood =
+      selectedMoodFilter === "Semua" ||
+      item.mood_category.toLowerCase() === selectedMoodFilter.toLowerCase();
+    return matchesSearch && matchesMood;
+  });
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold text-muted-foreground">
-          Kelola pertanyaan pemandu jurnal R.A.S.A berdasarkan mood
-        </p>
-        <Button onClick={openAddModal} className="rounded-full text-xs">
-          <Plus className="mr-1 h-4 w-4" /> Tambah Pertanyaan Baru
+      {/* Controls Bar */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-border/70 bg-card p-3 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Search Box */}
+          <div className="relative min-w-[200px] flex-1 sm:w-64">
+            <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+            <Input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari pertanyaan atau mood..."
+              className="h-8 pl-8 text-xs rounded-xl"
+            />
+          </div>
+          {/* Mood Filter Pills */}
+          <div className="flex flex-wrap items-center gap-1 bg-muted/60 p-1 rounded-xl text-xs font-semibold">
+            <button
+              onClick={() => setSelectedMoodFilter("Semua")}
+              className={`rounded-lg px-2.5 py-1 transition ${
+                selectedMoodFilter === "Semua" ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Semua Mood
+            </button>
+            {PRESET_MOODS.map((m) => (
+              <button
+                key={m.name}
+                onClick={() => setSelectedMoodFilter(m.name)}
+                className={`rounded-lg px-2 py-1 transition flex items-center gap-1 ${
+                  selectedMoodFilter === m.name ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <span>{m.emoji}</span> {m.name}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <Button onClick={openAddModal} className="rounded-full text-xs shrink-0">
+          <Plus className="mr-1.5 h-4 w-4" /> Tambah Pertanyaan Baru
         </Button>
       </div>
 
+      {/* Table List */}
       <div className="w-full overflow-x-auto rounded-3xl border border-border/70 bg-card shadow-[var(--shadow-soft)]">
-        <table className="w-full min-w-[550px] text-left text-xs">
+        <table className="w-full min-w-[600px] text-left text-xs">
           <thead className="border-b border-border/70 bg-muted/50 text-muted-foreground">
             <tr>
-              <th className="px-4 py-3 font-semibold">Kategori Mood</th>
-              <th className="px-4 py-3 font-semibold">Kalimat Pertanyaan Pemandu</th>
-              <th className="px-4 py-3 font-semibold text-right">Aksi</th>
+              <th className="px-4 py-3 font-semibold min-w-[140px]">Kategori Mood</th>
+              <th className="px-4 py-3 font-semibold">Kalimat Pertanyaan Pemandu (Step S: Selami)</th>
+              <th className="px-4 py-3 font-semibold text-right min-w-[90px]">Aksi</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
             {query.isLoading && (
               <tr>
-                <td colSpan={3} className="py-8 text-center text-muted-foreground">Memuat pertanyaan pemandu…</td>
+                <td colSpan={3} className="py-8 text-center text-muted-foreground">Memuat pertanyaan pemandu Jurnal R.A.S.A…</td>
               </tr>
             )}
-            {query.data?.map((p) => (
-              <tr key={p.id} className="transition hover:bg-muted/40">
-                <td className="px-4 py-3">
-                  <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-[10px] font-bold text-primary">
-                    {p.mood_category}
-                  </span>
-                </td>
-                <td className="px-4 py-3 font-medium text-foreground">{p.question_text}</td>
-                <td className="px-4 py-3 text-right">
-                  <div className="flex items-center justify-end gap-1">
-                    <Button size="sm" variant="ghost" onClick={() => openEditModal(p)} className="rounded-full p-2">
-                      <Edit3 className="h-4 w-4 text-muted-foreground" />
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={() => setDeleteConfirmId(p.id)} className="rounded-full p-2">
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
-                  </div>
-                </td>
+            {filteredData?.length === 0 && !query.isLoading && (
+              <tr>
+                <td colSpan={3} className="py-8 text-center text-muted-foreground">Tidak ada pertanyaan yang cocok.</td>
               </tr>
-            ))}
+            )}
+            {filteredData?.map((p) => {
+              const matchedPreset = PRESET_MOODS.find((m) => m.name.toLowerCase() === p.mood_category.toLowerCase());
+              return (
+                <tr key={p.id} className="transition hover:bg-muted/40">
+                  <td className="px-4 py-3">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-3 py-1 text-[11px] font-bold text-primary">
+                      {matchedPreset?.emoji && <span>{matchedPreset.emoji}</span>}
+                      {p.mood_category}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 font-medium text-foreground leading-relaxed">{p.question_text}</td>
+                  <td className="px-4 py-3 text-right">
+                    <div className="flex items-center justify-end gap-1">
+                      <Button size="sm" variant="ghost" onClick={() => openEditModal(p)} className="h-8 w-8 rounded-full p-0" title="Edit Pertanyaan">
+                        <Edit3 className="h-4 w-4 text-muted-foreground hover:text-foreground" />
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => setDeleteConfirmId(p.id)} className="h-8 w-8 rounded-full p-0 text-destructive hover:bg-destructive/10" title="Hapus Pertanyaan">
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -722,18 +988,46 @@ function PromptsCMS() {
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-2xl">
             <h3 className="font-display font-bold text-foreground">
-              {editingItem ? "Edit Pertanyaan Pemandu" : "Tambah Pertanyaan Pemandu Baru"}
+              {editingItem ? "Edit Pertanyaan Pemandu Jurnal" : "Tambah Pertanyaan Pemandu Baru"}
             </h3>
 
             <div className="mt-4 space-y-3 text-xs">
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <label className="font-semibold">Kategori Mood:</label>
-                <Input value={form.mood_category} onChange={(e) => setForm({ ...form, mood_category: e.target.value })} placeholder="Contoh: Cemas, Sedih, Marah, Hampa" className="rounded-xl" />
+                {/* Preset Mood Selector Buttons */}
+                <div className="flex flex-wrap gap-1.5">
+                  {PRESET_MOODS.map((m) => (
+                    <button
+                      type="button"
+                      key={m.name}
+                      onClick={() => setForm({ ...form, mood_category: m.name })}
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold border transition flex items-center gap-1 ${
+                        form.mood_category.toLowerCase() === m.name.toLowerCase()
+                          ? "bg-primary text-primary-foreground border-primary"
+                          : "bg-muted/40 border-border text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      <span>{m.emoji}</span> {m.name}
+                    </button>
+                  ))}
+                </div>
+                <Input
+                  value={form.mood_category}
+                  onChange={(e) => setForm({ ...form, mood_category: e.target.value })}
+                  placeholder="Atau ketik mood kustom..."
+                  className="rounded-xl mt-1"
+                />
               </div>
 
               <div className="space-y-1">
-                <label className="font-semibold">Kalimat Pertanyaan Pemandu:</label>
-                <Textarea value={form.question_text} onChange={(e) => setForm({ ...form, question_text: e.target.value })} rows={4} placeholder="Contoh: Apa sensasi fisik yang terasa di tubuhmu saat ini?" className="rounded-xl" />
+                <label className="font-semibold">Kalimat Pertanyaan Pemandu (Tahap Selami):</label>
+                <Textarea
+                  value={form.question_text}
+                  onChange={(e) => setForm({ ...form, question_text: e.target.value })}
+                  rows={4}
+                  placeholder="Contoh: Apa sensasi fisik yang terasa paling dominan di tubuhmu saat ini?"
+                  className="rounded-xl"
+                />
               </div>
             </div>
 

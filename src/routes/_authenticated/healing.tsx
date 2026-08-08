@@ -197,9 +197,12 @@ function HealingPage() {
 
                   <div className="mt-3 flex items-center gap-3">
                     {locked ? (
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
+                      <Link
+                        to="/upgrade"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary transition hover:underline"
+                      >
                         <Lock className="h-3.5 w-3.5" /> Khusus Anggota Premium
-                      </span>
+                      </Link>
                     ) : (
                       <Button
                         size="sm"
@@ -235,10 +238,10 @@ function HealingPage() {
             Dapatkan akses penuh ke seluruh modul, audio penenang terpandu, dan dinding komunitas anonim.
           </p>
           <Link
-            to="/mentoring"
+            to="/upgrade"
             className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-110"
           >
-            Pelajari Keanggotaan Premium
+            Upgrade Keanggotaan Membership
           </Link>
         </div>
       )}

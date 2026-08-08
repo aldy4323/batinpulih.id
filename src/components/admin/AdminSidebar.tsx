@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, FileText, MessageCircleHeart, ShieldAlert, Leaf, CreditCard, Bot, BookOpen, Compass } from "lucide-react";
+import { LayoutDashboard, Users, FileText, MessageCircleHeart, ShieldAlert, Leaf, CreditCard, Bot, BookOpen, Compass, Headphones } from "lucide-react";
 
 export type AdminTab =
   | "overview"
@@ -31,7 +31,7 @@ export function AdminSidebar({ activeTab, setActiveTab, counts }: AdminSidebarPr
     { id: "transactions" as AdminTab, label: "Membership & Transaksi", icon: CreditCard },
     { id: "ai-monitoring" as AdminTab, label: "AI Chat Monitoring", icon: Bot, liveCount: counts.liveChats },
     { id: "ai-knowledge" as AdminTab, label: "AI Knowledge Base", icon: BookOpen },
-    { id: "cms" as AdminTab, label: "CMS Konten Audio/Modul", icon: FileText },
+    { id: "cms" as AdminTab, label: "CMS Audio, Modul & Jurnal", icon: Headphones },
     { id: "community" as AdminTab, label: "Moderasi Komunitas", icon: ShieldAlert, badge: counts.posts },
   ];
 

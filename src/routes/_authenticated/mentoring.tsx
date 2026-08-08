@@ -9,7 +9,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { createMayarTransaction, formatRupiah } from "@/lib/mayar";
-import { UserTransactionHistory } from "@/components/app/UserTransactionHistory";
 
 export const Route = createFileRoute("/_authenticated/mentoring")({
   head: () => ({
@@ -412,10 +411,6 @@ export function MentoringPage() {
         <span>🔒 Semua sesi bersifat privat, aman, dan rahasia.</span>
       </div>
 
-      {/* User's Combined Realtime Transaction & Booking History */}
-      <div className="max-w-4xl mx-auto">
-        <UserTransactionHistory />
-      </div>
 
       {/* Booking Form Modal */}
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>

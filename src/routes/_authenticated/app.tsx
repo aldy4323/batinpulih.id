@@ -53,61 +53,66 @@ function Dashboard() {
         </p>
       </section>
 
-      {/* Upgrade Membership Prominent Banner */}
-      {!isPremium ? (
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-800 via-teal-900 to-slate-900 p-5 sm:p-6 text-white shadow-xl border border-emerald-500/30 animate-fade-in">
-          <div className="absolute -right-8 -top-8 h-36 w-36 rounded-full bg-emerald-500/20 blur-2xl pointer-events-none" />
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 relative z-10">
-            <div className="space-y-1.5 flex-1">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-0.5 text-xs font-semibold text-emerald-300 border border-emerald-400/30">
-                <Crown className="h-3.5 w-3.5 text-amber-400 fill-amber-400" />
-                <span>Paket Pemulihan VIP</span>
+      {/* Membership Active Status Card */}
+      {(() => {
+        const rawTier = (tierPlan || "free").toLowerCase();
+        const tierInfo =
+          rawTier === "starter"
+            ? {
+                label: "Paket Starter (Trial)",
+                description: "Akses trial 7 hari untuk fitur utama & modul pemulihan.",
+                isPaid: true,
+              }
+            : rawTier === "basic"
+            ? {
+                label: "Paket Basic",
+                description: "Akses modul pemulihan harian & fitur pendampingan.",
+                isPaid: true,
+              }
+            : rawTier === "premium" || rawTier === "vip"
+            ? {
+                label: "Paket Pemulihan VIP",
+                description: "Akses penuh tanpa batas seluruh fitur, audio, & Konsultasi AI 24/7.",
+                isPaid: true,
+              }
+            : {
+                label: "Paket Gratis",
+                description: "Akses fitur dasar & panduan emosional harian.",
+                isPaid: false,
+              };
+
+        return (
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 rounded-3xl border border-emerald-500/20 bg-emerald-500/5 p-4 sm:p-4.5 shadow-xs transition-all hover:border-emerald-500/30">
+            <div className="flex items-center gap-3">
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-emerald-600 text-white shadow-xs">
+                <Crown className="h-5 w-5 fill-emerald-200 text-emerald-100" />
               </div>
-              <h2 className="font-display text-lg sm:text-xl font-bold text-white">Upgrade Membership Teman Pulih</h2>
-              <p className="text-xs sm:text-sm text-emerald-100/80 leading-relaxed">
-                Nikmati Konsultasi AI 24/7 tanpa kuota harian, seluruh modul audio First Aid, dan prioritas respons konselor.
-              </p>
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="font-display text-sm font-bold text-foreground">
+                    Membership: <span className="text-emerald-600 dark:text-emerald-400">{tierInfo.label}</span>
+                  </h2>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    Aktif
+                  </span>
+                </div>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  {tierInfo.description}
+                </p>
+              </div>
             </div>
+
             <Link
               to="/upgrade"
-              className="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 px-5 py-3 text-xs font-bold text-slate-950 shadow-lg transition hover:brightness-110 active:scale-95 cursor-pointer"
+              className="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground transition hover:bg-accent active:scale-95 cursor-pointer shadow-xs"
             >
-              <Zap className="h-4 w-4 fill-current text-slate-950" />
-              <span>Upgrade Membership</span>
-              <ArrowRight className="h-4 w-4" />
+              <span>{tierInfo.isPaid ? "Detail Paket" : "Lihat Opsi Paket"}</span>
+              <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
             </Link>
           </div>
-        </div>
-      ) : (
-        <div className="flex items-center justify-between rounded-3xl border border-primary/30 bg-primary/5 p-4 sm:p-5 shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="grid h-10 w-10 place-items-center rounded-2xl bg-primary text-primary-foreground">
-              <Crown className="h-5 w-5 fill-current" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-display text-sm font-bold text-foreground">
-                  Status Membership: <span className="capitalize">{tierPlan === "premium" ? "Premium VIP" : tierPlan}</span> Aktif
-                </h3>
-                <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-600">Aktif</span>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {tierPlan === "starter"
-                  ? "Kamu menikmati akses paket Starter (Trial 7 Hari)."
-                  : tierPlan === "basic"
-                  ? "Kamu menikmati akses paket Basic (14 Hari)."
-                  : "Kamu menikmati akses penuh seluruh fitur & AI tanpa batas."}
-              </p>
-            </div>
-          </div>
-          <Link
-            to="/upgrade"
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition hover:bg-muted cursor-pointer"
-          >
-            <span>Detail Paket</span>
-          </Link>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Community Activity Realtime Notification Section for User Dashboard */}
       <CommunityNotificationsSection />
