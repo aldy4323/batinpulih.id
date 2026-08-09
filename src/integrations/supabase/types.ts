@@ -233,6 +233,7 @@ export type Database = {
           daily_chat_count: number
           last_chat_reset: string | null
           user_profile_summary: string | null
+          session_started_at: string | null
         }
         Insert: {
           created_at?: string
@@ -248,6 +249,7 @@ export type Database = {
           daily_chat_count?: number
           last_chat_reset?: string | null
           user_profile_summary?: string | null
+          session_started_at?: string | null
         }
         Update: {
           created_at?: string
@@ -263,6 +265,7 @@ export type Database = {
           daily_chat_count?: number
           last_chat_reset?: string | null
           user_profile_summary?: string | null
+          session_started_at?: string | null
         }
         Relationships: []
       }

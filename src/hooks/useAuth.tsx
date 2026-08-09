@@ -15,6 +15,7 @@ export type Profile = {
   daily_chat_count?: number;
   last_chat_reset?: string | null;
   user_profile_summary?: string | null;
+  session_started_at?: string | null;
   pin_hash: string | null;
   is_banned?: boolean;
   created_at: string;
@@ -217,10 +218,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     document.addEventListener("visibilitychange", handleVisibility);
     window.addEventListener("teman_pulih_membership_updated", handleFocus);
 
+    // Realtime postgres changes subscription on profiles table for logged-in user
+    const profileChannel = supabase
+      .channel(`public-profiles-user-${session.user.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "profiles",
+          filter: `id=eq.${session.user.id}`,
+        },
+        () => {
+          void loadProfile(session.user.id);
+          window.dispatchEvent(new Event("teman_pulih_membership_updated"));
+        }
+      )
+      .subscribe();
+
     return () => {
       window.removeEventListener("focus", handleFocus);
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("teman_pulih_membership_updated", handleFocus);
+      supabase.removeChannel(profileChannel);
     };
   }, [session?.user?.id]);
 

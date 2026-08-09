@@ -3,10 +3,10 @@ import { useState, useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Sparkles, Send, HeartHandshake, User as UserIcon, AlertCircle, Zap, RotateCcw, Trash2 } from "lucide-react";
+import { Sparkles, Send, HeartHandshake, User as UserIcon, AlertCircle, Zap, RotateCcw, Trash2, Clock, Crown } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
-import { sendAIChatMessage, getRemainingResetTime, type ChatMessage } from "@/lib/ai-agent";
+import { sendAIChatMessage, getRemainingResetTime, getSessionLimit, type ChatMessage } from "@/lib/ai-agent";
 import { getActiveSessionId, setActiveSessionId, fetchAIMessagesForSession, deleteAISession } from "@/lib/ai-session-store";
 
 interface AIChatDialogProps {
@@ -33,7 +33,8 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const isFreeUser = !isPremium || tierPlan === "free";
+  const effectiveTier = tierPlan?.toLowerCase() || "free";
+  const sessionLimit = getSessionLimit(effectiveTier);
   const currentDailyCount = profile?.daily_chat_count || 0;
   const resetInfo = getRemainingResetTime(profile?.last_chat_reset);
 
@@ -62,6 +63,17 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
     void loadActiveSession();
   }, [open]);
 
+  // Close limit modal and unlock chat when tier is upgraded
+  const prevTierRef = useRef(effectiveTier);
+  useEffect(() => {
+    if (prevTierRef.current !== effectiveTier) {
+      if (currentDailyCount < sessionLimit) {
+        setLimitModalOpen(false);
+      }
+      prevTierRef.current = effectiveTier;
+    }
+  }, [effectiveTier, currentDailyCount, sessionLimit]);
+
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
@@ -73,7 +85,7 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
     const activeEmail = user?.email || profile?.email || undefined;
     const activeName = profile?.full_name || user?.user_metadata?.full_name || (user?.email ? user.email.split("@")[0] : undefined);
 
-    if (isFreeUser && currentDailyCount >= 5) {
+    if (currentDailyCount >= sessionLimit) {
       setLimitModalOpen(true);
       return;
     }
@@ -110,6 +122,10 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
   };
 
   const handleCreateNewSession = () => {
+    if (currentDailyCount >= sessionLimit) {
+      setLimitModalOpen(true);
+      return;
+    }
     setActiveSessionId(null);
     setSessionId(undefined);
     setMessages([
@@ -156,9 +172,9 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
                   </span>
                 </DialogTitle>
                 <DialogDescription className="text-xs text-muted-foreground">
-                  {isFreeUser
-                    ? `Kuota Sesi: ${Math.min(currentDailyCount, 5)}/5 (Reset 5 jam sekali)`
-                    : `Membership ${tierPlan.toUpperCase()} (Sesi Tanpa Batas)`}
+                  {effectiveTier === "free"
+                    ? `Sisa Sesi Hari Ini: ${Math.max(0, sessionLimit - currentDailyCount)}/${sessionLimit} (Reset 00:01 WIB)`
+                    : `Paket ${effectiveTier.toUpperCase()} (${sessionLimit} Sesi/Hari · Reset 00:01 WIB)`}
                 </DialogDescription>
               </div>
             </div>
@@ -182,7 +198,7 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
               >
                 <Trash2 className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Hapus</span>
               </Button>
-              {isFreeUser && (
+              {effectiveTier !== "premium" && (
                 <Button
                   variant="outline"
                   size="sm"
@@ -243,25 +259,27 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
 
           {/* Input Box */}
           <div className="p-4 border-t border-border/70 bg-card shrink-0">
-            {isFreeUser && currentDailyCount >= 5 ? (
-              <div className="rounded-2xl bg-amber-500/10 border border-amber-500/30 p-3 text-center text-xs text-amber-800 dark:text-amber-200 space-y-2">
+            {currentDailyCount >= sessionLimit ? (
+              <div className="rounded-2xl bg-amber-500/10 border border-amber-500/30 p-3.5 text-center text-xs text-amber-800 dark:text-amber-200 space-y-2">
                 <p className="font-semibold flex items-center justify-center gap-1.5">
                   <AlertCircle className="h-4 w-4 text-amber-500" />
-                  Batas 5 sesi gratis kamu telah tercapai.
+                  Limit {sessionLimit} sesi harian kamu sudah habis.
                 </p>
                 <p className="text-[11px] text-muted-foreground">
-                  Reset otomatis dalam <strong>{resetInfo.formatted}</strong>.
+                  Sesi baru terbuka otomatis pada pukul <strong>00:01 WIB</strong> (dalam {resetInfo.formatted}).
                 </p>
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    onOpenChange(false);
-                    navigate({ to: "/upgrade" });
-                  }}
-                  className="rounded-full text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white"
-                >
-                  <Sparkles className="mr-1 h-3.5 w-3.5" /> Upgrade Paket Sekarang
-                </Button>
+                {effectiveTier !== "premium" && (
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      onOpenChange(false);
+                      navigate({ to: "/upgrade" });
+                    }}
+                    className="mt-1 rounded-full text-xs font-bold gap-1"
+                  >
+                    <Crown className="h-3.5 w-3.5" /> Upgrade Ke Premium Sekarang
+                  </Button>
+                )}
               </div>
             ) : (
               <form
@@ -294,32 +312,36 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
       {/* Limit Modal Exceeded */}
       <Dialog open={limitModalOpen} onOpenChange={setLimitModalOpen}>
         <DialogContent className="max-w-md rounded-3xl p-6 text-center">
-          <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-amber-500/10 text-amber-600">
+          <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-rose-500/10 text-rose-600">
             <AlertCircle className="h-7 w-7" />
           </div>
           <DialogTitle className="mt-4 font-display text-xl font-bold">
-            Batas 5 Sesi Gratis Tercapai
+            Limit Sesi Harian Tercapai 🔒
           </DialogTitle>
           <DialogDescription className="mt-2 text-xs sm:text-sm leading-relaxed text-muted-foreground">
-            Batas 5 sesi gratis kamu sudah tercapai. Sesi akan di-reset otomatis dalam <strong>{resetInfo.formatted}</strong> (setiap 5 jam sekali). Agar proses pemulihan emosimu tidak terputus, yuk upgrade ke Paket Membership!
+            Limit <strong>{sessionLimit} sesi</strong> harian untuk paket <strong className="capitalize text-foreground">{effectiveTier === "free" ? "Gratis" : effectiveTier}</strong> kamu sudah tercapai. Sesi ini telah ditutup.
+            <br /><br />
+            Sesi baru akan otomatis terbuka kembali pada pukul <strong>00:01 WIB</strong> (dalam <strong>{resetInfo.formatted}</strong>).
           </DialogDescription>
           <div className="mt-6 flex flex-col gap-2">
+            {effectiveTier !== "premium" && (
+              <Button
+                onClick={() => {
+                  setLimitModalOpen(false);
+                  onOpenChange(false);
+                  navigate({ to: "/upgrade" });
+                }}
+                className="rounded-full py-5 text-xs font-bold gap-1.5"
+              >
+                <Crown className="h-4 w-4" /> Upgrade Ke Premium (Tanpa Menunggu)
+              </Button>
+            )}
             <Button
-              onClick={() => {
-                setLimitModalOpen(false);
-                onOpenChange(false);
-                navigate({ to: "/upgrade" });
-              }}
-              className="rounded-full py-5 text-xs font-semibold"
-            >
-              <Sparkles className="mr-1.5 h-4 w-4" /> Upgrade Paket Sekarang
-            </Button>
-            <Button
-              variant="ghost"
+              variant="outline"
               onClick={() => setLimitModalOpen(false)}
               className="rounded-full text-xs"
             >
-              Nanti Saja
+              Menunggu Reset Jam 00:01 WIB
             </Button>
           </div>
         </DialogContent>

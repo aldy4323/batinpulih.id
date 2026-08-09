@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { PIN_SESSION_KEY } from "@/lib/pin";
 import { fetchUserCommunityNotifications } from "@/lib/communityNotifications";
 import { NotificationHistoryModal } from "@/components/app/NotificationHistoryModal";
+import { MembershipExpiryBanner } from "@/components/app/MembershipExpiryBanner";
 
 const NAV = [
   { to: "/app", label: "Beranda", icon: Home },
@@ -135,6 +136,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
+
+      {/* Membership Expiry Notification Banner */}
+      <MembershipExpiryBanner />
 
       <main className={`mx-auto ${containerClass} px-4 py-5 transition-all duration-300`}>
         <p className="sr-only">{profile?.email}</p>

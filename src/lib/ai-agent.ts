@@ -9,22 +9,75 @@ export type ChatMessage = {
   created_at: string;
 };
 
-export const FIVE_HOURS_MS = 5 * 60 * 60 * 1000;
+// ── Tier configuration ──────────────────────────────────────────────────────
+export const TIER_SESSION_LIMITS: Record<string, number> = {
+  free: 1,
+  starter: 5,
+  basic: 10,
+  premium: 20,
+};
 
-export function getRemainingResetTime(lastReset?: string | null): { hours: number; minutes: number; formatted: string } {
-  if (!lastReset) {
-    return { hours: 5, minutes: 0, formatted: "5 jam" };
-  }
-  const lastTime = new Date(lastReset).getTime();
-  if (isNaN(lastTime)) {
-    return { hours: 5, minutes: 0, formatted: "5 jam" };
-  }
-  const elapsed = Date.now() - lastTime;
-  const remainingMs = Math.max(0, FIVE_HOURS_MS - elapsed);
+export const TIER_SESSION_DURATION_MINUTES: Record<string, number> = {
+  free: 30,
+  starter: 45,
+  basic: 60,
+  premium: 90,
+};
+
+export function getSessionLimit(tier: string): number {
+  return TIER_SESSION_LIMITS[tier.toLowerCase()] ?? 2;
+}
+
+export function getSessionDurationMinutes(tier: string): number {
+  return TIER_SESSION_DURATION_MINUTES[tier.toLowerCase()] ?? 30;
+}
+
+// ── WIB (UTC+7) 00:01 reset helper ───────────────────────────────────────
+export function getNextMidnightWIB(): Date {
+  // WIB = UTC+7
+  const now = new Date();
+  const wibOffset = 7 * 60; // minutes
+  const wibNow = new Date(now.getTime() + wibOffset * 60 * 1000);
   
+  // Target 00:01:00 WIB
+  let resetWib = new Date(
+    Date.UTC(wibNow.getUTCFullYear(), wibNow.getUTCMonth(), wibNow.getUTCDate(), 0, 1, 0)
+  );
+
+  // If already past 00:01 WIB today, set target to 00:01 WIB tomorrow
+  if (wibNow.getTime() >= resetWib.getTime()) {
+    resetWib = new Date(
+      Date.UTC(wibNow.getUTCFullYear(), wibNow.getUTCMonth(), wibNow.getUTCDate() + 1, 0, 1, 0)
+    );
+  }
+
+  // Convert back to UTC
+  return new Date(resetWib.getTime() - wibOffset * 60 * 1000);
+}
+
+export function isNewDayWIB(lastReset?: string | null): boolean {
+  if (!lastReset) return true;
+  const lastTime = new Date(lastReset).getTime();
+  if (isNaN(lastTime)) return true;
+
+  const wibOffset = 7 * 60 * 60 * 1000; // 7 hours in ms
+  const nowWIB = new Date(Date.now() + wibOffset);
+  const lastWIB = new Date(lastTime + wibOffset);
+
+  return (
+    nowWIB.getUTCFullYear() !== lastWIB.getUTCFullYear() ||
+    nowWIB.getUTCMonth() !== lastWIB.getUTCMonth() ||
+    nowWIB.getUTCDate() !== lastWIB.getUTCDate()
+  );
+}
+
+export function getRemainingResetTime(_lastReset?: string | null): { hours: number; minutes: number; formatted: string } {
+  const nextMidnight = getNextMidnightWIB();
+  const remainingMs = Math.max(0, nextMidnight.getTime() - Date.now());
+
   const hours = Math.floor(remainingMs / (1000 * 60 * 60));
   const minutes = Math.floor((remainingMs % (1000 * 60 * 60)) / (1000 * 60));
-  
+
   if (hours === 0 && minutes === 0) {
     return { hours: 0, minutes: 0, formatted: "kurang dari 1 menit" };
   }
@@ -34,90 +87,173 @@ export function getRemainingResetTime(lastReset?: string | null): { hours: numbe
   return { hours, minutes, formatted: `${hours} jam ${minutes} menit` };
 }
 
+// ── Session time remaining ────────────────────────────────────────────────
+export function getSessionSecondsRemaining(sessionStartedAt?: string | null, tier = "free"): number {
+  if (!sessionStartedAt) return getSessionDurationMinutes(tier) * 60;
+  const startTime = new Date(sessionStartedAt).getTime();
+  if (isNaN(startTime)) return getSessionDurationMinutes(tier) * 60;
+  const durationMs = getSessionDurationMinutes(tier) * 60 * 1000;
+  const elapsed = Date.now() - startTime;
+  return Math.max(0, Math.ceil((durationMs - elapsed) / 1000));
+}
+
+export function isSessionExpired(sessionStartedAt?: string | null, tier = "free"): boolean {
+  return getSessionSecondsRemaining(sessionStartedAt, tier) <= 0;
+}
+
+// ── Daily chat limit check & session management ───────────────────────────
 export async function checkAndIncrementDailyChatLimit(userId: string): Promise<{
   allowed: boolean;
   tierPlan: string;
   dailyCount: number;
   remaining: number;
   lastResetIso?: string;
+  isSessionActive?: boolean;
 }> {
   const nowIso = new Date().toISOString();
 
   try {
     const { data: profile, error } = await supabase
       .from("profiles")
-      .select("tier_plan, tier_expires_at, daily_chat_count, last_chat_reset")
+      .select("tier_plan, tier_expires_at, daily_chat_count, last_chat_reset, session_started_at")
       .eq("id", userId)
       .single();
 
     if (error || !profile) {
-      return { allowed: true, tierPlan: "free", dailyCount: 0, remaining: 5, lastResetIso: nowIso };
+      return { allowed: true, tierPlan: "free", dailyCount: 0, remaining: getSessionLimit("free"), lastResetIso: nowIso };
     }
 
-    // Check tier expiration — also write the downgrade to DB if expired
-    let currentTier = profile.tier_plan || "free";
+    // Check tier expiration
+    let currentTier = (profile.tier_plan || "free").toLowerCase();
     if (
       currentTier !== "free" &&
       profile.tier_expires_at &&
       new Date(profile.tier_expires_at) < new Date()
     ) {
       currentTier = "free";
-      // Asynchronously expire in DB (don't await to avoid blocking chat)
       void checkAndExpireUserMembership(userId);
-    }
-
-    // Paid tiers are unlimited
-    if (currentTier !== "free") {
-      return { allowed: true, tierPlan: currentTier, dailyCount: profile.daily_chat_count || 0, remaining: 999, lastResetIso: profile.last_chat_reset || nowIso };
     }
 
     let currentCount = profile.daily_chat_count || 0;
     let lastResetIso = profile.last_chat_reset || "";
 
-    let lastResetTime = lastResetIso ? new Date(lastResetIso).getTime() : 0;
-    if (isNaN(lastResetTime)) lastResetTime = 0;
-
-    const elapsed = Date.now() - lastResetTime;
-
-    // Reset limit if 5 hours have passed or if lastReset was never set
-    if (!lastResetIso || elapsed >= FIVE_HOURS_MS) {
+    // Reset if new day in WIB
+    if (isNewDayWIB(lastResetIso)) {
       currentCount = 0;
       lastResetIso = nowIso;
       await supabase
         .from("profiles")
-        .update({ daily_chat_count: 0, last_chat_reset: nowIso })
+        .update({ daily_chat_count: 0, last_chat_reset: nowIso, session_started_at: null })
         .eq("id", userId);
     }
 
-    // Free tier limit = 5 chats / 5-hour window
-    const SESSION_LIMIT = 5;
-    if (currentCount >= SESSION_LIMIT) {
+    const limit = getSessionLimit(currentTier);
+
+    // If session_started_at is set, ensure daily_chat_count in DB is at least 1 for this active session
+    if (profile.session_started_at && currentCount === 0) {
+      currentCount = 1;
+      await supabase
+        .from("profiles")
+        .update({ daily_chat_count: 1 })
+        .eq("id", userId);
+    }
+
+    // Check if user currently has an unexpired active session running
+    let isSessionActive = false;
+    if (profile.session_started_at) {
+      const remainingSecs = getSessionSecondsRemaining(profile.session_started_at, currentTier);
+      if (remainingSecs > 0) {
+        isSessionActive = true;
+      } else {
+        // Session expired, clear session_started_at
+        await supabase
+          .from("profiles")
+          .update({ session_started_at: null })
+          .eq("id", userId);
+      }
+    }
+
+    // If an active session is currently running, allowed = true
+    if (isSessionActive) {
       return {
-        allowed: false,
-        tierPlan: "free",
+        allowed: true,
+        tierPlan: currentTier,
         dailyCount: currentCount,
-        remaining: 0,
+        remaining: Math.max(0, limit - currentCount),
         lastResetIso,
+        isSessionActive: true,
       };
     }
 
-    // Increment count
-    const newCount = currentCount + 1;
-    await supabase
-      .from("profiles")
-      .update({ daily_chat_count: newCount, last_chat_reset: lastResetIso })
-      .eq("id", userId);
+    // If no active session, check if user reached daily limit
+    if (currentCount >= limit) {
+      return {
+        allowed: false,
+        tierPlan: currentTier,
+        dailyCount: currentCount,
+        remaining: 0,
+        lastResetIso,
+        isSessionActive: false,
+      };
+    }
 
     return {
       allowed: true,
-      tierPlan: "free",
-      dailyCount: newCount,
-      remaining: SESSION_LIMIT - newCount,
+      tierPlan: currentTier,
+      dailyCount: currentCount,
+      remaining: limit - currentCount,
       lastResetIso,
+      isSessionActive: false,
     };
   } catch (err) {
-    console.warn("Error checking 5-hour chat limit:", err);
-    return { allowed: true, tierPlan: "free", dailyCount: 0, remaining: 5, lastResetIso: nowIso };
+    console.warn("Error checking daily session limit:", err);
+    return { allowed: true, tierPlan: "free", dailyCount: 0, remaining: getSessionLimit("free"), lastResetIso: nowIso };
+  }
+}
+
+/** Mark session start — called once on first message of a new session */
+export async function startConsultationSession(userId: string): Promise<void> {
+  try {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("daily_chat_count, last_chat_reset, session_started_at")
+      .eq("id", userId)
+      .single();
+
+    let currentCount = profile?.daily_chat_count || 0;
+    const lastReset = profile?.last_chat_reset;
+
+    if (isNewDayWIB(lastReset)) {
+      currentCount = 0;
+    }
+
+    // Ensure count increases if not already counted for this session
+    const nextCount = profile?.session_started_at ? Math.max(1, currentCount) : currentCount + 1;
+
+    await supabase
+      .from("profiles")
+      .update({
+        session_started_at: new Date().toISOString(),
+        daily_chat_count: nextCount,
+        last_chat_reset: new Date().toISOString(),
+      })
+      .eq("id", userId);
+  } catch (err) {
+    console.warn("Could not mark session start:", err);
+  }
+}
+
+/** End session — clear session_started_at */
+export async function endConsultationSession(userId: string, _currentCount?: number): Promise<void> {
+  try {
+    await supabase
+      .from("profiles")
+      .update({
+        session_started_at: null,
+      })
+      .eq("id", userId);
+  } catch (err) {
+    console.warn("Could not end session:", err);
   }
 }
 
@@ -149,10 +285,15 @@ export async function sendAIChatMessage({
   // 1. Check daily chat limit
   const dailyCheck = isRealUser 
     ? await checkAndIncrementDailyChatLimit(validUserId)
-    : { allowed: true, tierPlan: "free", dailyCount: 0, remaining: 99 };
+    : { allowed: true, tierPlan: "free", dailyCount: 0, remaining: 99, isSessionActive: true };
 
   if (!dailyCheck.allowed) {
     throw new Error("CHAT_LIMIT_EXHAUSTED");
+  }
+
+  // If this message starts a new session, record session start server-side
+  if (isRealUser && !dailyCheck.isSessionActive) {
+    await startConsultationSession(validUserId);
   }
 
   // Ensure profile row exists for real users
