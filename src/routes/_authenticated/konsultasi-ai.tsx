@@ -128,6 +128,7 @@ function KonsultasiAIPage() {
   // If user has session_started_at set, current session counts as 1 used session today
   const currentDailyCount = profile?.session_started_at ? Math.max(1, dbDailyCount) : dbDailyCount;
   const remainingSessions = Math.max(0, sessionLimit - currentDailyCount);
+  const isSessionRunning = sessionActive && !sessionEnded;
   const isQuotaExhausted = remainingSessions <= 0 && !sessionActive;
 
   const resetInfo = getRemainingResetTime(profile?.last_chat_reset);
@@ -179,13 +180,14 @@ function KonsultasiAIPage() {
     }
   }, [effectiveTier, remainingSessions]);
 
-  // Load persistent active session on mount
+  // Load persistent active session on mount or user change
   useEffect(() => {
     async function loadActiveSession() {
-      const activeId = getActiveSessionId();
+      if (!user?.id) return;
+      const activeId = getActiveSessionId(user.id);
       if (activeId) {
         try {
-          const storedMsgs = await fetchAIMessagesForSession(activeId);
+          const storedMsgs = await fetchAIMessagesForSession(activeId, [], user.id);
           if (storedMsgs && storedMsgs.length > 0) {
             setSessionId(activeId);
             setMessages(
@@ -207,15 +209,27 @@ function KonsultasiAIPage() {
                 setSessionEnded(true);
               }
             }
+          } else {
+            // No messages for this user in stored activeId, reset
+            setActiveSessionId(null, user.id);
+            setSessionId(undefined);
+            const welcome = buildWelcomeMessage(effectiveTier, currentDailyCount + 1, sessionLimit);
+            setMessages([welcome]);
           }
         } catch (e) {
           console.warn("Failed to load persistent active chat session:", e);
         }
+      } else {
+        // Reset state for user without an active session
+        setSessionId(undefined);
+        setSessionActive(false);
+        setSessionEnded(false);
+        const welcome = buildWelcomeMessage(effectiveTier, currentDailyCount + 1, sessionLimit);
+        setMessages([welcome]);
       }
     }
     void loadActiveSession();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [user?.id, profile?.session_started_at, effectiveTier, currentDailyCount, sessionLimit]);
 
   // Scroll to bottom
   useEffect(() => {
@@ -299,22 +313,26 @@ function KonsultasiAIPage() {
 
     const activeUserId = user?.id || "guest-user";
     const activeEmail = user?.email || profile?.email || undefined;
-    const activeName =
-      profile?.full_name ||
-      user?.user_metadata?.full_name ||
-      (user?.email ? user.email.split("@")[0] : undefined);
+    const activeName = profile?.full_name || user?.user_metadata?.full_name || (user?.email ? user.email.split("@")[0] : undefined);
 
-    if (!textToSend) setInput("");
-    setSending(true);
-
-    // If this is the very first message, start the session timer
-    const isFirstMessage = !sessionActive;
-    if (isFirstMessage && user?.id) {
+    // If starting first message in session, mark session active & set timer
+    if (!sessionActive) {
       setSessionActive(true);
-      setSessionSecondsLeft(sessionDurationMin * 60);
-      sessionEndedRef.current = false;
-      void startConsultationSession(user.id);
+      setSessionOpeningModal(true);
     }
+
+    const isFirstUserMsg = !messages.some((m) => m.sender === "user");
+
+    const userMsgPlaceholder: ChatMessage = {
+      id: `u-${Date.now()}`,
+      sender: "user",
+      content: text,
+      created_at: new Date().toISOString(),
+    };
+
+    setMessages((prev) => [...prev, userMsgPlaceholder]);
+    setInput("");
+    setSending(true);
 
     try {
       const res = await sendAIChatMessage({
@@ -327,7 +345,7 @@ function KonsultasiAIPage() {
       });
 
       setSessionId(res.sessionId);
-      setActiveSessionId(res.sessionId);
+      setActiveSessionId(res.sessionId, user?.id);
       setMessages((prev) => [...prev, res.userMessage, res.assistantMessage]);
       void refresh();
     } catch (err: unknown) {
@@ -342,10 +360,27 @@ function KonsultasiAIPage() {
     }
   };
 
+  const handleEndSession = async () => {
+    if (timerRef.current) clearInterval(timerRef.current);
+    setSessionActive(false);
+    setSessionEnded(true);
+    sessionEndedRef.current = true;
+    if (user?.id) {
+      await endConsultationSession(user.id, currentDailyCount);
+      await refresh();
+    }
+    setSessionClosingModal(true);
+    toast.success("Sesi konsultasi telah diselesaikan.");
+  };
+
   const handleCreateNewSession = () => {
+    if (sessionActive && !sessionEnded) {
+      toast.error("Sesi konsultasi sedang berlangsung. Selesaikan sesi ini terlebih dahulu sebelum memulai sesi baru.");
+      return;
+    }
     // Clear timer
     if (timerRef.current) clearInterval(timerRef.current);
-    setActiveSessionId(null);
+    setActiveSessionId(null, user?.id);
     setSessionId(undefined);
     setSessionActive(false);
     setSessionEnded(false);
@@ -359,12 +394,16 @@ function KonsultasiAIPage() {
   const handleDeleteSession = async () => {
     if (sessionId) await deleteAISession(sessionId);
     if (timerRef.current) clearInterval(timerRef.current);
-    setActiveSessionId(null);
+    setActiveSessionId(null, user?.id);
     setSessionId(undefined);
     setSessionActive(false);
     setSessionEnded(false);
     setSessionSecondsLeft(sessionDurationMin * 60);
     sessionEndedRef.current = false;
+    if (user?.id) {
+      await endConsultationSession(user.id, currentDailyCount);
+      await refresh();
+    }
     const welcome = buildWelcomeMessage(effectiveTier, currentDailyCount + 1, sessionLimit);
     setMessages([welcome]);
     setDeleteModalOpen(false);
@@ -386,10 +425,10 @@ function KonsultasiAIPage() {
 
   const handleSelectSessionFromHistory = async (targetSessionId: string) => {
     try {
-      const msgs = await fetchAIMessagesForSession(targetSessionId);
+      const msgs = await fetchAIMessagesForSession(targetSessionId, [], user?.id);
       if (msgs && msgs.length > 0) {
         setSessionId(targetSessionId);
-        setActiveSessionId(targetSessionId);
+        setActiveSessionId(targetSessionId, user?.id);
         setMessages(
           msgs.map((m) => ({
             id: m.id,
@@ -413,7 +452,7 @@ function KonsultasiAIPage() {
     await deleteAISession(targetSessionId);
     setHistorySessions((prev) => prev.filter((s) => s.id !== targetSessionId));
     if (sessionId === targetSessionId) {
-      setActiveSessionId(null);
+      setActiveSessionId(null, user?.id);
       setSessionId(undefined);
       const welcome = buildWelcomeMessage(effectiveTier, currentDailyCount + 1, sessionLimit);
       setMessages([welcome]);
@@ -477,12 +516,32 @@ function KonsultasiAIPage() {
             >
               <History className="h-3.5 w-3.5 text-primary" /> Riwayat Chat
             </Button>
+
+            {isSessionRunning && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void handleEndSession()}
+                className="rounded-full text-xs gap-1.5 border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 font-semibold shadow-2xs"
+                title="Selesaikan sesi konsultasi yang sedang berlangsung"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> Akhiri Sesi
+              </Button>
+            )}
+
             <Button
               variant="outline"
               size="sm"
               onClick={handleCreateNewSession}
-              disabled={isQuotaExhausted}
-              className="rounded-full text-xs gap-1.5 border-border/80 hover:bg-muted"
+              disabled={isQuotaExhausted || isSessionRunning}
+              title={
+                isSessionRunning
+                  ? "Sesi sedang berlangsung. Selesaikan sesi ini terlebih dahulu untuk membuat sesi baru."
+                  : isQuotaExhausted
+                  ? "Kuota harian telah habis."
+                  : "Mulai Sesi Baru"
+              }
+              className="rounded-full text-xs gap-1.5 border-border/80 hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <RotateCcw className="h-3.5 w-3.5" /> Sesi Baru
             </Button>
@@ -939,11 +998,22 @@ function KonsultasiAIPage() {
                 handleCreateNewSession();
                 setHistoryModalOpen(false);
               }}
-              disabled={isQuotaExhausted}
-              className="w-full justify-start rounded-2xl text-xs gap-2 py-5 border-dashed border-primary/40 text-primary hover:bg-primary-soft/40 cursor-pointer"
+              disabled={isQuotaExhausted || isSessionRunning}
+              title={
+                isSessionRunning
+                  ? "Sesi sedang berlangsung. Selesaikan sesi ini terlebih dahulu."
+                  : isQuotaExhausted
+                  ? "Kuota harian telah habis."
+                  : "Mulai sesi baru"
+              }
+              className="w-full justify-start rounded-2xl text-xs gap-2 py-5 border-dashed border-primary/40 text-primary hover:bg-primary-soft/40 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Plus className="h-4 w-4" /> Mulai Sesi Konsultasi Baru
-              {isQuotaExhausted && <span className="ml-auto text-[10px] opacity-60">(kuota habis)</span>}
+              {isSessionRunning ? (
+                <span className="ml-auto text-[10px] text-amber-600 dark:text-amber-400 font-semibold">(Sesi sedang berlangsung)</span>
+              ) : isQuotaExhausted ? (
+                <span className="ml-auto text-[10px] opacity-60">(kuota habis)</span>
+              ) : null}
             </Button>
 
             {loadingHistory ? (

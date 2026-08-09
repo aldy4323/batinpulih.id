@@ -15,6 +15,7 @@ export type ChatMessageRow = {
   sender: "user" | "assistant";
   content: string;
   created_at: string;
+  user_id?: string;
 };
 
 // ─── Presence & Realtime Chat Streaming (Live Monitoring) ─────────────────────
@@ -516,11 +517,15 @@ const INITIAL_SEED_MESSAGES: Record<string, ChatMessageRow[]> = {
 };
 
 // Local storage helper functions
-function getLocalSessions(): SessionWithProfile[] {
+function getLocalSessions(userId?: string): SessionWithProfile[] {
   if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(LOCAL_SESSIONS_KEY);
-    return raw ? JSON.parse(raw) : [];
+    const sessions: SessionWithProfile[] = raw ? JSON.parse(raw) : [];
+    if (userId) {
+      return sessions.filter((s) => s.user_id === userId);
+    }
+    return sessions;
   } catch {
     return [];
   }
@@ -535,11 +540,15 @@ function saveLocalSessions(sessions: SessionWithProfile[]) {
   }
 }
 
-function getLocalMessages(): ChatMessageRow[] {
+function getLocalMessages(userId?: string): ChatMessageRow[] {
   if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(LOCAL_MESSAGES_KEY);
-    return raw ? JSON.parse(raw) : [];
+    const msgs: ChatMessageRow[] = raw ? JSON.parse(raw) : [];
+    if (userId) {
+      return msgs.filter((m) => m.user_id === userId);
+    }
+    return msgs;
   } catch {
     return [];
   }
@@ -556,17 +565,32 @@ function saveLocalMessages(messages: ChatMessageRow[]) {
 
 const ACTIVE_SESSION_KEY = "teman_pulih_active_chat_session_id";
 
-export function getActiveSessionId(): string | null {
+export function getActiveSessionId(userId?: string): string | null {
   if (typeof window === "undefined") return null;
+  if (userId) {
+    const userKey = `${ACTIVE_SESSION_KEY}_${userId}`;
+    return localStorage.getItem(userKey);
+  }
   return localStorage.getItem(ACTIVE_SESSION_KEY);
 }
 
-export function setActiveSessionId(sessionId: string | null) {
+export function setActiveSessionId(sessionId: string | null, userId?: string) {
   if (typeof window === "undefined") return;
-  if (sessionId) {
-    localStorage.setItem(ACTIVE_SESSION_KEY, sessionId);
+  if (userId) {
+    const userKey = `${ACTIVE_SESSION_KEY}_${userId}`;
+    if (sessionId) {
+      localStorage.setItem(userKey, sessionId);
+      localStorage.setItem(ACTIVE_SESSION_KEY, sessionId);
+    } else {
+      localStorage.removeItem(userKey);
+      localStorage.removeItem(ACTIVE_SESSION_KEY);
+    }
   } else {
-    localStorage.removeItem(ACTIVE_SESSION_KEY);
+    if (sessionId) {
+      localStorage.setItem(ACTIVE_SESSION_KEY, sessionId);
+    } else {
+      localStorage.removeItem(ACTIVE_SESSION_KEY);
+    }
   }
 }
 
@@ -850,10 +874,10 @@ export async function fetchUserAISessions(userId: string): Promise<SessionWithPr
     console.warn("fetchUserAISessions mood_entries error:", mErr);
   }
 
-  // 3. Fetch from local storage sessions matching user
-  const localSessions = getLocalSessions();
+  // 3. Fetch from local storage sessions matching user strictly
+  const localSessions = getLocalSessions(userId);
   for (const s of localSessions) {
-    if (s.user_id === userId || !s.user_id || s.user_id === "guest-user") {
+    if (s.user_id === userId) {
       if (!sessionMap.has(s.id)) {
         sessionMap.set(s.id, s);
       }
@@ -904,25 +928,29 @@ function getLiveRealtimeMessages(sessionId: string, extraKeys: string[] = []): C
 // Fetch messages for a specific AI session
 export async function fetchAIMessagesForSession(
   sessionId: string,
-  extraKeys: string[] = []
+  extraKeys: string[] = [],
+  userId?: string
 ): Promise<ChatMessageRow[]> {
   if (!sessionId) return [];
   const messagesMap = new Map<string, ChatMessageRow>();
 
-  // 1. Check seed messages
-  if (INITIAL_SEED_MESSAGES[sessionId]) {
+  // 1. Seed messages: ONLY load seed messages if NO userId is specified (e.g. admin view)
+  if (!userId && INITIAL_SEED_MESSAGES[sessionId]) {
     for (const m of INITIAL_SEED_MESSAGES[sessionId]) {
       messagesMap.set(m.id, m);
     }
   }
 
-  // 2. Check local storage messages
+  // 2. Check local storage messages for this user
   const extractedId = sessionId.replace("profile-session-", "").replace("pending-", "").toLowerCase();
   const searchKeys = [sessionId.toLowerCase(), extractedId, ...extraKeys.map((k) => k.toLowerCase())].filter(Boolean);
 
-  const localMsgs = getLocalMessages().filter((m) => {
+  const localMsgs = getLocalMessages(userId).filter((m) => {
     const sid = m.session_id?.toLowerCase() || "";
-    return searchKeys.some((k) => sid === k || sid.includes(k) || k.includes(sid));
+    const matchesSession = searchKeys.some((k) => sid === k || sid.includes(k) || k.includes(sid));
+    if (!matchesSession) return false;
+    if (userId && m.user_id && m.user_id !== userId) return false;
+    return true;
   });
   for (const m of localMsgs) {
     messagesMap.set(m.id, m);
@@ -931,6 +959,7 @@ export async function fetchAIMessagesForSession(
   // 2b. Check live realtime broadcast messages cache (matching by sessionId, userId, email)
   const liveRtMsgs = getLiveRealtimeMessages(sessionId, extraKeys);
   for (const m of liveRtMsgs) {
+    if (userId && m.user_id && m.user_id !== userId) continue;
     messagesMap.set(m.id, m);
   }
 
@@ -953,26 +982,24 @@ export async function fetchAIMessagesForSession(
 
   // 4. Try fetching fail-safe backup messages stored in mood_entries table
   try {
-    const { data: moodMsgs } = await supabase
+    let moodQuery = supabase
       .from("mood_entries")
       .select("*")
-      .eq("initial_mood", "AI_CHAT_SESSION")
-      .order("created_at", { ascending: true });
+      .eq("initial_mood", "AI_CHAT_SESSION");
+
+    if (userId) {
+      moodQuery = moodQuery.eq("user_id", userId);
+    }
+
+    const { data: moodMsgs } = await moodQuery.order("created_at", { ascending: true });
 
     if (moodMsgs) {
       for (const m of moodMsgs) {
         try {
           const payload = JSON.parse(m.journal_response || "{}");
-          const payloadEmail = (payload.userEmail || "").toLowerCase();
-          const matchTarget = searchKeys.some(
-            (k) =>
-              payload.sessionId === sessionId ||
-              m.id === sessionId ||
-              (payloadEmail && payloadEmail === k) ||
-              (payload.userName && payload.userName.toLowerCase().includes(k))
-          );
+          const matchesSession = payload.sessionId === sessionId || m.id === sessionId;
 
-          if (matchTarget) {
+          if (matchesSession) {
             if (payload.userMessage) {
               const uId = `u-${m.id}`;
               messagesMap.set(uId, {
@@ -981,6 +1008,7 @@ export async function fetchAIMessagesForSession(
                 sender: "user",
                 content: payload.userMessage,
                 created_at: payload.timestamp || m.created_at,
+                user_id: m.user_id,
               });
             }
             if (payload.assistantMessage) {
@@ -991,6 +1019,7 @@ export async function fetchAIMessagesForSession(
                 sender: "assistant",
                 content: payload.assistantMessage,
                 created_at: payload.timestamp || m.created_at,
+                user_id: m.user_id,
               });
             }
           }
@@ -1004,11 +1033,10 @@ export async function fetchAIMessagesForSession(
   }
 
   const all = Array.from(messagesMap.values());
-  all.sort((a, b) => new Date(a.created_at).getTime() - new Date(a.created_at).getTime());
+  all.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
 
-  // 5. Fallback: If session exists but no user messages have been sent yet,
-  // return default assistant welcome message so the UI renders the active conversation room!
-  if (all.length === 0) {
+  // 5. Fallback for non-user view (e.g. Admin or preview) when session exists but has no messages
+  if (all.length === 0 && !userId) {
     return [
       {
         id: `welcome-${sessionId}`,

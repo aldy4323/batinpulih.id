@@ -316,7 +316,7 @@ function Dashboard() {
 
               const handleClick = () => {
                 if (isAiSession) {
-                  if (sessionId) setActiveSessionId(sessionId);
+                  if (sessionId) setActiveSessionId(sessionId, user?.id);
                   void navigate({ to: "/konsultasi-ai" });
                 } else {
                   void navigate({ to: "/progres" });

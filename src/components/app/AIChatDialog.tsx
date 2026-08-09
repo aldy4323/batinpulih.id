@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Sparkles, Send, HeartHandshake, User as UserIcon, AlertCircle, Zap, RotateCcw, Trash2, Clock, Crown } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
-import { sendAIChatMessage, getRemainingResetTime, getSessionLimit, type ChatMessage } from "@/lib/ai-agent";
+import { sendAIChatMessage, getRemainingResetTime, getSessionLimit, getSessionSecondsRemaining, type ChatMessage } from "@/lib/ai-agent";
 import { getActiveSessionId, setActiveSessionId, fetchAIMessagesForSession, deleteAISession } from "@/lib/ai-session-store";
 
 interface AIChatDialogProps {
@@ -37,15 +37,20 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
   const sessionLimit = getSessionLimit(effectiveTier);
   const currentDailyCount = profile?.daily_chat_count || 0;
   const resetInfo = getRemainingResetTime(profile?.last_chat_reset);
+  const isSessionRunning = Boolean(
+    profile?.session_started_at &&
+    getSessionSecondsRemaining(profile.session_started_at, effectiveTier) > 0
+  );
 
   // Load persistent active session whenever dialog opens
   useEffect(() => {
-    if (!open) return;
+    const currentUserId = user?.id;
+    if (!open || !currentUserId) return;
     async function loadActiveSession() {
-      const activeId = getActiveSessionId();
+      const activeId = getActiveSessionId(currentUserId);
       if (activeId) {
         try {
-          const storedMsgs = await fetchAIMessagesForSession(activeId);
+          const storedMsgs = await fetchAIMessagesForSession(activeId, [], currentUserId);
           if (storedMsgs && storedMsgs.length > 0) {
             setSessionId(activeId);
             setMessages(storedMsgs.map((m) => ({
@@ -54,14 +59,20 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
               content: m.content,
               created_at: m.created_at,
             })));
+          } else {
+            setActiveSessionId(null, currentUserId);
+            setSessionId(undefined);
           }
         } catch (e) {
           console.warn("Failed to load active chat session in dialog:", e);
         }
+      } else {
+        setSessionId(undefined);
+        setMessages([DEFAULT_WELCOME_MESSAGE]);
       }
     }
     void loadActiveSession();
-  }, [open]);
+  }, [open, user?.id]);
 
   // Close limit modal and unlock chat when tier is upgraded
   const prevTierRef = useRef(effectiveTier);
@@ -105,7 +116,7 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
       });
 
       setSessionId(res.sessionId);
-      setActiveSessionId(res.sessionId);
+      setActiveSessionId(res.sessionId, user?.id);
       setMessages((prev) => [...prev, res.userMessage, res.assistantMessage]);
       void refresh();
     } catch (err: unknown) {
@@ -122,11 +133,15 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
   };
 
   const handleCreateNewSession = () => {
+    if (isSessionRunning) {
+      toast.error("Sesi konsultasi sedang berlangsung. Selesaikan sesi ini terlebih dahulu sebelum memulai sesi baru.");
+      return;
+    }
     if (currentDailyCount >= sessionLimit) {
       setLimitModalOpen(true);
       return;
     }
-    setActiveSessionId(null);
+    setActiveSessionId(null, user?.id);
     setSessionId(undefined);
     setMessages([
       {
@@ -142,7 +157,7 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
     if (sessionId) {
       await deleteAISession(sessionId);
     }
-    setActiveSessionId(null);
+    setActiveSessionId(null, user?.id);
     setSessionId(undefined);
     setMessages([
       {
@@ -184,8 +199,13 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
                 variant="outline"
                 size="sm"
                 onClick={handleCreateNewSession}
-                className="rounded-full text-xs gap-1 h-8 px-2.5"
-                title="Buat Sesi Konsultasi Baru"
+                disabled={currentDailyCount >= sessionLimit || isSessionRunning}
+                className="rounded-full text-xs gap-1 h-8 px-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                title={
+                  isSessionRunning
+                    ? "Sesi konsultasi sedang berlangsung. Selesaikan sesi ini terlebih dahulu."
+                    : "Buat Sesi Konsultasi Baru"
+                }
               >
                 <RotateCcw className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Sesi Baru</span>
               </Button>
