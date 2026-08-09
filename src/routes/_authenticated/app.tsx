@@ -5,11 +5,12 @@ import { LifeBuoy, NotebookPen, TrendingUp, Sparkles, Users, MessageCircleHeart,
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { validateAndCompleteMayarTransaction, syncLatestUserMembership } from "@/lib/mayar";
+import { validateAndCompleteMayarTransaction, syncLatestUserMembership, notifyPaymentSuccessOnce } from "@/lib/mayar";
 import { MembershipPricingModal } from "@/components/app/MembershipPricingModal";
 import { setActiveSessionId } from "@/lib/ai-session-store";
 import { CommunityNotificationsSection } from "@/components/app/CommunityNotificationsSection";
 import { ConsultationBookingNotificationSection } from "@/components/app/ConsultationBookingNotificationSection";
+import { getNotifyThresholdDays } from "@/lib/membershipPlans";
 
 export const Route = createFileRoute("/_authenticated/app")({
   head: () => ({
@@ -36,25 +37,25 @@ function Dashboard() {
     if (!user?.id) return;
 
     const urlParams = new URLSearchParams(window.location.search);
-    const paymentStatus = urlParams.get("payment");
     const txId = urlParams.get("txId");
 
     void (async () => {
-      let isUpgraded = false;
-      if (txId && (paymentStatus === "success" || paymentStatus === "paid")) {
+      if (txId) {
         const updatedTx = await validateAndCompleteMayarTransaction(txId);
-        if (updatedTx) {
-          isUpgraded = true;
+        if (updatedTx && updatedTx.status === "paid") {
           if (updatedTx.item_type === "consultation_1on1") {
             // Booking konsultasi privat 1-on-1 berhasil dibayar
-            toast.success(
-              "✅ Pembayaran Konsultasi Privat berhasil! Tim Teman Pulih akan menghubungi kamu via WhatsApp. Pastikan nomor kamu aktif.",
-              { duration: 8000 }
+            notifyPaymentSuccessOnce(
+              updatedTx.id || txId,
+              "✅ Pembayaran Konsultasi Privat berhasil! Tim Teman Pulih akan menghubungi kamu via WhatsApp."
             );
           } else {
             // Membership upgrade
             setJustUpgraded(updatedTx.reference_id || "VIP");
-            toast.success("🎉 Pembayaran Berhasil! Paket Membership kamu telah di-upgrade.");
+            notifyPaymentSuccessOnce(
+              updatedTx.id || txId,
+              "🎉 Pembayaran Berhasil Terkonfirmasi! Status membership kamu telah aktif."
+            );
           }
         }
         window.history.replaceState({}, document.title, window.location.pathname);
@@ -98,8 +99,13 @@ function Dashboard() {
     daysRemaining = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
   }
 
-  // Check 1-week (7 days) expiration threshold
-  const isNearExpiry = isPremium && daysRemaining !== null && daysRemaining <= 7 && daysRemaining > 0;
+  // Check tier-specific expiration threshold:
+  // - Starter: H-1 (<= 1 day)
+  // - Basic: H-3 (<= 3 days)
+  // - Premium: H-7 (<= 7 days)
+  const notifyThreshold = getNotifyThresholdDays(tierPlan);
+  const isNearExpiry =
+    isPremium && daysRemaining !== null && daysRemaining <= notifyThreshold && daysRemaining >= 0;
 
   return (
     <div className="space-y-6">
@@ -209,14 +215,18 @@ function Dashboard() {
                   <h2 className="font-display text-sm font-bold text-foreground">
                     Membership: <span className="text-emerald-600 dark:text-emerald-400">{tierInfo.label}</span>
                   </h2>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    Aktif
+                  <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold border ${
+                    tierInfo.isPaid && isPremium
+                      ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
+                      : "bg-muted text-muted-foreground border-border"
+                  }`}>
+                    {tierInfo.isPaid && isPremium && <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />}
+                    {tierInfo.isPaid && isPremium ? "Aktif" : "Gratis"}
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   {tierInfo.description}
-                  {expiresDateStr && (
+                  {isPremium && expiresDateStr && (
                     <span className="block mt-0.5 font-medium text-foreground">
                       📅 Masa berlaku hingga: <strong>{expiresDateStr}</strong>
                       {daysRemaining !== null && daysRemaining > 0 && ` (Sisa ${daysRemaining} hari)`}

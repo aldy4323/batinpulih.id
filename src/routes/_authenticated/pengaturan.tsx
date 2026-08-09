@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { hashPin, PIN_SESSION_KEY } from "@/lib/pin";
 import { formatPassword } from "@/lib/password";
-import { validateAndCompleteMayarTransaction } from "@/lib/mayar";
+import { validateAndCompleteMayarTransaction, notifyPaymentSuccessOnce } from "@/lib/mayar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -45,12 +45,15 @@ function PengaturanPage() {
         const updatedTx = await validateAndCompleteMayarTransaction(txId);
         if (updatedTx) {
           if ((updatedTx as any).item_type === "consultation_1on1") {
-            toast.success(
-              "✅ Pembayaran Konsultasi Privat berhasil! Tim Teman Pulih akan menghubungi kamu via WhatsApp. Pastikan nomor kamu aktif.",
-              { duration: 8000 }
+            notifyPaymentSuccessOnce(
+              (updatedTx as any).id || txId,
+              "✅ Pembayaran Konsultasi Privat berhasil! Tim Teman Pulih akan menghubungi kamu via WhatsApp."
             );
           } else {
-            toast.success("🎉 Pembayaran Berhasil! Status transaksi kamu telah diperbarui menjadi LUNAS / PAID.");
+            notifyPaymentSuccessOnce(
+              (updatedTx as any).id || txId,
+              "🎉 Pembayaran Berhasil Terkonfirmasi! Status membership kamu telah aktif."
+            );
           }
           await refresh();
         }

@@ -25,7 +25,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
-import { formatRupiah, activateUserTierAndMembership } from "@/lib/mayar";
+import { formatRupiah, activateUserTierAndMembership, syncAndRepairAllUsersMembership } from "@/lib/mayar";
 import {
   fetchMergedMembershipPlans,
   useMembershipPlansRealtime,
@@ -156,6 +156,9 @@ export function MembershipTransactionManager() {
     queryKey: ["admin-transactions"],
     queryFn: async () => {
       try {
+        // Auto-run global audit & sync for all users
+        await syncAndRepairAllUsersMembership();
+
         const { data, error } = await supabase
           .from("transactions")
           .select("*, profiles(full_name, email, tier_plan, tier_expires_at)")
@@ -223,7 +226,7 @@ export function MembershipTransactionManager() {
       // 2. Activate user tier with correct expiration date
       await activateUserTierAndMembership(
         { ...t, paid_at: paidAt },
-        { isNewPayment: true }
+        { isNewPayment: true, forceRecalculate: true }
       );
 
       toast.success(`✅ Transaksi LUNAS! Tier ${t.reference_id?.toUpperCase()} telah diaktifkan untuk user ${t.profiles?.full_name || t.user_id}.`);

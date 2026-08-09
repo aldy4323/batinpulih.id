@@ -31,7 +31,7 @@ export const getEffectiveTier = (
 ): string => {
   if (!prof) return "free";
   const expiresAt = prof.tier_expires_at || prof.membership_expires_at;
-  if (expiresAt && new Date(expiresAt) < new Date()) {
+  if (expiresAt && new Date(expiresAt) <= new Date()) {
     return "free";
   }
   const tier = (prof.tier_plan || "").trim().toLowerCase();
@@ -81,7 +81,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     ]);
 
     const userEmail = prof?.email || userData.user.email;
-    const isHardcodedAdmin = Boolean(userEmail && userEmail.toLowerCase() === "aldyaksan@gmail.com");
 
     // Fallback: If profile row doesn't exist yet, create it from Supabase auth.getUser()
     if (!prof && userData.user) {
@@ -104,7 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       // Ensure user_roles has entry
-      const initialRole = isHardcodedAdmin ? "admin" : "user";
+      const initialRole = "user";
       await supabase
         .from("user_roles")
         .upsert({ user_id: u.id, role: initialRole }, { onConflict: "user_id,role" });
@@ -126,7 +125,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // Auto-expire membership if past expiration date, then re-fetch profile
     let finalProfile = currentProfile;
-    if (currentProfile?.id && currentProfile.tier_plan && currentProfile.tier_plan !== "free") {
+    if (
+      currentProfile?.id &&
+      (
+        (currentProfile.tier_plan && currentProfile.tier_plan !== "free") ||
+        currentProfile.membership_status === "premium" ||
+        Boolean(currentProfile.tier_expires_at) ||
+        Boolean(currentProfile.membership_expires_at)
+      )
+    ) {
       const wasExpired = await checkAndExpireUserMembership(currentProfile.id);
       if (wasExpired) {
         // Re-fetch profile after resetting to free
@@ -141,17 +148,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     setProfile(finalProfile);
 
-    // Hardcode aldyaksan@gmail.com or check if roles array contains 'admin'
-    const hasAdminRole = isHardcodedAdmin || Boolean(roles?.some((r) => r.role === "admin"));
+    // Check if user_roles array contains 'admin'
+    const hasAdminRole = Boolean(roles?.some((r) => r.role === "admin"));
     setIsAdmin(hasAdminRole);
     setIsBanned(false);
-
-    // Ensure aldyaksan@gmail.com is persisted in user_roles table
-    if (isHardcodedAdmin && !roles?.some((r) => r.role === "admin")) {
-      await supabase
-        .from("user_roles")
-        .upsert({ user_id: userId, role: "admin" }, { onConflict: "user_id,role" });
-    }
   };
 
   useEffect(() => {
@@ -194,7 +194,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const synced = await syncLatestUserMembership(session.user.id);
         if (synced) {
           await loadProfile(session.user.id);
-          toast.success("🎉 Pembayaran Berhasil Terkonfirmasi! Status membership kamu telah aktif.");
         }
       } catch (err) {
         console.warn("[Auto-Sync Error]", err);

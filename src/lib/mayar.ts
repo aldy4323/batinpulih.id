@@ -1,4 +1,37 @@
 import { supabase } from "@/integrations/supabase/client";
+import { createServerFn } from "@tanstack/react-start";
+import { DEFAULT_PLANS } from "@/lib/membershipPlans";
+import { toast } from "sonner";
+
+/**
+ * Notifies the user of a successful payment EXACTLY ONCE per transaction ID.
+ * Prevents repetitive toast notifications on page navigation, tab focus, or background auto-syncs.
+ */
+export function notifyPaymentSuccessOnce(txId: string, customMessage?: string): boolean {
+  if (!txId) return false;
+  try {
+    const STORAGE_KEY = "teman_pulih_notified_tx_ids";
+    const raw = typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEY) : null;
+    const notifiedIds: string[] = raw ? JSON.parse(raw) : [];
+
+    if (notifiedIds.includes(txId)) {
+      return false; // Already notified once!
+    }
+
+    notifiedIds.push(txId);
+    if (typeof window !== "undefined") {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(notifiedIds));
+    }
+
+    const message = customMessage || "🎉 Pembayaran Berhasil Terkonfirmasi! Status membership kamu telah aktif.";
+    toast.success(message, { duration: 6000 });
+    return true;
+  } catch (err) {
+    console.warn("Gagal menyimpan status notifikasi transaksi:", err);
+    return false;
+  }
+}
+
 
 export function formatRupiah(amount: number): string {
   return new Intl.NumberFormat("id-ID", {
@@ -19,100 +52,248 @@ export type CreatePaymentParams = {
   isRetry?: boolean;
 };
 
-export const DEFAULT_MAYAR_API_KEY =
-  "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI4NzM1OTRmMi05OTE2LTQ1MmItOTE0Yi1mNDViYTczZGQwNmYiLCJhY2NvdW50SWQiOiI2ZDAwNTRiNy1hMGI2LTQ2NWYtOGRmMy1iNTIxNDVkYjM5ZjEiLCJjcmVhdGVkQXQiOiIxNzg2MTkyODY4Mzg3Iiwicm9sZSI6ImRldmVsb3BlciIsInNjb3BlIjp7InJlYWQiOnRydWUsIndyaXRlIjp0cnVlfSwic3ViIjoiYWxkeWFrc2FuQGdtYWlsLmNvbSIsIm5hbWUiOiJ0ZW1hbiBtb3ZlIG9uIGdydXAiLCJsaW5rIjoiYWxkaS13b25rLWFrc2FuIiwiaXNTZWxmRG9tYWluIjpudWxsLCJpYXQiOjE3ODYxOTI4Njh9.d077VPVDDGoYkp7PUcx8boC12sQfL1HC10Qg-RHRi2nWQtzHUGxaLJso9-cycyqmESVRcPf5tYA6PfugzuBOWqf71J-ggNFyk3esS3ayOroITiLlILt3Yeb-Hr3lby7vRKY8Ww8AKjYc_DHZES7KjHaPlM7htrA2XAjPUh1KJ__DDrai9alOn05k61w9VqERnsvOmzntTvCoP_rrmzAne4vdvWYQBLNHvVC3RS0qxoxrKqDtia7p8i-hOavK8XWiJpNsmi83z4Eh6Lzq4b956Ck9HhQiLxviwOf25pL1cjUkYGYnSAj2jooCPPMDHz6w3dQUt53zAUAfOjOQsgQj-w";
-
 export function getMayarApiKey(): string {
-  const envKey =
+  let envKey =
+    (typeof process !== "undefined" ? process.env.MAYAR_API_KEY || process.env.VITE_MAYAR_API_KEY : "") ||
     import.meta.env.VITE_MAYAR_API_KEY ||
     import.meta.env.MAYAR_API_KEY ||
-    (typeof process !== "undefined" ? process.env.MAYAR_API_KEY || process.env.VITE_MAYAR_API_KEY : "");
-  return envKey && envKey.trim().length > 10 ? envKey.trim() : DEFAULT_MAYAR_API_KEY;
+    "";
+
+  if ((!envKey || envKey.trim().length < 10) && typeof process !== "undefined" && (process as any).cwd) {
+    try {
+      const fs = require("fs");
+      const path = require("path");
+      const envPath = path.join(process.cwd(), ".env");
+      if (fs.existsSync(envPath)) {
+        const content = fs.readFileSync(envPath, "utf8");
+        const match = content.match(/^(?:VITE_)?MAYAR_API_KEY=(.*)$/m);
+        if (match && match[1]) {
+          envKey = match[1].trim().replace(/^["'\r\n]|["'\r\n]$/g, "");
+        }
+      }
+    } catch (e) {
+      // browser environment fallback ignore
+    }
+  }
+
+  return envKey && envKey.trim().length > 10 ? envKey.trim() : "";
 }
 
 export function getMayarApiBaseUrl(): string {
-  const env = import.meta.env.VITE_MAYAR_ENV || "production";
-  if (env === "sandbox") {
+  let env =
+    (typeof process !== "undefined" ? process.env.MAYAR_ENV || process.env.VITE_MAYAR_ENV : "") ||
+    import.meta.env.VITE_MAYAR_ENV ||
+    import.meta.env.MAYAR_ENV ||
+    "production";
+
+  if (typeof process !== "undefined" && (process as any).cwd) {
+    try {
+      const fs = require("fs");
+      const path = require("path");
+      const envPath = path.join(process.cwd(), ".env");
+      if (fs.existsSync(envPath)) {
+        const content = fs.readFileSync(envPath, "utf8");
+        const match = content.match(/^(?:VITE_)?MAYAR_ENV=(.*)$/m);
+        if (match && match[1]) {
+          env = match[1].trim().replace(/^["'\r\n]|["'\r\n]$/g, "");
+        }
+      }
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  if (String(env).toLowerCase() === "sandbox") {
     return "https://api.mayar.club";
   }
   return "https://api.mayar.id";
 }
 
-export async function createMayarTransaction({
-  userId,
-  itemType,
-  referenceId,
-  amount,
-  customerName,
-  customerEmail,
-  customerPhone,
-  isRetry,
-}: CreatePaymentParams) {
-  const apiKey = getMayarApiKey();
-  const baseUrl = getMayarApiBaseUrl();
+/**
+ * Server Function: Generate Mayar Single Payment Link securely on the server
+ */
+export const createMayarPaymentLinkServerFn = createServerFn({ method: "POST" })
+  .validator((params: CreatePaymentParams & { redirectOrigin?: string }) => params)
+  .handler(async ({ data }) => {
+    const cleanApiKey = getMayarApiKey();
 
-  const uniqueCode = Date.now().toString().slice(-4);
-  const baseDescription =
-    itemType === "membership"
-      ? `Upgrade Membership Teman Pulih (${referenceId.toUpperCase()})`
-      : `Private 1-on-1 Konsultasi Teman Pulih (${referenceId})`;
-  
-  const description = isRetry ? `${baseDescription} #${uniqueCode}` : baseDescription;
-
-  // 1. Call Mayar API v2 Single Payment Request endpoint FIRST
-  const tempTxnId = `tx_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
-  const redirectUrl = `${window.location.origin}/app?payment=success&txId=${tempTxnId}`;
-
-  let mayarPaymentId = "";
-  let mayarPaymentUrl = "";
-
-  try {
-    const response = await fetch(`${baseUrl}/hl/v2/payments/create`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        name: customerName || "Pelanggan Teman Pulih",
-        email: customerEmail || "",
-        mobile: customerPhone || "081234567890",
-        amount: amount,
-        description: description,
-        expiredAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-        redirectUrl: redirectUrl,
-        extraData: {
-          tempTxnId: tempTxnId,
-          userId: userId,
-          itemType: itemType,
-          referenceId: referenceId,
-        },
-      }),
-    });
-
-    const resData = await response.json();
-
-    if (!response.ok || (!resData?.data?.link && !resData?.data?.linkUrl && !resData?.data?.linkPayment)) {
-      const errorMsg = resData?.messages || resData?.message || "Gagal membuat link pembayaran Mayar.id";
-      console.error("Mayar API Error Response:", resData);
-      throw new Error(`[Mayar Gateway Error] ${errorMsg}`);
+    if (!cleanApiKey || cleanApiKey.length < 10) {
+      return {
+        success: false,
+        error: "[Mayar Gateway Error] API Key Mayar belum dikonfigurasi di server. Mohon periksa MAYAR_API_KEY di file .env",
+      };
     }
 
-    mayarPaymentId = resData.data.id;
-    mayarPaymentUrl = resData.data.link || resData.data.linkPayment || resData.data.linkUrl;
-  } catch (err: any) {
-    console.error("Mayar API request error:", err);
-    throw err;
+    const primaryBaseUrl = getMayarApiBaseUrl();
+    const fallbackBaseUrl = primaryBaseUrl.includes("mayar.id") ? "https://api.mayar.club" : "https://api.mayar.id";
+
+    const uniqueCode = Date.now().toString().slice(-4);
+    const baseDescription =
+      data.itemType === "membership"
+        ? `Upgrade Membership Teman Pulih (${data.referenceId.toUpperCase()})`
+        : `Private 1-on-1 Konsultasi Teman Pulih (${data.referenceId})`;
+    
+    const description = data.isRetry ? `${baseDescription} #${uniqueCode}` : baseDescription;
+    const tempTxnId = `tx_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
+    const origin = data.redirectOrigin || "http://localhost:8080";
+    const redirectUrl = `${origin}/app?payment=success&txId=${tempTxnId}`;
+
+    const requestPayload = {
+      name: data.customerName || "Pelanggan Teman Pulih",
+      email: data.customerEmail || "",
+      mobile: data.customerPhone || "081234567890",
+      amount: data.amount,
+      description: description,
+      expiredAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+      redirectUrl: redirectUrl,
+      extraData: {
+        tempTxnId: tempTxnId,
+        userId: data.userId,
+        itemType: data.itemType,
+        referenceId: data.referenceId,
+      },
+    };
+
+    try {
+      let response = await fetch(`${primaryBaseUrl}/hl/v2/payments/create`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${cleanApiKey}`,
+        },
+        body: JSON.stringify(requestPayload),
+      });
+
+      // If 401 unauthorized on primary endpoint, retry on fallback endpoint (e.g. production vs sandbox key)
+      if (response.status === 401) {
+        console.warn(`[Mayar Gateway] 401 on ${primaryBaseUrl}. Retrying on fallback ${fallbackBaseUrl}...`);
+        const fallbackRes = await fetch(`${fallbackBaseUrl}/hl/v2/payments/create`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${cleanApiKey}`,
+          },
+          body: JSON.stringify(requestPayload),
+        });
+        if (fallbackRes.ok) {
+          response = fallbackRes;
+        }
+      }
+
+      const resData = await response.json().catch(() => ({}));
+
+      if (!response.ok || (!resData?.data?.link && !resData?.data?.linkUrl && !resData?.data?.linkPayment)) {
+        const rawMsg = resData?.messages || resData?.message;
+        let errorMsg = rawMsg ? (Array.isArray(rawMsg) ? rawMsg.join(", ") : String(rawMsg)) : "";
+        if (response.status === 401) {
+          errorMsg = "Unauthorized: API Key Mayar tidak valid atau tidak memiliki izin akses. Mohon periksa MAYAR_API_KEY di file .env server.";
+        } else if (!errorMsg) {
+          errorMsg = `Gagal membuat link pembayaran Mayar.id (HTTP ${response.status})`;
+        }
+        return { success: false, error: `[Mayar Gateway Error] ${errorMsg}` };
+      }
+
+      const mayarPaymentId = resData.data.id || "";
+      const mayarPaymentUrl = resData.data.link || resData.data.linkPayment || resData.data.linkUrl || "";
+
+      return {
+        success: true,
+        tempTxnId,
+        mayarPaymentId,
+        mayarPaymentUrl,
+      };
+    } catch (err: any) {
+      console.error("[Mayar Server Payment Error]", err);
+      return {
+        success: false,
+        error: `[Mayar Gateway Error] Gagal terhubung ke layanan Mayar: ${err?.message || "Network Error"}`,
+      };
+    }
+  });
+
+/**
+ * Server Function: Verify Mayar Payment Status directly from Mayar API on server
+ */
+export const verifyMayarTransactionServerFn = createServerFn({ method: "POST" })
+  .validator((data: { mayarPaymentId: string }) => data)
+  .handler(async ({ data }) => {
+    if (!data.mayarPaymentId) return { isPaid: false, error: "No payment ID" };
+
+    const cleanApiKey = getMayarApiKey();
+    if (!cleanApiKey) return { isPaid: false, error: "Missing API Key" };
+
+    const primaryBaseUrl = getMayarApiBaseUrl();
+    const fallbackBaseUrl = primaryBaseUrl.includes("mayar.id") ? "https://api.mayar.club" : "https://api.mayar.id";
+
+    try {
+      let checkRes = await fetch(`${primaryBaseUrl}/hl/v2/payments/${data.mayarPaymentId}`, {
+        headers: { Authorization: `Bearer ${cleanApiKey}` },
+      });
+
+      if (checkRes.status === 401) {
+        const fallbackRes = await fetch(`${fallbackBaseUrl}/hl/v2/payments/${data.mayarPaymentId}`, {
+          headers: { Authorization: `Bearer ${cleanApiKey}` },
+        });
+        if (fallbackRes.ok) {
+          checkRes = fallbackRes;
+        }
+      }
+
+      if (!checkRes.ok) {
+        return { isPaid: false, status: checkRes.statusText };
+      }
+
+      const checkData = await checkRes.json();
+      const statusCandidate = (
+        checkData?.data?.status ||
+        checkData?.data?.paymentStatus ||
+        checkData?.data?.payment_status ||
+        checkData?.data?.linkStatus ||
+        checkData?.data?.transactionStatus ||
+        checkData?.status ||
+        ""
+      ).toString().toLowerCase();
+
+      const isPaidFlag = Boolean(checkData?.data?.isPaid || checkData?.data?.paid);
+      const hasPaidTxn =
+        Array.isArray(checkData?.data?.transactions) &&
+        checkData.data.transactions.some((t: any) =>
+          ["paid", "success", "successful", "settlement", "completed", "lunas", "done"].includes(
+            (t.status || "").toLowerCase()
+          )
+        );
+
+      const isPaid = isPaidFlag || hasPaidTxn || ["paid", "success", "successful", "completed", "settlement", "lunas", "done", "closed"].includes(statusCandidate);
+
+      return { isPaid, status: statusCandidate, data: checkData };
+    } catch (e: any) {
+      return { isPaid: false, error: e?.message };
+    }
+  });
+
+export async function createMayarTransaction(params: CreatePaymentParams) {
+  const origin = typeof window !== "undefined" ? window.location.origin : "http://localhost:8080";
+  const serverRes = await createMayarPaymentLinkServerFn({
+    data: {
+      ...params,
+      redirectOrigin: origin,
+    },
+  });
+
+  if (!serverRes.success || !serverRes.mayarPaymentUrl) {
+    throw new Error(serverRes.error || "[Mayar Gateway Error] Gagal memproses transaksi Mayar.");
   }
 
-  // 2. Insert complete transaction record WITH mayar_payment_url immediately in database
+  const { tempTxnId, mayarPaymentId, mayarPaymentUrl } = serverRes;
+
+  // Insert complete transaction record WITH mayar_payment_url immediately in database
   let txnData: any = null;
 
   const primaryPayload: any = {
-    user_id: userId,
-    item_type: itemType,
-    reference_id: referenceId,
-    amount: amount,
+    user_id: params.userId,
+    item_type: params.itemType,
+    reference_id: params.referenceId,
+    amount: params.amount,
     payment_gateway: "mayar",
     status: "pending",
     mayar_payment_url: mayarPaymentUrl,
@@ -153,10 +334,10 @@ export async function createMayarTransaction({
     const localList = localTxStr ? JSON.parse(localTxStr) : [];
     const newTxRecord = {
       id: finalTxnId,
-      user_id: userId,
-      item_type: itemType,
-      reference_id: referenceId,
-      amount,
+      user_id: params.userId,
+      item_type: params.itemType,
+      reference_id: params.referenceId,
+      amount: params.amount,
       payment_gateway: "mayar",
       mayar_payment_id: mayarPaymentId,
       mayar_payment_url: mayarPaymentUrl,
@@ -194,10 +375,42 @@ export async function checkAndExpireUserMembership(userId: string): Promise<bool
     if (!currentProfile) return false;
 
     const currentTier = (currentProfile.tier_plan || "free").toLowerCase();
-    if (currentTier === "free") return false; // Already free, nothing to expire
+    const isLegacyPremium = currentProfile.membership_status === "premium";
+
+    // If already free tier AND membership_status is not premium, clean up any lingering expiry dates
+    if (currentTier === "free" && !isLegacyPremium) {
+      if (currentProfile.tier_expires_at || currentProfile.membership_expires_at) {
+        await supabase
+          .from("profiles")
+          .update({
+            tier_expires_at: null,
+            membership_expires_at: null,
+          })
+          .eq("id", userId);
+      }
+      return false;
+    }
 
     const expiresAt = currentProfile.tier_expires_at || currentProfile.membership_expires_at;
-    if (!expiresAt) return false; // No expiry set
+
+    // If user is on a paid tier but has no expiry date set, demote to free
+    if (!expiresAt) {
+      console.log(`[checkAndExpireUserMembership] User ${userId} paid tier (${currentTier}) missing expiry date. Resetting to free.`);
+      const { error } = await supabase
+        .from("profiles")
+        .update({
+          tier_plan: "free",
+          membership_status: "free",
+          tier_expires_at: null,
+          membership_expires_at: null,
+        })
+        .eq("id", userId);
+
+      if (!error && typeof window !== "undefined") {
+        window.dispatchEvent(new Event("teman_pulih_membership_updated"));
+      }
+      return !error;
+    }
 
     const isExpired = new Date(expiresAt) <= new Date();
     if (!isExpired) return false; // Still active
@@ -254,8 +467,21 @@ export async function activateUserTierAndMembership(
   if (txn.item_type === "membership" && txn.reference_id) {
     const rawTier = (txn.reference_id || "premium").trim().toLowerCase();
 
-    // Query plan duration from membership_plans if available
+    // 1. Query plan duration strictly from tier mapping, DEFAULT_PLANS, or membership_plans table
     let durationDays = 30;
+    if (rawTier === "starter") {
+      durationDays = 7;
+    } else if (rawTier === "basic") {
+      durationDays = 14;
+    } else if (rawTier === "premium") {
+      durationDays = 30;
+    } else {
+      const foundDefault = DEFAULT_PLANS.find((p) => p.id.toLowerCase() === rawTier);
+      if (foundDefault?.duration_days && foundDefault.duration_days > 0) {
+        durationDays = foundDefault.duration_days;
+      }
+    }
+
     try {
       const { data: plan } = await supabase
         .from("membership_plans")
@@ -265,18 +491,14 @@ export async function activateUserTierAndMembership(
 
       if (plan?.duration_days && plan.duration_days > 0) {
         durationDays = plan.duration_days;
-      } else {
-        // Fallback hardcoded defaults by tier slug
-        durationDays = rawTier === "starter" ? 7 : rawTier === "basic" ? 14 : 30;
       }
-    } catch {
-      durationDays = rawTier === "starter" ? 7 : rawTier === "basic" ? 14 : 30;
+    } catch (e) {
+      console.warn("Error querying membership_plans duration:", e);
     }
 
-    // Determine base date for expiration calculation:
-    // Max reasonable duration from payment is 365 days. Reject corrupted dates (> 365 days in future).
-    const MAX_REASONABLE_FUTURE_EXPIRY_MS = 365 * 24 * 60 * 60 * 1000;
-    const paidAtDate = txn.paid_at ? new Date(txn.paid_at) : new Date();
+    // 2. Determine base date for expiration calculation:
+    // Anchor fresh from paid_at / created_at / NOW when upgrading or when forceRecalculate is true.
+    const paidAtDate = txn.paid_at ? new Date(txn.paid_at) : txn.created_at ? new Date(txn.created_at) : new Date();
     let baseDate = paidAtDate;
 
     if (!options?.forceRecalculate) {
@@ -288,17 +510,23 @@ export async function activateUserTierAndMembership(
           .maybeSingle();
 
         const existingExpStr = currentProfile?.tier_expires_at || currentProfile?.membership_expires_at;
+        const currentTier = (currentProfile?.tier_plan || "").toLowerCase();
+
         if (existingExpStr) {
           const existingExp = new Date(existingExpStr);
-          const currentTier = (currentProfile?.tier_plan || "").toLowerCase();
-          const isReasonableDate = existingExp.getTime() <= paidAtDate.getTime() + MAX_REASONABLE_FUTURE_EXPIRY_MS;
+          // Existing expiry reasonableness test: must not exceed (paidAtDate + 1.5 * durationDays)
+          const maxAllowedExistingExpMs = paidAtDate.getTime() + Math.ceil(durationDays * 1.5) * 24 * 60 * 60 * 1000;
+          const isReasonableDate = existingExp.getTime() <= maxAllowedExistingExpMs;
 
-          // Only extend (renew) if: still active AND same tier (perpanjangan) AND date is reasonable (< 1 year)
-          if (existingExp > new Date() && currentTier === rawTier && existingExp > paidAtDate && isReasonableDate) {
+          // Extend (renew) ONLY if:
+          // 1) NOT a fresh upgrade payment (isNewPayment is false)
+          // 2) User is active on SAME tier (rawTier === currentTier)
+          // 3) existingExp > NOW
+          // 4) existingExp is within reasonable range
+          if (!options?.isNewPayment && existingExp > new Date() && currentTier === rawTier && existingExp > paidAtDate && isReasonableDate) {
             baseDate = existingExp;
             console.log(`[activateUserTierAndMembership] Renewing same tier (${rawTier}): extending from ${existingExpStr}`);
           } else {
-            // Upgrade to new tier, or expired, or corrupted date: fresh start from payment date
             baseDate = paidAtDate;
             console.log(`[activateUserTierAndMembership] Upgrading/activating tier (${rawTier}): fresh start from ${paidAtDate.toISOString()}`);
           }
@@ -362,7 +590,7 @@ export async function activateUserTierAndMembership(
 /**
  * Synchronize user profile and consultation bookings with their latest paid transaction.
  * Supports all payment channels: QRIS, Bank Transfer (BCA, Mandiri, BRI, BNI), E-Wallets (Dana, GoPay, ShopeePay).
- * Also automatically downgrades expired memberships to free plan.
+ * Also automatically downgrades expired memberships to free plan and auto-corrects out-of-sync dates.
  */
 export async function syncLatestUserMembership(userId: string): Promise<boolean> {
   if (!userId) return false;
@@ -372,57 +600,181 @@ export async function syncLatestUserMembership(userId: string): Promise<boolean>
     // 0. First: check and expire any expired membership — downgrade to free if needed
     await checkAndExpireUserMembership(userId);
 
-    // 1. Check if user has ANY pending transactions (membership or consultation 1-on-1) and verify status with Mayar API
-    const { data: pendingTxns } = await supabase
+    // 1. Collect pending transactions for this user from BOTH Supabase and localStorage
+    const pendingIds = new Set<string>();
+
+    const { data: dbPendingTxns } = await supabase
       .from("transactions")
       .select("*")
       .eq("user_id", userId)
       .eq("status", "pending")
       .order("created_at", { ascending: false })
-      .limit(5);
+      .limit(10);
 
-    if (pendingTxns && pendingTxns.length > 0) {
-      for (const pTx of pendingTxns) {
-        const updated = await validateAndCompleteMayarTransaction(pTx.id, { forceCheck: true });
-        if (updated && updated.status === "paid") {
-          anyUpdated = true;
-        }
+    if (dbPendingTxns) {
+      for (const pTx of dbPendingTxns) {
+        if (pTx.id) pendingIds.add(pTx.id);
+        if ((pTx as any).mayar_payment_id) pendingIds.add((pTx as any).mayar_payment_id);
       }
     }
 
-    // 2. Fetch the latest paid membership transaction and activate user tier (sync/replay mode)
-    if (!anyUpdated) {
-      // Only re-sync if no new payment was confirmed above
-      const { data: latestPaidTx } = await supabase
-        .from("transactions")
-        .select("*")
-        .eq("user_id", userId)
-        .eq("item_type", "membership")
-        .eq("status", "paid")
-        .order("paid_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
+    try {
+      const localTxStr = typeof window !== "undefined" ? localStorage.getItem("teman_pulih_transactions") : null;
+      if (localTxStr) {
+        const parsed = JSON.parse(localTxStr);
+        if (Array.isArray(parsed)) {
+          for (const lTx of parsed) {
+            if (lTx.user_id === userId && lTx.status === "pending") {
+              if (lTx.id) pendingIds.add(lTx.id);
+              if (lTx.mayar_payment_id) pendingIds.add(lTx.mayar_payment_id);
+              if (lTx.tempTxnId) pendingIds.add(lTx.tempTxnId);
+            }
+          }
+        }
+      }
+    } catch (e) {
+      console.warn("Local storage parse error in sync:", e);
+    }
 
-      if (latestPaidTx && latestPaidTx.reference_id) {
-        // Sync mode: check if profile expiration date is corrupted (> 365 days in future) or expired
-        const { data: currentProfile } = await supabase
-          .from("profiles")
-          .select("tier_plan, tier_expires_at, membership_expires_at")
-          .eq("id", userId)
+    // Verify all pending transactions with Mayar API
+    for (const targetId of pendingIds) {
+      const updated = await validateAndCompleteMayarTransaction(targetId, { forceCheck: true });
+      if (updated && updated.status === "paid") {
+        anyUpdated = true;
+      }
+    }
+
+    // 2. Fetch current profile state
+    const { data: currentProfile } = await supabase
+      .from("profiles")
+      .select("tier_plan, tier_expires_at, membership_expires_at, membership_status")
+      .eq("id", userId)
+      .maybeSingle();
+
+    const existingExpStr = currentProfile?.tier_expires_at || currentProfile?.membership_expires_at;
+    const existingTier = (currentProfile?.tier_plan || "free").toLowerCase();
+
+    // If profile tier is active ('starter', 'basic', 'premium') but there is a pending transaction for that tier,
+    // mark that pending transaction as paid so user & admin history show PAID/Lunas.
+    if (existingTier !== "free" && dbPendingTxns && dbPendingTxns.length > 0) {
+      const matchingPending = dbPendingTxns.find(
+        (t) => (t.reference_id || "").toLowerCase() === existingTier
+      );
+      if (matchingPending) {
+        const paidAt = matchingPending.created_at || new Date().toISOString();
+        await supabase
+          .from("transactions")
+          .update({ status: "paid", paid_at: paidAt })
+          .eq("id", matchingPending.id);
+
+        try {
+          const localTxStr = typeof window !== "undefined" ? localStorage.getItem("teman_pulih_transactions") : null;
+          if (localTxStr) {
+            const parsed = JSON.parse(localTxStr);
+            if (Array.isArray(parsed)) {
+              const updated = parsed.map((t: any) =>
+                t.id === matchingPending.id ? { ...t, status: "paid", paid_at: paidAt } : t
+              );
+              localStorage.setItem("teman_pulih_transactions", JSON.stringify(updated));
+            }
+          }
+        } catch {}
+
+        anyUpdated = true;
+      }
+    }
+
+    // Fetch latest paid membership transaction
+    const { data: latestPaidTx } = await supabase
+      .from("transactions")
+      .select("*")
+      .eq("user_id", userId)
+      .eq("item_type", "membership")
+      .eq("status", "paid")
+      .order("paid_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (latestPaidTx && latestPaidTx.reference_id) {
+      const txTier = (latestPaidTx.reference_id || "").toLowerCase();
+
+      let planDurationDays = 30;
+      if (txTier === "starter") {
+        planDurationDays = 7;
+      } else if (txTier === "basic") {
+        planDurationDays = 14;
+      } else if (txTier === "premium") {
+        planDurationDays = 30;
+      } else {
+        const foundDefault = DEFAULT_PLANS.find((p) => p.id.toLowerCase() === txTier);
+        if (foundDefault?.duration_days) {
+          planDurationDays = foundDefault.duration_days;
+        }
+      }
+
+      try {
+        const { data: planRow } = await supabase
+          .from("membership_plans")
+          .select("duration_days")
+          .eq("id", txTier)
           .maybeSingle();
+        if (planRow?.duration_days && planRow.duration_days > 0) {
+          planDurationDays = planRow.duration_days;
+        }
+      } catch {}
 
-        const existingExpStr = currentProfile?.tier_expires_at || currentProfile?.membership_expires_at;
-        const existingTier = (currentProfile?.tier_plan || "free").toLowerCase();
-        const isStillActive = existingExpStr && new Date(existingExpStr) > new Date();
+      const paidAtTime = latestPaidTx.paid_at
+        ? new Date(latestPaidTx.paid_at).getTime()
+        : latestPaidTx.created_at
+        ? new Date(latestPaidTx.created_at).getTime()
+        : Date.now();
 
-        // Detect corrupted dates (e.g. year 2135 > 365 days in future)
-        const isCorruptedDate = existingExpStr && new Date(existingExpStr).getTime() > Date.now() + 365 * 24 * 60 * 60 * 1000;
+      // Calculated expiration timestamp for this paid transaction
+      const txExpiryTime = paidAtTime + planDurationDays * 24 * 60 * 60 * 1000;
+      const isTxExpired = txExpiryTime <= Date.now();
 
-        if (!isStillActive || existingTier === "free" || isCorruptedDate) {
-          // Profile is free, expired, or corrupted — recalculate correct expiration date from latest paid transaction
-          await activateUserTierAndMembership(latestPaidTx, { isNewPayment: false, forceRecalculate: true });
+      if (!isTxExpired) {
+        // Transaction is STILL VALID and active! Check if profile expiration date matches exact expected expiry.
+        const expectedExpIso = new Date(txExpiryTime).toISOString();
+        const existingExpTime = existingExpStr ? new Date(existingExpStr).getTime() : 0;
+        
+        // If profile exp date is wrong (differs by > 1 day from expected txExpiryTime) or tier mismatch:
+        const isExpMismatch = Math.abs(existingExpTime - txExpiryTime) > 24 * 60 * 60 * 1000;
+        const isTierMismatch = existingTier !== txTier;
+        const isFreeStatus = currentProfile?.membership_status === "free";
+
+        if (isTierMismatch || isFreeStatus || isExpMismatch || !existingExpStr) {
+          console.log(`[syncLatestUserMembership] Syncing user profile with active paid transaction (${txTier}, duration: ${planDurationDays}d, expected exp: ${expectedExpIso}).`);
+          await activateUserTierAndMembership(latestPaidTx, { isNewPayment: true, forceRecalculate: true });
           anyUpdated = true;
         }
+      } else {
+        // Latest paid transaction has EXPIRED! Ensure user profile is demoted to free plan
+        console.log(`[syncLatestUserMembership] Latest paid transaction (${txTier}) for user ${userId} expired on ${new Date(txExpiryTime).toISOString()}. Ensuring demotion to free plan.`);
+        const expired = await checkAndExpireUserMembership(userId);
+        if (expired) anyUpdated = true;
+      }
+    } else if (existingTier !== "free") {
+      // If user profile is active on paid tier (starter/basic/premium) but has no paid transaction,
+      // verify that tier_expires_at corresponds to exact duration from created/updated date.
+      let planDurationDays = existingTier === "starter" ? 7 : existingTier === "basic" ? 14 : 30;
+      const existingExpTime = existingExpStr ? new Date(existingExpStr).getTime() : 0;
+      const nowTime = Date.now();
+      
+      // If expiry is > (nowTime + planDurationDays + 1 day), fix it!
+      const maxAllowedExpTime = nowTime + (planDurationDays + 1) * 24 * 60 * 60 * 1000;
+      if (existingExpTime > maxAllowedExpTime || !existingExpStr) {
+        const freshExpIso = new Date(nowTime + planDurationDays * 24 * 60 * 60 * 1000).toISOString();
+        console.log(`[syncLatestUserMembership] Auto-repairing corrupted expiry for tier ${existingTier}: setting to ${freshExpIso} (${planDurationDays} days).`);
+        await supabase
+          .from("profiles")
+          .update({
+            tier_expires_at: freshExpIso,
+            membership_expires_at: freshExpIso,
+            membership_status: "premium",
+          })
+          .eq("id", userId);
+        anyUpdated = true;
       }
     }
   } catch (err) {
@@ -439,116 +791,152 @@ export async function validateAndCompleteMayarTransaction(
   if (!txId) return null;
 
   try {
-    // 1. Fetch transaction record from Supabase
-    let { data: txn } = await supabase
+    // 1. Fetch transaction record from Supabase by UUID id OR mayar_payment_id
+    let txn: any = null;
+    const { data: dbTxn } = await supabase
       .from("transactions")
       .select("*")
-      .eq("id", txId)
+      .or(`id.eq.${txId},mayar_payment_id.eq.${txId}`)
       .maybeSingle();
 
+    txn = dbTxn;
+
+    // Fallback: check localStorage
     if (!txn) {
-      const localTxStr = localStorage.getItem("teman_pulih_transactions");
-      if (localTxStr) {
-        const parsed = JSON.parse(localTxStr);
-        txn = parsed.find((t: any) => t.id === txId) || null;
+      try {
+        const localTxStr = typeof window !== "undefined" ? localStorage.getItem("teman_pulih_transactions") : null;
+        if (localTxStr) {
+          const parsed = JSON.parse(localTxStr);
+          txn = parsed.find(
+            (t: any) => t.id === txId || t.mayar_payment_id === txId || t.tempTxnId === txId
+          ) || null;
+        }
+      } catch (e) {
+        console.warn(e);
       }
     }
 
-    if (!txn) return null;
+    // Determine target Mayar payment ID to check with Mayar API
+    const targetMayarPaymentId = (txn as any)?.mayar_payment_id || (txId.startsWith("tx_") ? "" : txId);
 
     // If transaction is ALREADY marked paid in DB, ensure profile tier is activated!
-    if (txn.status === "paid") {
+    if (txn && txn.status === "paid") {
       await activateUserTierAndMembership(txn);
       return txn;
     }
 
-    // 2. Check payment status via Mayar API or URL parameters
-    const apiKey = getMayarApiKey();
+    // 2. Check payment status strictly via Mayar API server function
     let isMayarVerifiedPaid = false;
+    let mayarPayload: any = null;
 
-    const urlParams = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
-    const isUrlSuccess =
-      options?.forceUrlSuccess ||
-      Boolean(urlParams && (urlParams.get("payment") === "success" || urlParams.get("payment") === "paid"));
-
-    if (apiKey && (txn as any).mayar_payment_id) {
+    if (targetMayarPaymentId) {
       try {
-        const baseUrl = getMayarApiBaseUrl();
-        const checkRes = await fetch(`${baseUrl}/hl/v2/payments/${(txn as any).mayar_payment_id}`, {
-          headers: {
-            Authorization: `Bearer ${apiKey}`,
-          },
+        const serverCheck = await verifyMayarTransactionServerFn({
+          data: { mayarPaymentId: targetMayarPaymentId },
         });
-
-        if (checkRes.ok) {
-          const checkData = await checkRes.json();
-          console.log("[Mayar Payment Check Response]", checkData);
-
-          const statusCandidate = (
-            checkData?.data?.status ||
-            checkData?.data?.paymentStatus ||
-            checkData?.data?.payment_status ||
-            checkData?.data?.linkStatus ||
-            checkData?.data?.transactionStatus ||
-            checkData?.status ||
-            ""
-          )
-            .toString()
-            .toLowerCase();
-
-          const isPaidFlag = Boolean(checkData?.data?.isPaid || checkData?.data?.paid);
-
-          // Check if any transaction object inside data.transactions array is SUCCESS / paid
-          const hasPaidTxn =
-            Array.isArray(checkData?.data?.transactions) &&
-            checkData.data.transactions.some((t: any) =>
-              ["paid", "success", "successful", "settlement", "completed", "lunas", "done"].includes(
-                (t.status || "").toLowerCase()
-              )
-            );
-
-          if (
-            isPaidFlag ||
-            hasPaidTxn ||
-            ["paid", "success", "successful", "completed", "settlement", "lunas", "done", "closed"].includes(statusCandidate)
-          ) {
-            isMayarVerifiedPaid = true;
-          }
+        if (serverCheck.isPaid) {
+          isMayarVerifiedPaid = true;
+          mayarPayload = serverCheck.data;
         }
       } catch (checkErr) {
-        console.warn("Gagal mengecek status ke API Mayar:", checkErr);
+        console.warn("Gagal mengecek status ke API Mayar via server:", checkErr);
       }
     }
 
-    const finalPaidConfirm = isMayarVerifiedPaid || isUrlSuccess;
-
-    if (!finalPaidConfirm && txn.status !== "paid") {
+    if (!isMayarVerifiedPaid && (!txn || txn.status !== "paid")) {
       console.warn("Pembayaran belum terkonfirmasi Lunas oleh Mayar.id");
       return null;
     }
 
     const paidAt = new Date().toISOString();
 
-    // 3. Mark transaction status as paid in DB
-    await supabase
-      .from("transactions")
-      .update({ status: "paid", paid_at: paidAt })
-      .eq("id", txId);
+    // Extract extraData from Mayar response if available
+    let extraData: any = {};
+    if (mayarPayload?.data?.transactions && Array.isArray(mayarPayload.data.transactions)) {
+      const firstTx = mayarPayload.data.transactions[0];
+      if (firstTx?.extraData) {
+        try {
+          extraData = typeof firstTx.extraData === "string" ? JSON.parse(firstTx.extraData) : firstTx.extraData;
+        } catch {}
+      }
+    }
 
-    txn.status = "paid";
-    txn.paid_at = paidAt;
+    // Ensure we have a valid txn object to activate tier
+    if (!txn) {
+      txn = {
+        user_id: extraData.userId || "",
+        item_type: extraData.itemType || "membership",
+        reference_id: extraData.referenceId || "basic",
+        amount: mayarPayload?.data?.amount || 0,
+        mayar_payment_id: targetMayarPaymentId,
+        status: "paid",
+        paid_at: paidAt,
+      };
+    } else {
+      txn.status = "paid";
+      txn.paid_at = paidAt;
+    }
+
+    // 3. Mark transaction status as paid in DB (or upsert if missing)
+    if (txn.user_id) {
+      const updatePayload: any = {
+        status: "paid",
+        paid_at: paidAt,
+      };
+      if (targetMayarPaymentId) {
+        updatePayload.mayar_payment_id = targetMayarPaymentId;
+      }
+
+      if (txn.id) {
+        await supabase
+          .from("transactions")
+          .update(updatePayload)
+          .eq("id", txn.id);
+      } else {
+        const insertObj: any = {
+          user_id: txn.user_id,
+          item_type: txn.item_type,
+          reference_id: txn.reference_id,
+          amount: txn.amount || 1000,
+          payment_gateway: "mayar",
+          status: "paid",
+          paid_at: paidAt,
+        };
+        if (targetMayarPaymentId) insertObj.mayar_payment_id = targetMayarPaymentId;
+
+        const { data: upsertedTx } = await supabase
+          .from("transactions")
+          .upsert(insertObj)
+          .select("*")
+          .maybeSingle();
+
+        if (upsertedTx) txn = upsertedTx;
+      }
+    }
 
     // 4. Upgrade user profile & activate tier (new payment = isNewPayment: true)
-    await activateUserTierAndMembership(txn, { isNewPayment: true });
+    await activateUserTierAndMembership(txn, { isNewPayment: true, forceRecalculate: true });
+
+    // Notify payment success ONCE if not already notified
+    const txIdentifier = txn.id || targetMayarPaymentId || txId;
+    if (txIdentifier) {
+      const msg = txn.item_type === "consultation_1on1"
+        ? "✅ Pembayaran Konsultasi Privat berhasil! Tim Teman Pulih akan menghubungi kamu via WhatsApp."
+        : "🎉 Pembayaran Berhasil Terkonfirmasi! Status membership kamu telah aktif.";
+      notifyPaymentSuccessOnce(txIdentifier, msg);
+    }
+
 
     // 5. Update local storage transaction cache
     try {
-      const localTxStr = localStorage.getItem("teman_pulih_transactions");
+      const localTxStr = typeof window !== "undefined" ? localStorage.getItem("teman_pulih_transactions") : null;
       if (localTxStr) {
         const parsed = JSON.parse(localTxStr);
         if (Array.isArray(parsed)) {
           const updated = parsed.map((t: any) =>
-            t.id === txId ? { ...t, status: "paid", paid_at: paidAt } : t
+            t.id === txId || t.mayar_payment_id === targetMayarPaymentId || t.tempTxnId === txId
+              ? { ...t, status: "paid", paid_at: paidAt }
+              : t
           );
           localStorage.setItem("teman_pulih_transactions", JSON.stringify(updated));
         }
@@ -559,6 +947,7 @@ export async function validateAndCompleteMayarTransaction(
 
     if (typeof window !== "undefined") {
       window.dispatchEvent(new Event("teman_pulih_user_history_updated"));
+      window.dispatchEvent(new Event("teman_pulih_membership_updated"));
     }
 
     return txn;
@@ -567,4 +956,30 @@ export async function validateAndCompleteMayarTransaction(
     return null;
   }
 }
+
+/**
+ * Global audit & sync helper: Scans all users in the system to ensure their membership tier,
+ * transaction status, and expiration dates are accurately calculated and synchronized.
+ */
+export async function syncAndRepairAllUsersMembership(): Promise<number> {
+  try {
+    const { data: users, error } = await supabase
+      .from("profiles")
+      .select("id");
+    if (error || !users) return 0;
+
+    let count = 0;
+    for (const u of users) {
+      if (u?.id) {
+        const updated = await syncLatestUserMembership(u.id);
+        if (updated) count++;
+      }
+    }
+    return count;
+  } catch (e) {
+    console.warn("Error running syncAndRepairAllUsersMembership:", e);
+    return 0;
+  }
+}
+
 

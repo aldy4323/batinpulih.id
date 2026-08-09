@@ -3,7 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { createMayarTransaction, formatRupiah, validateAndCompleteMayarTransaction } from "@/lib/mayar";
+import { createMayarTransaction, formatRupiah, validateAndCompleteMayarTransaction, notifyPaymentSuccessOnce } from "@/lib/mayar";
 import { fetchMergedMembershipPlans, useMembershipPlansRealtime } from "@/lib/membershipPlans";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -228,7 +228,10 @@ function UpgradePage() {
     try {
       const updated = await validateAndCompleteMayarTransaction(txId, { forceCheck: true });
       if (updated && updated.status === "paid") {
-        toast.success("🎉 Pembayaran LUNAS! Status membership kamu telah berhasil di-upgrade.");
+        notifyPaymentSuccessOnce(
+          updated.id || txId,
+          "🎉 Pembayaran Berhasil Terkonfirmasi! Status membership kamu telah aktif."
+        );
         await refresh();
         qc.invalidateQueries({ queryKey: ["user-pending-upgrade", user?.id] });
         qc.invalidateQueries({ queryKey: ["user-combined-history", user?.id] });

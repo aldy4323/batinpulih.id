@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { formatRupiah, validateAndCompleteMayarTransaction, syncLatestUserMembership, createMayarTransaction } from "@/lib/mayar";
+import { formatRupiah, validateAndCompleteMayarTransaction, syncLatestUserMembership, createMayarTransaction, notifyPaymentSuccessOnce } from "@/lib/mayar";
 import { toast } from "sonner";
 import {
   CreditCard,
@@ -300,9 +300,15 @@ export function UserTransactionHistory() {
       const updated = await validateAndCompleteMayarTransaction(txId, { forceCheck: true });
       if (updated && updated.status === "paid") {
         if (itemType === "consultation_1on1") {
-          toast.success("✅ Pembayaran Konsultasi LUNAS! Tim Teman Pulih akan segera menghubungi kamu via WhatsApp.");
+          notifyPaymentSuccessOnce(
+            updated.id || txId,
+            "✅ Pembayaran Konsultasi LUNAS! Tim Teman Pulih akan segera menghubungi kamu via WhatsApp."
+          );
         } else {
-          toast.success("🎉 Pembayaran LUNAS! Status membership kamu telah berhasil di-upgrade.");
+          notifyPaymentSuccessOnce(
+            updated.id || txId,
+            "🎉 Pembayaran Berhasil Terkonfirmasi! Status membership kamu telah aktif."
+          );
         }
         await refresh();
         qc.invalidateQueries({ queryKey: ["user-combined-history", user?.id] });

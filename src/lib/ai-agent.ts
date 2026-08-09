@@ -115,7 +115,7 @@ export async function checkAndIncrementDailyChatLimit(userId: string): Promise<{
   try {
     const { data: profile, error } = await supabase
       .from("profiles")
-      .select("tier_plan, tier_expires_at, daily_chat_count, last_chat_reset, session_started_at")
+      .select("tier_plan, tier_expires_at, membership_expires_at, membership_status, daily_chat_count, last_chat_reset, session_started_at")
       .eq("id", userId)
       .single();
 
@@ -125,10 +125,11 @@ export async function checkAndIncrementDailyChatLimit(userId: string): Promise<{
 
     // Check tier expiration
     let currentTier = (profile.tier_plan || "free").toLowerCase();
+    const expiresAt = profile.tier_expires_at || profile.membership_expires_at;
     if (
-      currentTier !== "free" &&
-      profile.tier_expires_at &&
-      new Date(profile.tier_expires_at) < new Date()
+      (currentTier !== "free" || profile.membership_status === "premium") &&
+      expiresAt &&
+      new Date(expiresAt) <= new Date()
     ) {
       currentTier = "free";
       void checkAndExpireUserMembership(userId);

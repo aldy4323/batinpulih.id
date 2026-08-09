@@ -82,118 +82,20 @@ export function storeLiveMessage(msg: ChatMessageRow & { user_id?: string; user_
   notifyAIChatUpdated();
 }
 
-// ─── DB-backed presence (primary, 100% cross-browser reliable) ───────────────
-// We embed a compact JSON marker into profiles.user_profile_summary to signal
-// that the user is currently active on the AI consultation page.
-// Format: ...existing summary... [LIVE_AI:{"t":"<ISO>","s":"<sessionId>"}]
-// The admin panel queries profiles WHERE user_profile_summary ILIKE '%LIVE_AI%'
-// and checks that "t" (timestamp) is within the last 30 seconds.
-
-const LIVE_MARKER_KEY = "LIVE_AI";
-const LIVE_PRESENCE_TTL_MS = 30_000;
-
-/** Upsert a live marker into the user's profiles.user_profile_summary */
-async function upsertDbLiveMarker(data: {
-  userId: string;
-  sessionId: string;
-  userName: string;
-  userEmail: string;
-}): Promise<void> {
-  const now = new Date().toISOString();
-  const marker = `[${LIVE_MARKER_KEY}:{"t":"${now}","s":"${data.sessionId}","n":"${data.userName}","e":"${data.userEmail}"}]`;
-
-  try {
-    // Fetch existing summary
-    const { data: profileRow } = await supabase
-      .from("profiles")
-      .select("user_profile_summary")
-      .eq("id", data.userId)
-      .single();
-
-    const existing = profileRow?.user_profile_summary || "";
-    // Remove any previous LIVE_AI marker
-    const cleaned = existing.replace(/\[LIVE_AI:[^\]]*\]/g, "").trim();
-    const newSummary = (cleaned + " " + marker).trim().slice(-1000);
-
-    await supabase
-      .from("profiles")
-      .update({ user_profile_summary: newSummary })
-      .eq("id", data.userId);
-  } catch (e) {
-    console.warn("upsertDbLiveMarker error:", e);
-  }
-}
-
-/** Remove the live marker from the user's profiles.user_profile_summary */
-async function clearDbLiveMarker(userId: string): Promise<void> {
-  try {
-    const { data: profileRow } = await supabase
-      .from("profiles")
-      .select("user_profile_summary")
-      .eq("id", userId)
-      .single();
-
-    const existing = profileRow?.user_profile_summary || "";
-    const cleaned = existing.replace(/\[LIVE_AI:[^\]]*\]/g, "").trim();
-    await supabase
-      .from("profiles")
-      .update({ user_profile_summary: cleaned })
-      .eq("id", userId);
-  } catch (e) {
-    console.warn("clearDbLiveMarker error:", e);
-  }
-}
+// ─── Pure Supabase Realtime Presence Channel ───────────────
+// Realtime Presence runs on Supabase WebSocket memory without database write overhead.
 
 /**
- * Query the profiles table for all users currently live on the AI consultation page.
- * Returns UserPresence[] for all users whose LIVE_AI marker is within the TTL window.
+ * Legacy stub for DB presence (retained for backward compatibility).
+ * Returns empty array as presence is managed via Supabase Realtime Channels.
  */
 export async function fetchLivePresencesFromDB(): Promise<UserPresence[]> {
-  try {
-    const { data: rows, error } = await supabase
-      .from("profiles")
-      .select("id, full_name, email, user_profile_summary")
-      .ilike("user_profile_summary", `%${LIVE_MARKER_KEY}%`);
-
-    if (error || !rows) return [];
-
-    const result: UserPresence[] = [];
-    const now = Date.now();
-
-    for (const row of rows) {
-      const summary = row.user_profile_summary || "";
-      const match = summary.match(/\[LIVE_AI:({[^}]*})\]/);
-      if (!match) continue;
-
-      try {
-        const payload = JSON.parse(match[1]) as {
-          t: string; s: string; n: string; e: string;
-        };
-        const age = now - new Date(payload.t).getTime();
-        if (age > LIVE_PRESENCE_TTL_MS) continue; // expired
-
-        result.push({
-          sessionId: payload.s || row.id,
-          userId: row.id,
-          userName: payload.n || row.full_name || "Pengguna",
-          userEmail: payload.e || row.email || "",
-          lastActiveAt: payload.t,
-        });
-      } catch {
-        continue;
-      }
-    }
-
-    return result;
-  } catch {
-    return [];
-  }
+  return [];
 }
 
 /**
- * Track user presence via Supabase DB + localStorage + Realtime broadcast.
- * DB approach is primary (cross-browser reliable).
- * localStorage is a fast same-browser supplement.
+ * Track user presence via Supabase Realtime Channel + localStorage.
+ * Uses WebSockets in memory (zero database write IOPS).
  */
 export function trackConsultationPresence(data: {
   sessionId: string;
@@ -215,10 +117,7 @@ export function trackConsultationPresence(data: {
     window.dispatchEvent(new CustomEvent("teman_pulih_presence_updated"));
   }
 
-  // 2. Write to Supabase DB (cross-browser reliable path)
-  void upsertDbLiveMarker(data);
-
-  // 3. Also join Supabase Realtime Presence channel (extra signal for real-time)
+  // 2. Join Supabase Realtime Presence channel (zero DB write, WebSocket in-memory)
   const entry = getOrCreateUserChannel(data.userId);
   const { channel } = entry;
 
@@ -238,20 +137,18 @@ export function trackConsultationPresence(data: {
   if (entry.isSubscribed) doTrack();
   else setTimeout(doTrack, 500);
 
-  // Heartbeat every 5s: DB + localStorage + Realtime
+  // Heartbeat every 10s: localStorage + Realtime channel
   const heartbeatInterval = setInterval(() => {
-    void upsertDbLiveMarker(data); // DB heartbeat (cross-browser)
     writeLocalPresence(data);       // localStorage heartbeat (same-browser)
-    doTrack();                      // Realtime heartbeat (best-effort)
+    doTrack();                      // Realtime heartbeat (in-memory WebSocket)
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("teman_pulih_presence_updated"));
     }
-  }, 5_000);
+  }, 10_000);
 
   return () => {
     clearInterval(heartbeatInterval);
     clearLocalPresence(data.sessionId);
-    void clearDbLiveMarker(data.userId); // Remove DB marker on leave
   };
 }
 

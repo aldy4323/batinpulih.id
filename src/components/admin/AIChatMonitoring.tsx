@@ -38,24 +38,18 @@ export function AIChatMonitoring() {
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
   const [presences, setPresences] = useState<UserPresence[]>([]);
 
-  // ── Presence detection: DB (primary, cross-browser) + localStorage (fast same-browser) ──
+  // ── Presence detection: Supabase Realtime Channels (in-memory WebSockets) + localStorage ──
   useEffect(() => {
-    const syncPresences = async (realtimePresences?: UserPresence[]) => {
+    const syncPresences = (realtimePresences?: UserPresence[]) => {
       const mergedMap = new Map<string, UserPresence>();
 
-      // 1. Local storage (instant same-browser, fast)
+      // 1. Local storage (instant same-browser fast path)
       const local = getActivePresences();
       for (const p of local) {
         if (p.userId) mergedMap.set(p.userId, p);
       }
 
-      // 2. Supabase DB (authoritative, cross-browser)
-      const dbPresences = await fetchLivePresencesFromDB();
-      for (const p of dbPresences) {
-        if (p.userId) mergedMap.set(p.userId, p); // DB overrides local
-      }
-
-      // 3. Supabase Realtime (best-effort additional signal)
+      // 2. Supabase Realtime Presence Channels (in-memory, WebSocket push)
       if (realtimePresences && realtimePresences.length > 0) {
         for (const p of realtimePresences) {
           if (p.userId) mergedMap.set(p.userId, p);
@@ -65,16 +59,13 @@ export function AIChatMonitoring() {
       setPresences(Array.from(mergedMap.values()));
     };
 
-    // Subscribe to Supabase Realtime (additional signal on top of DB)
+    // Subscribe to Supabase Realtime Presence updates
     const unsubscribeRealtime = subscribeToConsultationPresence((rtPresences) => {
-      void syncPresences(rtPresences);
+      syncPresences(rtPresences);
     });
 
     // Initial load
-    void syncPresences();
-
-    // Poll DB every 5s to catch cross-browser presence changes
-    const dbPollInterval = setInterval(() => void syncPresences(), 5_000);
+    syncPresences();
 
     // Fast 1s poll of localStorage for instant same-browser feedback
     const localPollInterval = setInterval(() => {
@@ -90,13 +81,12 @@ export function AIChatMonitoring() {
       }
     }, 1_000);
 
-    const handleUpdate = () => void syncPresences();
+    const handleUpdate = () => syncPresences();
     window.addEventListener("teman_pulih_presence_updated", handleUpdate);
     window.addEventListener("storage", handleUpdate);
 
     return () => {
       unsubscribeRealtime();
-      clearInterval(dbPollInterval);
       clearInterval(localPollInterval);
       window.removeEventListener("teman_pulih_presence_updated", handleUpdate);
       window.removeEventListener("storage", handleUpdate);

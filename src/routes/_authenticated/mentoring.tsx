@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { createMayarTransaction, formatRupiah, validateAndCompleteMayarTransaction, syncLatestUserMembership } from "@/lib/mayar";
+import { createMayarTransaction, formatRupiah, validateAndCompleteMayarTransaction, syncLatestUserMembership, notifyPaymentSuccessOnce } from "@/lib/mayar";
 import { useAuth } from "@/hooks/useAuth";
 import { QrCode, Building2, Wallet } from "lucide-react";
 
@@ -108,9 +108,9 @@ export function MentoringPage() {
       if (txId && (paymentStatus === "success" || paymentStatus === "paid")) {
         const updatedTx = await validateAndCompleteMayarTransaction(txId, { forceCheck: true });
         if (updatedTx) {
-          toast.success(
-            "✅ Pembayaran Konsultasi Privat Berhasil! Status otomatis terverifikasi PAID / LUNAS. Tim Teman Pulih akan segera menghubungi kamu via WhatsApp.",
-            { duration: 8000 }
+          notifyPaymentSuccessOnce(
+            updatedTx.id || txId,
+            "✅ Pembayaran Konsultasi Privat Berhasil! Status otomatis terverifikasi PAID / LUNAS. Tim Teman Pulih akan segera menghubungi kamu via WhatsApp."
           );
           qc.invalidateQueries({ queryKey: ["my-consultation-bookings"] });
           qc.invalidateQueries({ queryKey: ["user-combined-history", user.id] });

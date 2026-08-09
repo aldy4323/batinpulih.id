@@ -17,6 +17,26 @@ export type PlanRow = {
   created_at?: string;
 };
 
+/**
+ * Returns expiration notification threshold (days remaining) for membership renewal/upgrade banner:
+ * - Starter: H-1 (<= 1 day)
+ * - Basic: H-3 (<= 3 days)
+ * - Premium / VIP: H-7 (<= 7 days)
+ */
+export function getNotifyThresholdDays(tier: string): number {
+  switch ((tier || "").toLowerCase()) {
+    case "starter":
+      return 1;
+    case "basic":
+      return 3;
+    case "premium":
+    case "vip":
+      return 7;
+    default:
+      return 0;
+  }
+}
+
 export const DEFAULT_PLANS: PlanRow[] = [
   {
     id: "starter",

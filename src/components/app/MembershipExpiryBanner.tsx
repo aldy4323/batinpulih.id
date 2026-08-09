@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import { AlertTriangle, X, Crown, RefreshCw } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { getNotifyThresholdDays } from "@/lib/membershipPlans";
 
 function getDaysUntilExpiry(expiresAt?: string | null): number | null {
   if (!expiresAt) return null;
@@ -13,12 +14,7 @@ function getDaysUntilExpiry(expiresAt?: string | null): number | null {
 }
 
 function getNotifyThreshold(tier: string): number {
-  switch (tier.toLowerCase()) {
-    case "starter": return 1;
-    case "basic": return 3;
-    case "premium": return 7;
-    default: return 0;
-  }
+  return getNotifyThresholdDays(tier);
 }
 
 function getTierColor(tier: string): { bg: string; border: string; text: string; badge: string; btnBg: string } {
