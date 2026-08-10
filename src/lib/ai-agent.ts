@@ -595,19 +595,10 @@ Nama Client: ${clientName}
 ${clientSummary ? `Ringkasan Riwayat Emosi Client: ${clientSummary}` : ""}
 ${kbContext ? `Pengetahuan Tambahan:\n${kbContext}` : ""}`;
 
-      // Build multi-turn conversation payload for Gemini API
-      const contents: Array<{ role: string; parts: Array<{ text: string }> }> = [
-        {
-          role: "user",
-          parts: [{ text: systemPrompt }],
-        },
-        {
-          role: "model",
-          parts: [{ text: "Siap, Aku memahami seluruh instruksi, filosofi, area keahlian, kerangka respon 3 langkah, dan batasan respons sebagai Professional Life Coach. Aku siap mendampingi klien." }],
-        },
-      ];
+      // Build multi-turn conversation payload for Gemini API using native system_instruction
+      const contents: Array<{ role: string; parts: Array<{ text: string }> }> = [];
 
-      // Append past chat history (up to last 10 turns for strong memory)
+      // Append past chat history (up to last 10 turns for strong context memory)
       const pastMessages = (history || []).filter((m) => m.id !== "welcome").slice(-10);
       for (const msg of pastMessages) {
         contents.push({
@@ -622,88 +613,48 @@ ${kbContext ? `Pengetahuan Tambahan:\n${kbContext}` : ""}`;
         parts: [{ text: userText }],
       });
 
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
+      // Try supported Gemini models in sequence
+      const modelsToTry = ["gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-flash-latest"];
       const headers: Record<string, string> = { "Content-Type": "application/json" };
 
-      const response = await fetch(apiUrl, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          contents,
-          generationConfig: {
-            temperature: 0.7,
-            maxOutputTokens: 4096,
-          },
-        }),
-      });
+      for (const modelName of modelsToTry) {
+        try {
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
+          const response = await fetch(apiUrl, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+              system_instruction: {
+                parts: [{ text: systemPrompt }],
+              },
+              contents,
+              generationConfig: {
+                temperature: 0.7,
+                maxOutputTokens: 2048,
+              },
+            }),
+          });
 
-      if (response.ok) {
-        const json = await response.json();
-        const candidate = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (candidate) return candidate.trim();
-      } else {
-        const errJson = await response.json().catch(() => ({}));
-        console.warn("Gemini API call returned non-OK status:", response.status, errJson);
+          if (response.ok) {
+            const json = await response.json();
+            const candidate = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (candidate) return candidate.trim();
+          } else {
+            const errJson = await response.json().catch(() => ({}));
+            console.warn(`Gemini API model '${modelName}' status:`, response.status, errJson);
+          }
+        } catch (mErr) {
+          console.warn(`Gemini API call error for '${modelName}':`, mErr);
+        }
       }
     } catch (err) {
-      console.warn("Gemini API call failed, falling back to R.A.S.A Framework Engine:", err);
+      console.warn("Gemini API call failed:", err);
     }
   } else {
-    console.warn("VITE_GEMINI_API_KEY is not defined. Using R.A.S.A Framework Simulation Engine.");
+    console.warn("VITE_GEMINI_API_KEY is not defined.");
   }
 
-  // Fallback: R.A.S.A Framework Simulation Engine (Teman Pulih AI Persona)
-  return generateEmpatheticResponse(userText, clientName, clientSummary);
-}
-
-function generateEmpatheticResponse(userText: string, name: string, summary?: string | null): string {
-  const lower = userText.toLowerCase();
-
-  // Safety & Crisis Protocol check
-  const crisisKeywords = ["bunuh diri", "menyakiti diri", "akhiri hidup", "tidak kuat hidup", "ingin mati", "putus asa ekstrem"];
-  if (crisisKeywords.some((kw) => lower.includes(kw))) {
-    return `Aku bisa merasakan betapa berat, gelap, dan sesaknya beban yang sedang kamu pikul di dada saat ini. Terima kasih sudah mau bertahan dan menyampaikan rasa ini kepadaku.
-
-Sahabat, keselamatan dan hidupmu sangat berharga. Jika kamu merasa tidak aman dengan dirimu saat ini, tolong segera hubungi layanan darurat atau Hotlines Kesehatan Jiwa Kemenkes RI di 119 (Ext. 8) / Love Inside Suicide Awareness (LISA) di 0811-3855-472.
-
-Aku di sini tetap bersamamu di ruang aman ini. Maukah kamu mengambil satu napas pelan bersama Aku dan bercerita hal terkecil apa yang bisa Aku bantu tenangkan saat ini?`;
-  }
-
-  // Contextual Branching based on User Input Intent
-  let valStep = "";
-  let reframingStep = "";
-  let groundingStep = "";
-  let questionStep = "";
-
-  if (lower.includes("marah") || lower.includes("emosi") || lower.includes("kesal") || lower.includes("benci") || lower.includes("dendam") || lower.includes("jengkel")) {
-    valStep = `Aku sangat memahami betapa membakarnya rasa marah dan gejolak emosi di dalam dadamu saat ini, ${name}. Marah adalah reaksi yang sangat manusiawi saat batas dirimu dilanggar atau saat kamu merasa disakiti.`;
-    reframingStep = `Kemarahanmu hadir untuk memberi tahu bahwa ada bagian dari dirimu yang terluka dan butuh dilindungi. Kamu tidak perlu menekan rasa marah ini, namun izinkan diri untuk menyalurkannya tanpa melukai kedamaian batinmu sendiri.`;
-    groundingStep = `Saat emosi memuncak, coba tunda setiap keputusan atau balasan verbal. Tarik napas dalam melalui hidung selama 4 detik, tahan 2 detik, lalu hembuskan napas kuat dari mulut seolah melepaskan uap panas dari dadamu. Lakukan 3 kali.`;
-    questionStep = `Jika kita melihat di balik rasa marahmu saat ini, rasa sakit atau kekecewaan apa yang sebenarnya paling ingin didengarkan dan dipeluk dari hatimu?`;
-  } else if (lower.includes("selingkuh") || lower.includes("trauma") || lower.includes("suami") || lower.includes("pasangan") || lower.includes("pernikahan") || lower.includes("cerai")) {
-    valStep = `Aku memahami betapa perih dan hancurnya perasaanmu saat menghadapi keretakan kepercayaan dalam hubungan pernikahanmu, ${name}.`;
-    reframingStep = `Menghadapi rasa sakit dari perselingkuhan atau konflik mendalam memang sangat menguras energi jiwa. Ingatlah bahwa kamu tidak bersalah atas tindakan pasanganmu, dan kamu sangat berhak mendapatkan pemulihan batin yang utuh.`;
-    groundingStep = `Coba letakkan tangan kananmu di dada kiri. Tarik napas perlahan... hembuskan dengan lembut, dan katakan pada dirimu sendiri: "Aku aman, aku berharga, dan aku berhak untuk pulih."`;
-    questionStep = `Menurutmu, perhatian kecil seperti apa yang bisa kamu berikan untuk merawat dirimu sendiri hari ini?\n\n*Catatan:* Jika kamu merasa butuh ruang terpandu yang lebih dalam untuk melepaskan beban luka batin ini secara utuh, kamu selalu bisa menjadwalkan sesi Private Mentoring atau Clinical Hypnotherapy langsung bersama Mas Aldi Wonk Aksan melalui menu Konsultasi Private di aplikasi Teman Pulih ini.`;
-  } else if (lower.includes("cemas") || lower.includes("panik") || lower.includes("overthinking") || lower.includes("takut") || lower.includes("khawatir")) {
-    valStep = `Aku bisa mendengar betapa bising dan melelahkannya pikiran yang sedang berputar di kepalamu saat ini, ${name}.`;
-    reframingStep = `Overthinking dan kecemasan berlebih adalah sinyal bahwa pikiran sadarmu sedang berusaha keras melindungi dari rasa takut yang belum tersalurkan. Kamu tidak perlu menyelesaikan seluruh masalah hidupmu sekaligus hari ini.`;
-    groundingStep = `Mari sejenak melepaskan ketegangan ini. Fokuskan perhatian pada pijakan kakimu di lantai. Tarik napas lembut 4 detik, tahan 2 detik, lalu hembuskan perlahan 6 detik. Biarkan bahumu rileks.`;
-    questionStep = `Langkah kecil terkecil apa yang bisa kita ambil bersama saat ini untuk menghentikan putaran pikiran berlebih itu?`;
-  } else if (lower.includes("sedih") || lower.includes("menangis") || lower.includes("hampa") || lower.includes("kecewa") || lower.includes("lelah") || lower.includes("sepi")) {
-    valStep = `Aku bisa merasakan betapa dalamnya rasa sedih dan kelelahan batin yang sedang kamu simpan di dada saat ini, ${name}.`;
-    reframingStep = `Menangis atau merasa lelah adalah bukti bahwa kamu sudah bertahan sangat kuat hingga detik ini. Mengakui kesedihan bukanlah tanda kelemahan, melainkan awal dari proses pemulihan jiwamu.`;
-    groundingStep = `Usap dadamu dengan lembut. Napas pelan-pelan... Biarkan rasa sedih itu mengalir tanpa perlu kamu tahan atau lawan saat ini.`;
-    questionStep = `Menurutmu, kata-kata penguatan seperti apa yang paling dirindukan oleh jiwamu untuk didengar saat ini?`;
-  } else {
-    // General Empathetic Response
-    valStep = `Aku mendengar dan merasakan betul apa yang sedang kamu sampaikan di ruang aman ini, ${name}. Terima kasih sudah mau terbuka bersamaku.`;
-    reframingStep = `Setiap emosi yang hadir dalam hidupmu—baik itu cemas, bingung, marah, atau lelah—memiliki pesan penting tentang apa yang saat ini butuh kamu rawat. Kamu berhak berproses sesuai kecepatan dirimu sendiri.`;
-    groundingStep = `Mari sejenak melepaskan ketegangan. Tarik napas lembut melalui hidung selama 4 detik, tahan 2 detik, lalu hembuskan perlahan dari mulut selama 6 detik.`;
-    questionStep = `Menurutmu, ruang tenang atau bentuk perhatian seperti apa yang paling dibutuhkan oleh hatimu saat ini?`;
-  }
-
-  return `${valStep}\n\n${reframingStep}\n\n${groundingStep}\n\n${questionStep}`;
+  return "Maaf, layanan AI Teman Pulih sedang tidak dapat dijangkau saat ini. Mohon pastikan API Key sudah terpasang dengan benar atau coba beberapa saat lagi.";
 }
 
 async function updateClientProfileSummary(userId: string, latestInput: string, currentSummary?: string | null) {
