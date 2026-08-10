@@ -520,8 +520,8 @@ function UpgradePage() {
             <tbody className="divide-y divide-border/40">
               <tr>
                 <td className="py-3 px-2 font-medium">Konsultasi AI Life Coach & Psikolog</td>
-                <td className="py-3 px-2 text-center text-muted-foreground">Max 5 Sesi / 5 Jam</td>
-                <td className="py-3 px-2 text-center font-bold text-primary">Unlimited 24/7</td>
+                <td className="py-3 px-2 text-center text-muted-foreground">1 Sesi / Hari (30 Min)</td>
+                <td className="py-3 px-2 text-center font-bold text-primary">Hingga 20 Sesi / Hari (60 Min)</td>
               </tr>
               <tr>
                 <td className="py-3 px-2 font-medium">Modul Audio First Aid Relaksasi</td>

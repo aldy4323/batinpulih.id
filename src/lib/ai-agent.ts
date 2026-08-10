@@ -19,13 +19,13 @@ export const TIER_SESSION_LIMITS: Record<string, number> = {
 
 export const TIER_SESSION_DURATION_MINUTES: Record<string, number> = {
   free: 30,
-  starter: 45,
-  basic: 60,
-  premium: 90,
+  starter: 30,
+  basic: 45,
+  premium: 60,
 };
 
 export function getSessionLimit(tier: string): number {
-  return TIER_SESSION_LIMITS[tier.toLowerCase()] ?? 2;
+  return TIER_SESSION_LIMITS[tier.toLowerCase()] ?? 1;
 }
 
 export function getSessionDurationMinutes(tier: string): number {

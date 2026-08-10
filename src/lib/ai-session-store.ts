@@ -61,6 +61,8 @@ const liveBroadcastMessagesMap = new Map<string, ChatMessageRow[]>();
 
 export function storeLiveMessage(msg: ChatMessageRow & { user_id?: string; user_email?: string }) {
   if (!msg || !msg.content) return;
+  // Ignore temporary optimistic placeholder messages (e.g. u-temp-...) from persistent store
+  if (msg.id && (msg.id.startsWith("u-temp") || msg.id.includes("-temp-"))) return;
   const storeMessageFor = (key: string) => {
     const list = liveBroadcastMessagesMap.get(key) || [];
     if (!list.some((m) => m.id === msg.id || (m.content === msg.content && m.sender === msg.sender))) {
@@ -595,6 +597,11 @@ export function setActiveSessionId(sessionId: string | null, userId?: string) {
 }
 
 export async function deleteAISession(sessionId: string) {
+  if (sessionId) {
+    liveBroadcastMessagesMap.delete(sessionId);
+    liveBroadcastMessagesMap.delete(sessionId.toLowerCase());
+    clearLocalPresence(sessionId);
+  }
   if (typeof window !== "undefined") {
     try {
       const localSessions = getLocalSessions().filter((s) => s.id !== sessionId);
@@ -656,6 +663,9 @@ export function registerSessionLocally(session: SessionWithProfile) {
 
 
 export function registerMessageLocally(msg: ChatMessageRow) {
+  if (!msg || !msg.content) return;
+  // Ignore temporary optimistic placeholder messages
+  if (msg.id && (msg.id.startsWith("u-temp") || msg.id.includes("-temp-"))) return;
   const current = getLocalMessages();
   if (!current.some((m) => m.id === msg.id)) {
     current.push(msg);
@@ -1035,8 +1045,28 @@ export async function fetchAIMessagesForSession(
   const all = Array.from(messagesMap.values());
   all.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
 
+  // Deduplicate messages with identical sender and content
+  const deduped: ChatMessageRow[] = [];
+  for (const msg of all) {
+    const isTemp = msg.id.startsWith("u-temp") || msg.id.includes("-temp-");
+    const existingIndex = deduped.findIndex(
+      (existing) =>
+        existing.sender === msg.sender &&
+        existing.content.trim() === msg.content.trim()
+    );
+
+    if (existingIndex >= 0) {
+      const existingIsTemp = deduped[existingIndex].id.startsWith("u-temp") || deduped[existingIndex].id.includes("-temp-");
+      if (existingIsTemp && !isTemp) {
+        deduped[existingIndex] = msg;
+      }
+    } else {
+      deduped.push(msg);
+    }
+  }
+
   // 5. Fallback for non-user view (e.g. Admin or preview) when session exists but has no messages
-  if (all.length === 0 && !userId) {
+  if (deduped.length === 0 && !userId) {
     return [
       {
         id: `welcome-${sessionId}`,
@@ -1049,5 +1079,5 @@ export async function fetchAIMessagesForSession(
     ];
   }
 
-  return all;
+  return deduped;
 }

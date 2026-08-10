@@ -144,6 +144,7 @@ function KonsultasiAIPage() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const sessionEndedRef = useRef(false);
+  const isSendingRef = useRef(false);
 
   // Initialize welcome message (without session counter until profile loads)
   useEffect(() => {
@@ -183,7 +184,7 @@ function KonsultasiAIPage() {
   // Load persistent active session on mount or user change
   useEffect(() => {
     async function loadActiveSession() {
-      if (!user?.id) return;
+      if (!user?.id || isSendingRef.current) return;
       const activeId = getActiveSessionId(user.id);
       if (activeId) {
         try {
@@ -207,6 +208,9 @@ function KonsultasiAIPage() {
               } else {
                 // Session already expired
                 setSessionEnded(true);
+                setSessionActive(false);
+                setSessionClosingModal(true);
+                setActiveSessionId(null, user.id);
               }
             }
           } else {
@@ -243,6 +247,7 @@ function KonsultasiAIPage() {
     setSessionEnded(true);
     setSessionActive(false);
     setSessionClosingModal(true);
+    setActiveSessionId(null, user?.id);
     // End session in DB (increment daily_chat_count)
     if (user?.id) {
       void endConsultationSession(user.id, currentDailyCount);
@@ -299,7 +304,7 @@ function KonsultasiAIPage() {
 
   const handleSend = async (textToSend?: string) => {
     const text = (textToSend || input).trim();
-    if (!text || sending) return;
+    if (!text || sending || isSendingRef.current) return;
 
     if (sessionEnded) {
       toast.error("Sesi konsultasi ini telah berakhir. Silakan mulai sesi baru.");
@@ -311,6 +316,7 @@ function KonsultasiAIPage() {
       return;
     }
 
+    isSendingRef.current = true;
     const activeUserId = user?.id || "guest-user";
     const activeEmail = user?.email || profile?.email || undefined;
     const activeName = profile?.full_name || user?.user_metadata?.full_name || (user?.email ? user.email.split("@")[0] : undefined);
@@ -321,10 +327,8 @@ function KonsultasiAIPage() {
       setSessionOpeningModal(true);
     }
 
-    const isFirstUserMsg = !messages.some((m) => m.sender === "user");
-
     const userMsgPlaceholder: ChatMessage = {
-      id: `u-${Date.now()}`,
+      id: `u-temp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       sender: "user",
       content: text,
       created_at: new Date().toISOString(),
@@ -346,9 +350,36 @@ function KonsultasiAIPage() {
 
       setSessionId(res.sessionId);
       setActiveSessionId(res.sessionId, user?.id);
-      setMessages((prev) => [...prev, res.userMessage, res.assistantMessage]);
+
+      setMessages((prev) => {
+        // Remove the temporary optimistic placeholder or duplicate user content
+        const filtered = prev.filter(
+          (m) =>
+            m.id !== userMsgPlaceholder.id &&
+            !(m.sender === "user" && m.content.trim() === res.userMessage.content.trim())
+        );
+
+        // Prevent duplicate user or assistant message
+        const hasUserMsg = filtered.some(
+          (m) => m.id === res.userMessage.id || (m.sender === "user" && m.content.trim() === res.userMessage.content.trim())
+        );
+        const hasAssistantMsg = filtered.some(
+          (m) => m.id === res.assistantMessage.id || (m.sender === "assistant" && m.content.trim() === res.assistantMessage.content.trim())
+        );
+
+        const nextMsgs = [...filtered];
+        if (!hasUserMsg) {
+          nextMsgs.push(res.userMessage);
+        }
+        if (!hasAssistantMsg) {
+          nextMsgs.push(res.assistantMessage);
+        }
+        return nextMsgs;
+      });
+
       void refresh();
     } catch (err: unknown) {
+      setMessages((prev) => prev.filter((m) => m.id !== userMsgPlaceholder.id));
       const errorMessage = err instanceof Error ? err.message : "";
       if (errorMessage === "CHAT_LIMIT_EXHAUSTED") {
         setPricingModalOpen(true);
@@ -357,6 +388,7 @@ function KonsultasiAIPage() {
       }
     } finally {
       setSending(false);
+      isSendingRef.current = false;
     }
   };
 
@@ -365,6 +397,7 @@ function KonsultasiAIPage() {
     setSessionActive(false);
     setSessionEnded(true);
     sessionEndedRef.current = true;
+    setActiveSessionId(null, user?.id);
     if (user?.id) {
       await endConsultationSession(user.id, currentDailyCount);
       await refresh();
@@ -737,7 +770,7 @@ function KonsultasiAIPage() {
                           <span className="rounded-full bg-primary/20 px-2 py-0.5 text-[9px] font-extrabold text-primary">Rekomendasi</span>
                         </div>
                         <p className="text-[11px] text-muted-foreground leading-snug">
-                          Dapatkan hingga <strong>20 sesi/hari</strong> & durasi hingga <strong>90 menit</strong>/sesi tanpa perlu menunggu jam 00:01 WIB.
+                          Dapatkan hingga <strong>20 sesi/hari</strong> & durasi hingga <strong>60 menit</strong>/sesi tanpa perlu menunggu jam 00:01 WIB.
                         </p>
                       </div>
                       <Button size="sm" className="mt-3.5 w-full rounded-full text-xs font-bold gap-1.5 shadow-xs">
@@ -917,9 +950,9 @@ function KonsultasiAIPage() {
           <div className="mt-4 rounded-2xl bg-muted/50 p-3 text-xs text-muted-foreground text-center">
             Sisa sesi hari ini:{" "}
             <strong className="text-foreground">
-              {Math.max(0, remainingSessions - 1)} sesi
+              {remainingSessions} sesi
             </strong>{" "}
-            · Reset jam <strong>00:00 WIB</strong> ({resetInfo.formatted} lagi)
+            · Reset jam <strong>00:01 WIB</strong> ({resetInfo.formatted} lagi)
           </div>
 
           <div className="mt-4 flex flex-col gap-2">

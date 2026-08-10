@@ -90,7 +90,8 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
   }, [messages]);
 
   const handleSend = async () => {
-    if (!input.trim() || sending) return;
+    const text = input.trim();
+    if (!text || sending) return;
 
     const activeUserId = user?.id || "guest-user";
     const activeEmail = user?.email || profile?.email || undefined;
@@ -101,7 +102,14 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
       return;
     }
 
-    const text = input.trim();
+    const userMsgPlaceholder: ChatMessage = {
+      id: `u-temp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      sender: "user",
+      content: text,
+      created_at: new Date().toISOString(),
+    };
+
+    setMessages((prev) => [...prev, userMsgPlaceholder]);
     setInput("");
     setSending(true);
 
@@ -117,9 +125,29 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
 
       setSessionId(res.sessionId);
       setActiveSessionId(res.sessionId, user?.id);
-      setMessages((prev) => [...prev, res.userMessage, res.assistantMessage]);
+
+      setMessages((prev) => {
+        const filtered = prev.filter(
+          (m) =>
+            m.id !== userMsgPlaceholder.id &&
+            !(m.sender === "user" && m.content.trim() === res.userMessage.content.trim())
+        );
+        const hasUserMsg = filtered.some(
+          (m) => m.id === res.userMessage.id || (m.sender === "user" && m.content.trim() === res.userMessage.content.trim())
+        );
+        const hasAssistantMsg = filtered.some(
+          (m) => m.id === res.assistantMessage.id || (m.sender === "assistant" && m.content.trim() === res.assistantMessage.content.trim())
+        );
+
+        const nextMsgs = [...filtered];
+        if (!hasUserMsg) nextMsgs.push(res.userMessage);
+        if (!hasAssistantMsg) nextMsgs.push(res.assistantMessage);
+        return nextMsgs;
+      });
+
       void refresh();
     } catch (err: unknown) {
+      setMessages((prev) => prev.filter((m) => m.id !== userMsgPlaceholder.id));
       console.error("AI Dialog error:", err);
       const errorMessage = err instanceof Error ? err.message : "";
       if (errorMessage === "CHAT_LIMIT_EXHAUSTED") {
