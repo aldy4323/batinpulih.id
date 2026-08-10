@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
-import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2, KeyRound } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { UserTransactionHistory } from "@/components/app/UserTransactionHistory";
+import { ResetPinModal } from "@/components/app/ResetPinModal";
 
 export const Route = createFileRoute("/_authenticated/pengaturan")({
   head: () => ({
@@ -33,6 +34,7 @@ function PengaturanPage() {
   const [newPassword, setNewPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [resetModalOpen, setResetModalOpen] = useState(false);
 
   // Auto-validate payment redirect from Mayar gateway
   useEffect(() => {
@@ -182,7 +184,7 @@ function PengaturanPage() {
           onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
           className="rounded-xl"
         />
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button onClick={savePin} disabled={busy} className="rounded-full">
             Simpan PIN
           </Button>
@@ -191,6 +193,14 @@ function PengaturanPage() {
               Nonaktifkan
             </Button>
           )}
+          <Button
+            type="button"
+            onClick={() => setResetModalOpen(true)}
+            variant="ghost"
+            className="rounded-full text-xs gap-1.5 text-primary hover:bg-primary-soft/40"
+          >
+            <KeyRound className="h-3.5 w-3.5" /> Reset PIN via Email OTP
+          </Button>
         </div>
       </section>
 
@@ -213,6 +223,15 @@ function PengaturanPage() {
 
       {/* Realtime User History Section */}
       <UserTransactionHistory />
+
+      <ResetPinModal
+        open={resetModalOpen}
+        onOpenChange={setResetModalOpen}
+        onSuccess={() => {
+          setPin("");
+        }}
+      />
     </div>
   );
 }
+

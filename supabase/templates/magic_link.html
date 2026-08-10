@@ -1,0 +1,15 @@
+<h2>Kode Verifikasi Reset PIN / OTP - Teman Pulih</h2>
+<p>Halo,</p>
+<p>Berikut adalah 6 angka Kode OTP untuk memverifikasi akun / reset PIN Anda di <strong>Teman Pulih</strong>:</p>
+
+<div style="background-color: #f0fdf4; border: 1px solid #bbf7d0; padding: 16px; border-radius: 12px; display: inline-block; margin: 16px 0;">
+  <span style="font-size: 32px; font-weight: bold; letter-spacing: 6px; color: #0d9488; font-family: monospace;">
+    {{ .Token }}
+  </span>
+</div>
+
+<p>Kode OTP ini berlaku selama 10 menit. Jangan bagikan kode ini kepada siapapun.</p>
+<p style="color: #6b7280; font-size: 12px; margin-top: 24px;">
+  Atau jika Anda ingin masuk secara langsung melalui tautan (Magic Link):<br />
+  <a href="{{ .ConfirmationURL }}" style="color: #0d9488;">Masuk Akun via Magic Link</a>
+</p>

@@ -1,20 +1,34 @@
-import { useState, type ReactNode } from "react";
-import { Lock, ShieldCheck } from "lucide-react";
+import { useState, useEffect, type ReactNode } from "react";
+import { Lock, ShieldCheck, KeyRound } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { hashPin, PIN_SESSION_KEY } from "@/lib/pin";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { ResetPinModal } from "@/components/app/ResetPinModal";
 
 export function PinGate({ children }: { children: ReactNode }) {
   const { profile, user, refresh, loading } = useAuth();
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
+  const [resetModalOpen, setResetModalOpen] = useState(false);
   const [unlocked, setUnlocked] = useState(
     () => typeof window !== "undefined" && sessionStorage.getItem(PIN_SESSION_KEY) === "1",
   );
   const [skipped, setSkipped] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get("reset_pin") === "true") {
+        setResetModalOpen(true);
+        // Clean query param from URL without page reload
+        const newUrl = window.location.pathname;
+        window.history.replaceState({}, "", newUrl);
+      }
+    }
+  }, []);
 
   if (loading || !profile) {
     return (
@@ -92,15 +106,34 @@ export function PinGate({ children }: { children: ReactNode }) {
           {creating ? "Simpan PIN" : "Buka Ruang Aman"}
         </Button>
 
-        {creating && (
+        {creating ? (
           <button
             onClick={() => setSkipped(true)}
             className="mt-3 text-xs font-medium text-muted-foreground underline underline-offset-4"
           >
             Nanti saja
           </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setResetModalOpen(true)}
+            className="mt-4 flex items-center justify-center gap-1.5 text-xs font-semibold text-primary hover:underline mx-auto cursor-pointer"
+          >
+            <KeyRound className="h-3.5 w-3.5" /> Lupa PIN 4-Digit? Reset via Magic Link
+          </button>
         )}
       </div>
+
+      <ResetPinModal
+        open={resetModalOpen}
+        onOpenChange={setResetModalOpen}
+        onSuccess={() => {
+          setPin("");
+          sessionStorage.removeItem(PIN_SESSION_KEY);
+          setUnlocked(false);
+        }}
+      />
     </div>
   );
 }
+

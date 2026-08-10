@@ -145,6 +145,7 @@ function KonsultasiAIPage() {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const sessionEndedRef = useRef(false);
   const isSendingRef = useRef(false);
+  const hasWarned5MinRef = useRef(false);
 
   // Initialize welcome message (without session counter until profile loads)
   useEffect(() => {
@@ -173,6 +174,7 @@ function KonsultasiAIPage() {
       if (newLimit > oldLimit && remainingSessions > 0) {
         setSessionEnded(false);
         sessionEndedRef.current = false;
+        hasWarned5MinRef.current = false;
         toast.success(
           `🎉 Keanggotaan Berhasil Di-upgrade ke Paket ${effectiveTier.toUpperCase()}! Live Chat Konsultasi AI kini terbuka kembali dengan ${remainingSessions} sisa sesi hari ini.`
         );
@@ -205,6 +207,10 @@ function KonsultasiAIPage() {
               if (remaining > 0) {
                 setSessionSecondsLeft(remaining);
                 setSessionActive(true);
+                // Reset warning trigger if resumed with >5 minutes left
+                if (remaining > 300) {
+                  hasWarned5MinRef.current = false;
+                }
               } else {
                 // Session already expired
                 setSessionEnded(true);
@@ -228,6 +234,7 @@ function KonsultasiAIPage() {
         setSessionId(undefined);
         setSessionActive(false);
         setSessionEnded(false);
+        hasWarned5MinRef.current = false;
         const welcome = buildWelcomeMessage(effectiveTier, currentDailyCount + 1, sessionLimit);
         setMessages([welcome]);
       }
@@ -240,7 +247,7 @@ function KonsultasiAIPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // ── Countdown Timer ────────────────────────────────────────────────────────
+  // ── Countdown Timer & 5-Minute Warning Toast ────────────────────────────────
   const handleSessionTimeUp = useCallback(() => {
     if (sessionEndedRef.current) return;
     sessionEndedRef.current = true;
@@ -254,6 +261,19 @@ function KonsultasiAIPage() {
       void refresh();
     }
   }, [user?.id, currentDailyCount, refresh]);
+
+  // 5-Minute Toast Warning Trigger
+  useEffect(() => {
+    if (sessionActive && !sessionEnded && sessionSecondsLeft <= 300 && sessionSecondsLeft > 0) {
+      if (!hasWarned5MinRef.current) {
+        hasWarned5MinRef.current = true;
+        toast.warning(
+          "⏰ Perhatian: Sesi konsultasi tersisa 5 menit lagi! Sampaikan poin-poin penting curahan hatimu sebelum waktu habis.",
+          { duration: 8000 }
+        );
+      }
+    }
+  }, [sessionActive, sessionEnded, sessionSecondsLeft]);
 
   useEffect(() => {
     if (!sessionActive || sessionEnded) return;
@@ -419,6 +439,7 @@ function KonsultasiAIPage() {
     setSessionEnded(false);
     setSessionSecondsLeft(sessionDurationMin * 60);
     sessionEndedRef.current = false;
+    hasWarned5MinRef.current = false;
     const welcome = buildWelcomeMessage(effectiveTier, currentDailyCount + 1, sessionLimit);
     setMessages([welcome]);
     setSessionOpeningModal(true);
@@ -433,6 +454,7 @@ function KonsultasiAIPage() {
     setSessionEnded(false);
     setSessionSecondsLeft(sessionDurationMin * 60);
     sessionEndedRef.current = false;
+    hasWarned5MinRef.current = false;
     if (user?.id) {
       await endConsultationSession(user.id, currentDailyCount);
       await refresh();
@@ -649,6 +671,19 @@ function KonsultasiAIPage() {
             <ShieldCheck className="h-3.5 w-3.5 text-primary" /> Terenkripsi & Privat
           </span>
         </div>
+
+        {/* 5-Minute Timer Warning Alert Banner */}
+        {timerUrgent && (
+          <div className="bg-amber-500/15 border-b border-amber-500/30 px-5 py-2.5 text-xs font-semibold text-amber-800 dark:text-amber-200 flex items-center justify-between animate-pulse">
+            <span className="flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
+              <span>⏰ Peringatan: Sesi konsultasi kamu tersisa <strong>5 menit lagi</strong> ({formatSecondsToMMSS(sessionSecondsLeft)}). Sampaikan poin penting curahan hatimu!</span>
+            </span>
+            <span className="text-[10px] bg-amber-500/20 px-2 py-0.5 rounded-full font-bold text-amber-900 dark:text-amber-100 shrink-0">
+              5-Min Warning
+            </span>
+          </div>
+        )}
 
         {/* Messages Feed */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-muted/10 min-h-[350px] max-h-[550px]">

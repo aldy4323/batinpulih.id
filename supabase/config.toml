@@ -1,1 +1,5 @@
 project_id = "puldeosurleuonlmfxwc"
+
+[auth.email.template.magic_link]
+subject = "Kode OTP Reset PIN - Teman Pulih"
+content_path = "./supabase/templates/magic_link.html"
