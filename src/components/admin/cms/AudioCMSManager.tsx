@@ -142,6 +142,45 @@ export function AudioCMSManager() {
     return matchesSearch && matchesCat;
   });
 
+  const [isUploading, setIsUploading] = useState(false);
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 50 * 1024 * 1024) {
+      toast.error("Ukuran file maksimal 50 MB.");
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      const fileExt = file.name.split(".").pop();
+      const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${fileExt}`;
+      const filePath = `sos-tracks/${fileName}`;
+
+      const { error } = await supabase.storage
+        .from("sos_audios")
+        .upload(filePath, file, { upsert: true });
+
+      if (error) throw error;
+
+      const { data: publicUrlData } = supabase.storage
+        .from("sos_audios")
+        .getPublicUrl(filePath);
+
+      if (publicUrlData?.publicUrl) {
+        setForm((prev) => ({ ...prev, audio_url: publicUrlData.publicUrl }));
+        toast.success("File audio berhasil diunggah ke Supabase Storage!");
+      }
+    } catch (err: any) {
+      console.error("Upload error:", err);
+      toast.error(`Gagal mengunggah file: ${err.message || "Terjadi kesalahan"}`);
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
   return (
     <div className="space-y-3">
       {/* Controls Bar */}
@@ -264,7 +303,7 @@ export function AudioCMSManager() {
       {/* Modal Add/Edit Audio */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-2xl">
+          <div className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <h3 className="font-display font-bold text-foreground">
               {editingItem ? "Edit Audio SOS Penenangan" : "Tambah Audio SOS Penenangan Baru"}
             </h3>
@@ -289,15 +328,28 @@ export function AudioCMSManager() {
               </div>
 
               <div className="space-y-1">
-                <label className="font-semibold">Audio URL (MP3, Google Drive, atau YouTube):</label>
+                <label className="font-semibold">Unggah File MP3 / WAV ke Storage (Rekomendasi):</label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    type="file"
+                    accept="audio/*"
+                    onChange={handleFileUpload}
+                    disabled={isUploading}
+                    className="rounded-xl text-xs file:bg-primary file:text-primary-foreground file:border-0 file:rounded-lg file:px-2 file:py-1 file:mr-2 cursor-pointer"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-semibold">Atau Audio URL (Direct MP3, Supabase, atau YouTube):</label>
                 <Input
                   value={form.audio_url}
                   onChange={(e) => setForm({ ...form, audio_url: e.target.value })}
-                  placeholder="https://drive.google.com/... atau https://youtube.com/watch?v=..."
+                  placeholder="https://...mp3 atau https://drive.google.com/..."
                   className="rounded-xl"
                 />
                 <p className="text-[10px] text-muted-foreground leading-tight">
-                  💡 Mendukung link MP3/WAV langsung, share link Google Drive (Public), dan link YouTube.
+                  💡 Menggunakan file MP3 langsung atau Supabase Storage akan memutar audio 100% native tanpa frame.
                 </p>
               </div>
 
@@ -322,7 +374,7 @@ export function AudioCMSManager() {
 
             <div className="mt-6 flex justify-end gap-2">
               <Button variant="outline" onClick={() => setModalOpen(false)} className="rounded-full">Batal</Button>
-              <Button onClick={saveAudio} className="rounded-full">Simpan Audio</Button>
+              <Button onClick={saveAudio} disabled={isUploading} className="rounded-full">Simpan Audio</Button>
             </div>
           </div>
         </div>

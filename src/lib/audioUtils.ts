@@ -36,10 +36,11 @@ export function parseAudioUrl(url: string): AudioSourceInfo {
     };
   }
 
-  // 2. Check for Google Drive URLs (file/d, open?id=, uc?id=, lh3)
+  // 2. Check for Google Drive URLs (file/d, open?id=, uc?id=, drive.usercontent)
+  const sanitizedDriveUrl = cleanUrl.replace(/\/FILE_ID\//i, "/");
   const driveRegex =
-    /(?:drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?.*id=)|docs\.google\.com\/file\/d\/|lh3\.googleusercontent\.com\/d\/)([a-zA-Z0-9_-]+)/;
-  const driveMatch = cleanUrl.match(driveRegex);
+    /(?:drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?.*id=)|docs\.google\.com\/file\/d\/|drive\.usercontent\.google\.com\/download\?id=)([a-zA-Z0-9_-]+)/;
+  const driveMatch = sanitizedDriveUrl.match(driveRegex);
 
   if (driveMatch && driveMatch[1]) {
     const fileId = driveMatch[1];
@@ -47,8 +48,8 @@ export function parseAudioUrl(url: string): AudioSourceInfo {
       type: "drive",
       originalUrl: cleanUrl,
       fileId,
-      // Direct stream URL for HTML5 audio tags (lh3 endpoint works reliably for shared drive files)
-      directUrl: `https://lh3.googleusercontent.com/d/${fileId}`,
+      // Direct stream URL for HTML5 audio tags (google usercontent download endpoint)
+      directUrl: `https://drive.usercontent.google.com/download?id=${fileId}&export=download`,
       embedUrl: `https://drive.google.com/file/d/${fileId}/preview`,
     };
   }
