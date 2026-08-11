@@ -7,7 +7,7 @@ import { Sparkles, Send, HeartHandshake, User as UserIcon, AlertCircle, Zap, Rot
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { sendAIChatMessage, getRemainingResetTime, getSessionLimit, getSessionSecondsRemaining, type ChatMessage } from "@/lib/ai-agent";
-import { getActiveSessionId, setActiveSessionId, fetchAIMessagesForSession, deleteAISession } from "@/lib/ai-session-store";
+import { getActiveSessionId, setActiveSessionId, fetchAIMessagesForSession, deleteAISession, fetchUserActiveSession } from "@/lib/ai-session-store";
 
 interface AIChatDialogProps {
   open: boolean;
@@ -44,10 +44,17 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
 
   // Load persistent active session whenever dialog opens
   useEffect(() => {
-    const currentUserId = user?.id;
-    if (!open || !currentUserId) return;
+    if (!open || !user?.id) return;
+    const currentUserId = user.id;
     async function loadActiveSession() {
-      const activeId = getActiveSessionId(currentUserId);
+      let activeId = getActiveSessionId(currentUserId);
+      if (!activeId) {
+        const dbActiveSession = await fetchUserActiveSession(currentUserId);
+        if (dbActiveSession?.id) {
+          activeId = dbActiveSession.id;
+          setActiveSessionId(activeId, currentUserId);
+        }
+      }
       if (activeId) {
         try {
           const storedMsgs = await fetchAIMessagesForSession(activeId, [], currentUserId);

@@ -45,6 +45,8 @@ import {
   deleteAISession,
   trackConsultationPresence,
   fetchUserAISessions,
+  fetchUserActiveSession,
+  subscribeToRealtimeAIChats,
   type SessionWithProfile,
 } from "@/lib/ai-session-store";
 import { MembershipPricingModal } from "@/components/app/MembershipPricingModal";
@@ -183,64 +185,112 @@ function KonsultasiAIPage() {
     }
   }, [effectiveTier, remainingSessions]);
 
-  // Load persistent active session on mount or user change
-  useEffect(() => {
-    async function loadActiveSession() {
-      if (!user?.id || isSendingRef.current) return;
-      const activeId = getActiveSessionId(user.id);
-      if (activeId) {
-        try {
-          const storedMsgs = await fetchAIMessagesForSession(activeId, [], user.id);
-          if (storedMsgs && storedMsgs.length > 0) {
-            setSessionId(activeId);
-            setMessages(
-              storedMsgs.map((m) => ({
-                id: m.id,
-                sender: m.sender,
-                content: m.content,
-                created_at: m.created_at,
-              }))
-            );
-            // If session_started_at exists in profile, resume timer
-            if (profile?.session_started_at) {
-              const remaining = getSessionSecondsRemaining(profile.session_started_at, effectiveTier);
-              if (remaining > 0) {
-                setSessionSecondsLeft(remaining);
-                setSessionActive(true);
-                // Reset warning trigger if resumed with >5 minutes left
-                if (remaining > 300) {
-                  hasWarned5MinRef.current = false;
-                }
-              } else {
-                // Session already expired
-                setSessionEnded(true);
-                setSessionActive(false);
-                setSessionClosingModal(true);
-                setActiveSessionId(null, user.id);
-              }
-            }
-          } else {
-            // No messages for this user in stored activeId, reset
-            setActiveSessionId(null, user.id);
-            setSessionId(undefined);
-            const welcome = buildWelcomeMessage(effectiveTier, currentDailyCount + 1, sessionLimit);
-            setMessages([welcome]);
-          }
-        } catch (e) {
-          console.warn("Failed to load persistent active chat session:", e);
-        }
-      } else {
-        // Reset state for user without an active session
-        setSessionId(undefined);
-        setSessionActive(false);
-        setSessionEnded(false);
-        hasWarned5MinRef.current = false;
-        const welcome = buildWelcomeMessage(effectiveTier, currentDailyCount + 1, sessionLimit);
-        setMessages([welcome]);
+  // Load persistent active session on mount, user change, or profile sync
+  const loadActiveSession = useCallback(async () => {
+    if (!user?.id || isSendingRef.current) return;
+
+    // 1. Check if user's session_started_at in profile indicates an unexpired running session
+    const remaining = profile?.session_started_at
+      ? getSessionSecondsRemaining(profile.session_started_at, effectiveTier)
+      : 0;
+    const isRunning = remaining > 0;
+
+    let activeId = getActiveSessionId(user.id);
+
+    // Fallback: If activeId is not in localStorage, attempt discovering from DB or synthetic profile session
+    if (!activeId) {
+      const dbActiveSession = await fetchUserActiveSession(user.id);
+      if (dbActiveSession?.id) {
+        activeId = dbActiveSession.id;
+        setActiveSessionId(activeId, user.id);
+      } else if (isRunning) {
+        activeId = `profile-session-${user.id}`;
+        setActiveSessionId(activeId, user.id);
       }
     }
-    void loadActiveSession();
+
+    const targetSessionId = activeId || (isRunning ? `profile-session-${user.id}` : undefined);
+
+    if (targetSessionId) {
+      try {
+        let storedMsgs = await fetchAIMessagesForSession(targetSessionId, [user.id, `profile-session-${user.id}`], user.id);
+
+        if (!storedMsgs || storedMsgs.length === 0) {
+          const dbActiveSession = await fetchUserActiveSession(user.id);
+          if (dbActiveSession?.id) {
+            storedMsgs = await fetchAIMessagesForSession(dbActiveSession.id, [user.id], user.id);
+            if (storedMsgs && storedMsgs.length > 0) {
+              setSessionId(dbActiveSession.id);
+              setActiveSessionId(dbActiveSession.id, user.id);
+            }
+          }
+        }
+
+        if (storedMsgs && storedMsgs.length > 0) {
+          setSessionId(targetSessionId);
+          setMessages(
+            storedMsgs.map((m) => ({
+              id: m.id,
+              sender: m.sender,
+              content: m.content,
+              created_at: m.created_at,
+            }))
+          );
+        }
+
+        if (isRunning) {
+          setSessionSecondsLeft(remaining);
+          setSessionActive(true);
+          setSessionEnded(false);
+          if (remaining > 300) {
+            hasWarned5MinRef.current = false;
+          }
+        } else if (profile?.session_started_at && remaining <= 0) {
+          setSessionEnded(true);
+          setSessionActive(false);
+          setActiveSessionId(null, user.id);
+        } else if (!storedMsgs || storedMsgs.length === 0) {
+          setSessionActive(false);
+          setSessionEnded(false);
+          const welcome = buildWelcomeMessage(effectiveTier, currentDailyCount + 1, sessionLimit);
+          setMessages([welcome]);
+        }
+      } catch (e) {
+        console.warn("Failed to load persistent active chat session:", e);
+      }
+    } else if (isRunning) {
+      setSessionSecondsLeft(remaining);
+      setSessionActive(true);
+      setSessionEnded(false);
+      if (remaining > 300) {
+        hasWarned5MinRef.current = false;
+      }
+    } else {
+      setSessionId(undefined);
+      setSessionActive(false);
+      setSessionEnded(false);
+      hasWarned5MinRef.current = false;
+      const welcome = buildWelcomeMessage(effectiveTier, currentDailyCount + 1, sessionLimit);
+      setMessages([welcome]);
+    }
   }, [user?.id, profile?.session_started_at, effectiveTier, currentDailyCount, sessionLimit]);
+
+  useEffect(() => {
+    void loadActiveSession();
+  }, [loadActiveSession]);
+
+  // Subscribe to Realtime AI Chat updates across tabs & browsers
+  useEffect(() => {
+    if (!user?.id) return;
+    const unsubscribe = subscribeToRealtimeAIChats(() => {
+      if (!isSendingRef.current) {
+        void loadActiveSession();
+      }
+    });
+    return () => {
+      unsubscribe();
+    };
+  }, [user?.id, loadActiveSession]);
 
   // Scroll to bottom
   useEffect(() => {

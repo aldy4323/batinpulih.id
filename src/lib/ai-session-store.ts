@@ -428,7 +428,7 @@ export function subscribeToRealtimeAIChats(onUpdate: () => void): () => void {
     window.addEventListener("teman_pulih_ai_chat_updated", handleLocalEvent);
   }
 
-  // 2. Listen for Supabase Postgres Realtime changes
+  // 2. Listen for Supabase Postgres Realtime & Broadcast changes
   const realtimeChannel = supabase
     .channel("realtime-ai-chat-changes")
     .on(
@@ -447,6 +447,22 @@ export function subscribeToRealtimeAIChats(onUpdate: () => void): () => void {
         onUpdate();
       }
     )
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "mood_entries" },
+      () => {
+        notifyAIChatUpdated();
+        onUpdate();
+      }
+    )
+    .on("broadcast", { event: "ai_chat_message" }, (payload) => {
+      const msg = payload.payload as ChatMessageRow & { user_id?: string; user_email?: string };
+      if (msg && msg.content) {
+        storeLiveMessage(msg);
+        notifyAIChatUpdated();
+        onUpdate();
+      }
+    })
     .subscribe();
 
   return () => {
@@ -899,6 +915,17 @@ export async function fetchUserAISessions(userId: string): Promise<SessionWithPr
   return all;
 }
 
+/** Fetch the latest active AI session for a specific user ID across database and local cache */
+export async function fetchUserActiveSession(userId: string): Promise<SessionWithProfile | null> {
+  if (!userId) return null;
+  const sessions = await fetchUserAISessions(userId);
+  if (sessions && sessions.length > 0) {
+    return sessions[0];
+  }
+  return null;
+}
+
+
 
 function getLiveRealtimeMessages(sessionId: string, extraKeys: string[] = []): ChatMessageRow[] {
   const result: ChatMessageRow[] = [];
@@ -986,6 +1013,28 @@ export async function fetchAIMessagesForSession(
         messagesMap.set(m.id, m as ChatMessageRow);
       }
     }
+
+    if (userId) {
+      const { data: userSessions } = await supabase
+        .from("ai_chat_sessions")
+        .select("id")
+        .eq("user_id", userId);
+
+      if (userSessions && userSessions.length > 0) {
+        const sessionIds = userSessions.map((s) => s.id);
+        const { data: allUserDbMsgs } = await supabase
+          .from("ai_chat_messages")
+          .select("*")
+          .in("session_id", sessionIds)
+          .order("created_at", { ascending: true });
+
+        if (allUserDbMsgs) {
+          for (const m of allUserDbMsgs) {
+            messagesMap.set(m.id, m as ChatMessageRow);
+          }
+        }
+      }
+    }
   } catch (err) {
     console.warn("Supabase fetchAIMessagesForSession error:", err);
   }
@@ -1007,7 +1056,7 @@ export async function fetchAIMessagesForSession(
       for (const m of moodMsgs) {
         try {
           const payload = JSON.parse(m.journal_response || "{}");
-          const matchesSession = payload.sessionId === sessionId || m.id === sessionId;
+          const matchesSession = payload.sessionId === sessionId || m.id === sessionId || (Boolean(userId) && m.user_id === userId);
 
           if (matchesSession) {
             if (payload.userMessage) {
