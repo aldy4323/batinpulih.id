@@ -293,7 +293,7 @@ function AuthPage() {
                 label="Nama Panggilan"
                 value={form.fullName}
                 onChange={(v) => setForm({ ...form, fullName: v })}
-                hint="Nama atau sebutan yang nyaman untuk Ibu."
+                hint="Nama atau sebutan yang nyaman untuk kamu."
               />
               <Field
                 id="email-daftar"
@@ -308,7 +308,7 @@ function AuthPage() {
                 type="password"
                 value={form.password}
                 onChange={(v) => setForm({ ...form, password: v })}
-                hint="Gunakan kata sandi yang mudah diingat (minimal 6 karakter, misal: nama anak, tanggal lahir, atau kata sederhana). Tidak perlu huruf kapital atau simbol rumit."
+                hint="Gunakan kata sandi yang mudah diingat (minimal 6 karakter)"
               />
               <Button onClick={signUp} disabled={busy} className="w-full rounded-full">
                 {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
