@@ -145,7 +145,7 @@ function PengaturanPage() {
       <section className="space-y-3 rounded-3xl border border-border/70 bg-card p-5">
         <Label htmlFor="new-password">Ubah Kata Sandi</Label>
         <p className="text-xs text-muted-foreground">
-          Gunakan kata sandi sederhana (minimal 6 karakter) yang mudah Ibu ingat.
+          Gunakan kata sandi sederhana (minimal 6 karakter) yang mudah kamu ingat.
         </p>
         <div className="relative">
           <Input

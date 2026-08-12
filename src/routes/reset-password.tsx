@@ -170,7 +170,7 @@ function ResetPasswordPage() {
                   </button>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Gunakan kata sandi sederhana (minimal 4 karakter) yang mudah Ibu ingat.
+                  Gunakan kata sandi sederhana (minimal 4 karakter) yang mudah kamu ingat.
                 </p>
               </div>
 
