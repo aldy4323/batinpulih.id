@@ -3,6 +3,7 @@ import path from "path";
 
 const staticDir = ".vercel/output/static";
 const assetsDir = path.join(staticDir, "assets");
+const configPath = ".vercel/output/config.json";
 
 if (fs.existsSync(assetsDir)) {
   const files = fs.readdirSync(assetsDir);
@@ -32,4 +33,19 @@ if (fs.existsSync(assetsDir)) {
   console.log("✔ Static index.html generated successfully in .vercel/output/static/index.html");
 } else {
   console.warn("⚠ .vercel/output/static/assets directory not found");
+}
+
+if (fs.existsSync(configPath)) {
+  const rawConfig = fs.readFileSync(configPath, "utf8");
+  const config = JSON.parse(rawConfig);
+  if (Array.isArray(config.routes)) {
+    config.routes = config.routes.map((route) => {
+      if (route.dest === "/__server") {
+        return { ...route, dest: "/index.html" };
+      }
+      return route;
+    });
+  }
+  fs.writeFileSync(configPath, JSON.stringify(config, null, 2));
+  console.log("✔ Vercel output config.json patched for universal SPA routing: dest -> /index.html");
 }
