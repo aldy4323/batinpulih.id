@@ -1,7 +1,7 @@
 import { m as supabase } from "./mayar-BcQ_5-xe.mjs";
-import { t as getRouter } from "./router-B8a7SVM6.mjs";
+import { t as getRouter } from "./router-Bty9EtLN.mjs";
 import { n as createMiddleware, r as renderErrorPage, t as createCsrfMiddleware } from "./error-page-nWROVIJU.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/start-CTOt6mj5.js
+//#region node_modules/.nitro/vite/services/ssr/assets/start-74ChdSvf.js
 function dedupeSerializationAdapters(deduped, serializationAdapters) {
 	for (let i = 0, len = serializationAdapters.length; i < len; i++) {
 		const current = serializationAdapters[i];

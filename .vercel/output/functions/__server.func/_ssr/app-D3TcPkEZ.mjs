@@ -6,7 +6,7 @@ import { r as useQueryClient, t as useQuery } from "../_libs/tanstack__react-que
 import { C as Sparkles, Ct as Compass, D as Settings, H as PartyPopper, Ht as ArrowRight, K as MessageSquare, Nt as CheckCheck, R as Phone, Rt as Bell, T as ShieldCheck, U as NotebookPen, Y as MessageCircleHeart, bt as Crown, ct as Heart, d as Users, h as TrendingUp, tt as LifeBuoy, ut as HeartHandshake, wt as Clock } from "../_libs/lucide-react.mjs";
 import { u as setActiveSessionId } from "./ai-session-store-CXO-OoLY.mjs";
 import { n as markAllNotifsAsRead, r as markNotifAsRead, t as fetchUserCommunityNotifications } from "./communityNotifications-BfMMDLsJ.mjs";
-import { m as useAuth } from "./router-B8a7SVM6.mjs";
+import { m as useAuth } from "./router-Bty9EtLN.mjs";
 //#region node_modules/.nitro/vite/services/ssr/assets/app-D3TcPkEZ.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();

@@ -309,7 +309,7 @@ var DialogDescription = import_react.forwardRef(({ className, ...props }, ref) =
 }));
 DialogDescription.displayName = DialogDescription$1.displayName;
 //#endregion
-//#region node_modules/.nitro/vite/services/ssr/assets/router-B8a7SVM6.js
+//#region node_modules/.nitro/vite/services/ssr/assets/router-Bty9EtLN.js
 var __defProp = Object.defineProperty;
 var __exportAll = (all, no_symbols) => {
 	let target = {};
@@ -2174,7 +2174,8 @@ var getRouter = () => {
 		routeTree,
 		context: { queryClient },
 		scrollRestoration: true,
-		defaultPreloadStaleTime: 0
+		defaultPreloadStaleTime: 0,
+		defaultSsr: false
 	});
 };
 //#endregion
