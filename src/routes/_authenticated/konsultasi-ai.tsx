@@ -948,6 +948,15 @@ function KonsultasiAIPage() {
                 ref={textareaRef}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
+                onFocus={() => {
+                  if (typeof window !== "undefined") {
+                    window.scrollTo(0, 0);
+                    setTimeout(() => {
+                      window.scrollTo(0, 0);
+                      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+                    }, 150);
+                  }
+                }}
                 placeholder={
                   sessionActive
                     ? "Lanjutkan curahan hatimu di sini..."

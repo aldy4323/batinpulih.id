@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { Heart, Home, LifeBuoy, NotebookPen, TrendingUp, Sparkles, LogOut, Shield, Compass, Crown, Bell } from "lucide-react";
 import type { ReactNode } from "react";
@@ -23,6 +23,33 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isAdminRoute = pathname.startsWith("/admin");
   const [notifHistoryOpen, setNotifHistoryOpen] = useState(false);
+  const [vvHeight, setVvHeight] = useState<number | null>(null);
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.visualViewport) return;
+
+    const handleViewportChange = () => {
+      const vv = window.visualViewport;
+      if (!vv) return;
+      setVvHeight(vv.height);
+      const isMobile = window.innerWidth <= 768;
+      const keyboardActive = isMobile && vv.height < window.innerHeight - 100;
+      setIsKeyboardOpen(keyboardActive);
+      if (keyboardActive) {
+        window.scrollTo(0, 0);
+      }
+    };
+
+    window.visualViewport.addEventListener("resize", handleViewportChange);
+    window.visualViewport.addEventListener("scroll", handleViewportChange);
+    handleViewportChange();
+
+    return () => {
+      window.visualViewport?.removeEventListener("resize", handleViewportChange);
+      window.visualViewport?.removeEventListener("scroll", handleViewportChange);
+    };
+  }, []);
 
   const { data: notifData } = useQuery({
     queryKey: ["community-user-notifications", user?.id],
@@ -77,8 +104,15 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   if (isKonsultasiRoute) {
     return (
-      <div className="h-dvh max-h-dvh flex flex-col bg-background overflow-hidden w-full max-w-full overscroll-none touch-pan-x">
-        <header className="shrink-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur overflow-x-hidden w-full">
+      <div
+        className="fixed inset-0 w-full flex flex-col bg-background overflow-hidden overscroll-none touch-pan-x"
+        style={vvHeight ? { height: `${vvHeight}px` } : { height: "100dvh" }}
+      >
+        <header
+          className={`shrink-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur overflow-x-hidden w-full transition-all duration-200 ${
+            isKeyboardOpen ? "hidden sm:block" : "block"
+          }`}
+        >
           <div className="mx-auto flex max-w-4xl items-center justify-between px-3 sm:px-4 py-2 sm:py-2.5 transition-all duration-300 gap-2 min-w-0">
             <Link to="/app" className="flex items-center gap-2 shrink-0">
               <span className="grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-xl bg-primary text-primary-foreground">
@@ -148,7 +182,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           {children}
         </main>
 
-        <nav className="shrink-0 z-40 border-t border-border/70 bg-background/95 backdrop-blur w-full">
+        <nav
+          className={`shrink-0 z-40 border-t border-border/70 bg-background/95 backdrop-blur w-full transition-all duration-200 ${
+            isKeyboardOpen ? "hidden sm:block" : "block"
+          }`}
+        >
           <div className="mx-auto grid max-w-3xl grid-cols-5">
             {NAV.map(({ to, label, icon: Icon }) => (
               <Link
