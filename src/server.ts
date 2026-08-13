@@ -35,10 +35,15 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
-      const response = await serverEntry.fetch(request, env, ctx);
+      const headers = new Headers(request.headers);
+      if (!headers.get("accept")) {
+        headers.set("accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
+      }
+      const req = new Request(request, { headers });
+      const response = await serverEntry.fetch(req, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);
     } catch (error) {
-      console.error(error);
+      console.error("Catastrophic SSR error:", error);
       return new Response(renderErrorPage(), {
         status: 200,
         headers: { "content-type": "text/html; charset=utf-8" },
