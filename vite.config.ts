@@ -12,4 +12,12 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  nitro: {
+    preset: "vercel",
+  },
+  vite: {
+    build: {
+      target: ["es2020", "safari14"],
+    },
+  },
 });
