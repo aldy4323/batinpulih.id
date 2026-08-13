@@ -22,6 +22,11 @@ import {
   XCircle,
   Crown,
   PlayCircle,
+  Info,
+  ChevronUp,
+  ChevronDown,
+  Check,
+  Copy,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -143,6 +148,16 @@ function KonsultasiAIPage() {
   const [sessionClosingModal, setSessionClosingModal] = useState(false);
   const [historySessions, setHistorySessions] = useState<SessionWithProfile[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
+  const [frameworkModalOpen, setFrameworkModalOpen] = useState(false);
+  const [showCounselorBanner, setShowCounselorBanner] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const handleCopyMessage = (id: string, text: string) => {
+    void navigator.clipboard.writeText(text);
+    setCopiedId(id);
+    toast.success("Pesan disalin ke clipboard!");
+    setTimeout(() => setCopiedId(null), 2000);
+  };
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const sessionEndedRef = useRef(false);
@@ -587,53 +602,76 @@ function KonsultasiAIPage() {
   const timerUrgent = sessionSecondsLeft <= 300 && sessionActive; // last 5 minutes
 
   return (
-    <div className="space-y-6 pb-8">
-      {/* Navigation Breadcrumb */}
-      <div>
+    <div className="space-y-3 sm:space-y-4 pb-6 max-w-5xl mx-auto">
+      {/* Streamlined Clean Top Navigation */}
+      <div className="flex items-center justify-between gap-2 px-1">
         <Link
           to="/app"
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-primary transition"
         >
           <ArrowLeft className="h-4 w-4" /> Kembali ke Beranda
         </Link>
+        
+        <button
+          onClick={() => setFrameworkModalOpen(true)}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground bg-muted/60 hover:bg-muted px-3 py-1.5 rounded-full border border-border/60 transition cursor-pointer"
+        >
+          <Info className="h-3.5 w-3.5 text-primary" />
+          <span>Info Framework R.A.S.A</span>
+        </button>
       </div>
 
-      {/* Header Banner */}
-      <section className="rounded-3xl border border-primary/20 bg-linear-to-br from-primary-soft/50 via-card to-background p-6 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-4">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-md">
-              <HeartHandshake className="h-6 w-6" />
-            </span>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="rounded-full bg-primary/10 px-3 py-0.5 text-[10px] font-bold text-primary">
-                  R.A.S.A Framework
-                </span>
-                <span className="rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 px-3 py-0.5 text-[10px] font-bold">
-                  24/7 Aktif
-                </span>
-                <span className={`rounded-full px-3 py-0.5 text-[10px] font-bold ${getTierBadgeColor(effectiveTier)}`}>
-                  {effectiveTier === "free" ? "Paket Gratis" : `Paket ${effectiveTier.charAt(0).toUpperCase() + effectiveTier.slice(1)}`}
+      {/* Hero Focus Consultation Workspace */}
+      <section className="rounded-2xl sm:rounded-3xl border border-border/70 bg-card shadow-sm overflow-hidden flex flex-col h-[calc(100dvh-150px)] sm:h-[680px]">
+        {/* Workspace Primary Header Bar */}
+        <div className="px-3.5 sm:px-5 py-3 border-b border-border/60 bg-card/95 backdrop-blur flex items-center justify-between gap-2 shrink-0">
+          {/* Left: AI Profile Avatar & Info */}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="relative grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-xs">
+              <HeartHandshake className="h-5.5 w-5.5" />
+              <span
+                className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-card ${
+                  sessionActive && !sessionEnded
+                    ? "bg-emerald-500 animate-pulse"
+                    : isQuotaExhausted
+                    ? "bg-rose-500"
+                    : "bg-emerald-500"
+                }`}
+                title={sessionActive && !sessionEnded ? "Sesi Aktif" : "Siap Konsultasi"}
+              />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <h1 className="font-display text-xs sm:text-sm font-bold text-foreground truncate">
+                  Life Coach & Psikolog AI
+                </h1>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0 ${getTierBadgeColor(
+                    effectiveTier
+                  )}`}
+                >
+                  {effectiveTier === "free"
+                    ? "Gratis"
+                    : effectiveTier.charAt(0).toUpperCase() + effectiveTier.slice(1)}
                 </span>
               </div>
-              <h1 className="mt-1 font-display text-2xl font-bold text-foreground">
-                Konsultasi Life Coach & Psikolog AI
-              </h1>
-              <p className="mt-1 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                Ruang refleksi & pemulihan emosional mandiri yang tenang, privat, dan tanpa penghakiman.
+              <p className="text-[10px] sm:text-xs text-muted-foreground flex items-center gap-1 truncate">
+                <ShieldCheck className="h-3 w-3 text-primary shrink-0" /> Terenkripsi & Privat • R.A.S.A
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap self-start sm:self-auto">
+          {/* Right: Quick Action Controls */}
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <Button
               variant="outline"
               size="sm"
               onClick={() => void handleOpenHistory()}
-              className="rounded-full text-xs gap-1.5 border-border/80 hover:bg-muted"
+              title="Riwayat Chat"
+              className="h-8 rounded-full text-xs px-2.5 gap-1.5 border-border/80 text-muted-foreground hover:text-foreground hover:bg-muted shrink-0"
             >
-              <History className="h-3.5 w-3.5 text-primary" /> Riwayat Chat
+              <History className="h-3.5 w-3.5 text-primary" />
+              <span className="hidden sm:inline">Riwayat</span>
             </Button>
 
             {isSessionRunning && (
@@ -641,99 +679,79 @@ function KonsultasiAIPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => void handleEndSession()}
-                className="rounded-full text-xs gap-1.5 border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 font-semibold shadow-2xs"
-                title="Selesaikan sesi konsultasi yang sedang berlangsung"
+                className="h-8 rounded-full text-xs px-2.5 sm:px-3 gap-1.5 border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 font-bold shadow-2xs shrink-0"
+                title="Selesaikan Sesi Konsultasi"
               >
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> Akhiri Sesi
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                <span className="inline">Akhiri Sesi</span>
               </Button>
             )}
 
             <Button
               variant="outline"
-              size="sm"
+              size="icon"
               onClick={handleCreateNewSession}
               disabled={isQuotaExhausted || isSessionRunning}
-              title={
-                isSessionRunning
-                  ? "Sesi sedang berlangsung. Selesaikan sesi ini terlebih dahulu untuk membuat sesi baru."
-                  : isQuotaExhausted
-                  ? "Kuota harian telah habis."
-                  : "Mulai Sesi Baru"
-              }
-              className="rounded-full text-xs gap-1.5 border-border/80 hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
+              title={isSessionRunning ? "Sesi sedang berlangsung." : "Mulai Sesi Baru"}
+              className="h-8 w-8 rounded-full border-border/80 text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-40 shrink-0"
             >
-              <RotateCcw className="h-3.5 w-3.5" /> Sesi Baru
+              <RotateCcw className="h-3.5 w-3.5" />
             </Button>
+
             <Button
               variant="outline"
-              size="sm"
+              size="icon"
               onClick={() => setDeleteModalOpen(true)}
-              className="rounded-full text-xs gap-1.5 border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-900/40 dark:text-rose-400 dark:hover:bg-rose-950/30"
+              title="Hapus Chat Sesi Ini"
+              className="h-8 w-8 rounded-full border-rose-200/80 text-rose-600 hover:bg-rose-50 dark:border-rose-900/40 dark:text-rose-400 dark:hover:bg-rose-950/30 shrink-0"
             >
-              <Trash2 className="h-3.5 w-3.5" /> Hapus Chat
+              <Trash2 className="h-3.5 w-3.5" />
             </Button>
+          </div>
+        </div>
+
+        {/* Workspace Secondary Status Strip (Quota, Timer & Plan) */}
+        <div className="px-3.5 sm:px-5 py-2 bg-muted/40 border-b border-border/50 backdrop-blur flex items-center justify-between gap-2 shrink-0 text-xs text-muted-foreground">
+          {/* Quota Badge */}
+          <div className="flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-background/80 border border-border/70 text-[11px] font-medium text-foreground shadow-2xs">
+              <Clock className="h-3.5 w-3.5 text-primary shrink-0" />
+              <span>
+                Sisa Sesi Hari Ini:{" "}
+                <strong className={isQuotaExhausted ? "text-rose-600" : "text-primary"}>
+                  {remainingSessions}/{sessionLimit}
+                </strong>
+              </span>
+            </span>
+          </div>
+
+          {/* Right Status: Active Countdown Timer & Upgrade */}
+          <div className="flex items-center gap-2">
+            {sessionActive && !sessionEnded ? (
+              <div
+                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold shadow-2xs ${
+                  timerUrgent
+                    ? "bg-rose-500/15 border border-rose-500/40 text-rose-600 animate-pulse"
+                    : "bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
+                }`}
+              >
+                <Timer className="h-3.5 w-3.5 shrink-0" />
+                <span>{formatSecondsToMMSS(sessionSecondsLeft)}</span>
+              </div>
+            ) : (
+              <span className="hidden sm:inline-block text-[11px] text-muted-foreground/80">
+                Sesi {sessionDurationMin} Menit
+              </span>
+            )}
+
             {effectiveTier === "free" && (
-              <Link to="/upgrade">
-                <Button size="sm" className="rounded-full text-xs font-semibold gap-1.5 shadow-sm">
-                  <Zap className="h-3.5 w-3.5" /> Upgrade
+              <Link to="/upgrade" className="inline-block">
+                <Button size="sm" className="h-6 rounded-full text-[10px] font-bold gap-1 px-2.5 shadow-2xs bg-amber-500 hover:bg-amber-600 text-white border-0">
+                  <Zap className="h-3 w-3 fill-current" /> Upgrade
                 </Button>
               </Link>
             )}
           </div>
-        </div>
-
-        {/* Quota & Status Bar */}
-        <div className="mt-4 pt-4 border-t border-border/60 space-y-2">
-          <div className="flex items-center justify-between text-xs text-muted-foreground flex-wrap gap-2">
-            <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-primary" />
-              <span>
-                Sisa Sesi Hari Ini:{" "}
-                <strong className={`${isQuotaExhausted ? "text-rose-600 font-bold" : "text-foreground"}`}>
-                  {remainingSessions} / {sessionLimit} sesi
-                </strong>
-                {" "}· Reset jam 00:01 WIB (dalam{" "}
-                <strong className="text-foreground">{resetInfo.formatted}</strong>)
-              </span>
-            </div>
-            {sessionActive && !sessionEnded && (
-              <div className={`flex items-center gap-1.5 font-mono font-bold text-xs ${timerUrgent ? "text-rose-600 animate-pulse" : "text-primary"}`}>
-                <Timer className="h-4 w-4" />
-                {formatSecondsToMMSS(sessionSecondsLeft)} tersisa
-              </div>
-            )}
-          </div>
-
-          {/* Timer Progress Bar */}
-          {sessionActive && !sessionEnded && (
-            <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
-              <div
-                className={`h-full rounded-full transition-all duration-1000 ${timerUrgent ? "bg-rose-500" : "bg-primary"}`}
-                style={{ width: `${timerPercent}%` }}
-              />
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* Main Chat Workspace */}
-      <section className="rounded-3xl border border-border/70 bg-card shadow-sm overflow-hidden flex flex-col min-h-[500px]">
-        {/* Workspace Top Bar */}
-        <div className="px-5 py-3.5 border-b border-border/60 bg-muted/30 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className={`h-2.5 w-2.5 rounded-full ${sessionActive && !sessionEnded ? "bg-emerald-500 animate-pulse" : isQuotaExhausted ? "bg-rose-500" : "bg-muted-foreground/40"}`} />
-            <span className="font-display text-xs font-bold text-foreground">
-              Ruang Konsultasi Privat
-              {sessionActive && !sessionEnded ? (
-                <span className="ml-2 text-emerald-600 font-semibold text-[10px]">• Sesi Aktif</span>
-              ) : isQuotaExhausted ? (
-                <span className="ml-2 text-rose-600 font-semibold text-[10px]">• Sesi Tertutup (Limit Tercapai)</span>
-              ) : null}
-            </span>
-          </div>
-          <span className="text-[11px] text-muted-foreground flex items-center gap-1">
-            <ShieldCheck className="h-3.5 w-3.5 text-primary" /> Terenkripsi & Privat
-          </span>
         </div>
 
         {/* 5-Minute Timer Warning Alert Banner */}
@@ -960,29 +978,97 @@ function KonsultasiAIPage() {
         </div>
       </section>
 
-      {/* Human Mentoring Upgrade Promo */}
-      <section className="rounded-3xl border border-border/70 bg-card p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5 text-center sm:text-left">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-primary-soft text-primary">
-            <MessageCircleHeart className="h-6 w-6" />
-          </span>
-          <div>
-            <h3 className="font-display text-base font-bold text-foreground">
-              Butuh Pendampingan Langsung Bersama Konselor Manusia?
-            </h3>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Jadwalkan sesi Private 1-on-1 Konsultasi bersama Certified Coach Teman Pulih.
-            </p>
+      {/* Human Mentoring Upgrade Promo (Optimized & Non-intrusive) */}
+      <section className="rounded-2xl sm:rounded-3xl border border-border/60 bg-card/80 backdrop-blur p-3.5 sm:p-5 shadow-2xs transition-all duration-300">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="grid h-9 w-9 sm:h-10 sm:w-10 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary">
+              <MessageCircleHeart className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <h3 className="font-display text-xs sm:text-sm font-bold text-foreground truncate">
+                Butuh Pendampingan Langsung Bersama Konselor Manusia?
+              </h3>
+              {showCounselorBanner ? (
+                <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5 leading-relaxed">
+                  Jadwalkan sesi Private 1-on-1 Konsultasi bersama Certified Coach Teman Pulih untuk pendampingan lebih personal.
+                </p>
+              ) : (
+                <p className="text-[11px] text-muted-foreground truncate">
+                  Jadwalkan sesi Private 1-on-1 bersama Certified Coach Teman Pulih.
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <Link to="/mentoring">
+              <Button size="sm" variant="outline" className="rounded-full text-xs font-semibold border-primary/40 text-primary hover:bg-primary-soft h-8 sm:h-9 px-3">
+                Lihat Sesi 1-on-1 <span className="hidden sm:inline">→</span>
+              </Button>
+            </Link>
+            <button
+              onClick={() => setShowCounselorBanner((prev) => !prev)}
+              className="p-1.5 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition cursor-pointer"
+              title={showCounselorBanner ? "Ciutkan info" : "Perluas info"}
+            >
+              {showCounselorBanner ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+            </button>
           </div>
         </div>
-        <Link to="/mentoring" className="shrink-0">
-          <Button variant="outline" className="rounded-full text-xs font-semibold border-primary/40 text-primary hover:bg-primary-soft">
-            Lihat Sesi 1-on-1 →
-          </Button>
-        </Link>
       </section>
 
       {/* ── Modals ─────────────────────────────────────────────────────────── */}
+
+      {/* Framework R.A.S.A Info Modal */}
+      <Dialog open={frameworkModalOpen} onOpenChange={setFrameworkModalOpen}>
+        <DialogContent className="max-w-md rounded-3xl p-6">
+          <div className="flex items-center gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-xs">
+              <HeartHandshake className="h-5 w-5" />
+            </span>
+            <div>
+              <DialogTitle className="font-display text-base font-bold text-foreground">
+                Framework Konsultasi Empati R.A.S.A 🌿
+              </DialogTitle>
+              <p className="text-[11px] text-muted-foreground">
+                Pendekatan Konsultasi & Life Coaching Teman Pulih AI
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 space-y-2.5 text-xs text-muted-foreground leading-relaxed">
+            <p className="bg-muted/50 p-3 rounded-2xl border border-border/60 text-foreground">
+              Konsultasi AI ini dirancang khusus dengan metodologi psikologi R.A.S.A untuk ruang aman berefleksi:
+            </p>
+            <ul className="space-y-2 pt-1">
+              <li className="flex items-start gap-2">
+                <span className="font-bold text-primary shrink-0">R — Receive:</span>
+                <span>Menerima dan mendengarkan seluruh curahan hatimu tanpa penghakiman.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="font-bold text-primary shrink-0">A — Appreciate:</span>
+                <span>Menghargai keberanianmu untuk terbuka dan merawat emosimu.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="font-bold text-primary shrink-0">S — Summarize:</span>
+                <span>Membantu merangkum & memetakan akar masalah batin yang sedang kamu rasakan.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="font-bold text-primary shrink-0">A — Ask:</span>
+                <span>Mengajukan pertanyaan reflektif untuk membantumu menemukan kedamaian & solusi mandiri.</span>
+              </li>
+            </ul>
+          </div>
+
+          <div className="mt-5 pt-3 border-t border-border/60 flex items-center justify-between text-xs">
+            <span className="text-muted-foreground">🔒 Terenkripsi & 100% Privat</span>
+            <Button size="sm" className="rounded-full text-xs font-semibold" onClick={() => setFrameworkModalOpen(false)}>
+              Paham & Lanjutkan
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Session Opening Modal */}
       <Dialog open={sessionOpeningModal} onOpenChange={setSessionOpeningModal}>
