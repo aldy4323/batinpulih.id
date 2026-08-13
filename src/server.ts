@@ -8,7 +8,7 @@ type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
 };
 
-const serverEntry = ((handler as unknown as { default?: ServerEntry }).default ?? handler) as ServerEntry;
+const serverEntry = (handler.default ?? handler) as ServerEntry;
 
 // h3 swallows in-handler throws into a normal 500 Response with body
 // {"unhandled":true,"message":"HTTPError"} — try/catch alone never fires for those.
