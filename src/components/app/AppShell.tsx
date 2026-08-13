@@ -15,7 +15,6 @@ const NAV = [
   { to: "/sos", label: "SOS", icon: LifeBuoy },
   { to: "/jurnal", label: "Jurnal", icon: NotebookPen },
   { to: "/progres", label: "Progres", icon: TrendingUp },
-  { to: "/healing", label: "Healing", icon: Sparkles },
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -146,7 +145,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </main>
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-background/95 backdrop-blur">
-        <div className="mx-auto grid max-w-3xl grid-cols-6">
+        <div className="mx-auto grid max-w-3xl grid-cols-5">
           {NAV.map(({ to, label, icon: Icon }) => (
             <Link
               key={to}
