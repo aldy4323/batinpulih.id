@@ -1,6 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+const rootDir = process.cwd();
+const srcTslibDir = path.join(rootDir, 'node_modules', 'tslib');
+const srcTslibEsm = path.join(srcTslibDir, 'tslib.es6.mjs');
+
 function copyFileSync(src, dest) {
   try {
     const realSrc = fs.realpathSync(src);
@@ -63,10 +67,6 @@ function processDirectory(dirPath) {
     }
   }
 }
-
-const rootDir = process.cwd();
-const srcTslibDir = path.join(rootDir, 'node_modules', 'tslib');
-const srcTslibEsm = path.join(srcTslibDir, 'tslib.es6.mjs');
 
 console.log('[fix-vercel-output] Running Vercel output post-processing...');
 
