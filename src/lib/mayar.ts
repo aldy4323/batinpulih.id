@@ -53,21 +53,55 @@ export type CreatePaymentParams = {
 };
 
 export function getMayarApiKey(): string {
-  const envKey =
+  let envKey =
     (typeof process !== "undefined" ? process.env.MAYAR_API_KEY || process.env.VITE_MAYAR_API_KEY : "") ||
     import.meta.env.VITE_MAYAR_API_KEY ||
     import.meta.env.MAYAR_API_KEY ||
     "";
 
+  if ((!envKey || envKey.trim().length < 10) && typeof process !== "undefined" && (process as any).cwd) {
+    try {
+      const fs = require("fs");
+      const path = require("path");
+      const envPath = path.join(process.cwd(), ".env");
+      if (fs.existsSync(envPath)) {
+        const content = fs.readFileSync(envPath, "utf8");
+        const match = content.match(/^(?:VITE_)?MAYAR_API_KEY=(.*)$/m);
+        if (match && match[1]) {
+          envKey = match[1].trim().replace(/^["'\r\n]|["'\r\n]$/g, "");
+        }
+      }
+    } catch (e) {
+      // browser environment fallback ignore
+    }
+  }
+
   return envKey && envKey.trim().length > 10 ? envKey.trim() : "";
 }
 
 export function getMayarApiBaseUrl(): string {
-  const env =
+  let env =
     (typeof process !== "undefined" ? process.env.MAYAR_ENV || process.env.VITE_MAYAR_ENV : "") ||
     import.meta.env.VITE_MAYAR_ENV ||
     import.meta.env.MAYAR_ENV ||
     "production";
+
+  if (typeof process !== "undefined" && (process as any).cwd) {
+    try {
+      const fs = require("fs");
+      const path = require("path");
+      const envPath = path.join(process.cwd(), ".env");
+      if (fs.existsSync(envPath)) {
+        const content = fs.readFileSync(envPath, "utf8");
+        const match = content.match(/^(?:VITE_)?MAYAR_ENV=(.*)$/m);
+        if (match && match[1]) {
+          env = match[1].trim().replace(/^["'\r\n]|["'\r\n]$/g, "");
+        }
+      }
+    } catch (e) {
+      // ignore
+    }
+  }
 
   if (String(env).toLowerCase() === "sandbox") {
     return "https://api.mayar.club";
