@@ -40,7 +40,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   const router = useRouter();
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-8">
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
           This page didn't load
@@ -48,6 +48,18 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
         <p className="mt-2 text-sm text-muted-foreground">
           Something went wrong on our end. You can try refreshing or head back home.
         </p>
+        
+        {error && (
+          <details className="mt-4 rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-left text-xs text-destructive">
+            <summary className="cursor-pointer font-semibold text-destructive select-none">
+              Detail Kendala (Error Info)
+            </summary>
+            <p className="mt-2 font-mono text-[11px] whitespace-pre-wrap break-all">
+              {error.message || String(error)}
+            </p>
+          </details>
+        )}
+
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {

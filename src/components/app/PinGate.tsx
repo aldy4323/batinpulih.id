@@ -13,9 +13,14 @@ export function PinGate({ children }: { children: ReactNode }) {
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
   const [resetModalOpen, setResetModalOpen] = useState(false);
-  const [unlocked, setUnlocked] = useState(
-    () => typeof window !== "undefined" && sessionStorage.getItem(PIN_SESSION_KEY) === "1",
-  );
+  const [unlocked, setUnlocked] = useState(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return sessionStorage.getItem(PIN_SESSION_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
   const [skipped, setSkipped] = useState(false);
 
   useEffect(() => {
@@ -41,7 +46,11 @@ export function PinGate({ children }: { children: ReactNode }) {
   if (unlocked || (!profile.pin_hash && skipped)) return <>{children}</>;
 
   const unlock = () => {
-    sessionStorage.setItem(PIN_SESSION_KEY, "1");
+    try {
+      sessionStorage.setItem(PIN_SESSION_KEY, "1");
+    } catch {
+      // Ignore storage restrictions on iOS private browsing
+    }
     setUnlocked(true);
   };
 
