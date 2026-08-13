@@ -12,7 +12,7 @@ import { i as TabsTrigger, n as TabsContent, r as TabsList, t as Tabs } from "./
 import { n as parseAudioUrl, t as AudioPlayer } from "./AudioPlayer-C9d1hTvW.mjs";
 import { n as fetchDiscoveryQuestions, r as fetchMaterialCategories, s as fetchUserConditions } from "./discovery-DJ0o3PSo.mjs";
 import { a as Line, c as ResponsiveContainer, i as XAxis, l as Tooltip, n as LineChart, o as CartesianGrid, r as YAxis, s as Bar, t as BarChart, u as Legend } from "../_libs/recharts+[...].mjs";
-import { a as DialogDescription, c as Input, d as sendCommunityComment, f as Textarea, i as DialogContent, l as deleteCommunityComment, m as useAuth, o as DialogHeader, p as getEffectiveTier, r as Dialog, s as DialogTitle, u as fetchCommunityComments } from "./router-Bty9EtLN.mjs";
+import { a as DialogDescription, c as Input, d as sendCommunityComment, f as Textarea, i as DialogContent, l as deleteCommunityComment, m as useAuth, o as DialogHeader, p as getEffectiveTier, r as Dialog, s as DialogTitle, u as fetchCommunityComments } from "./router-DibKOCB8.mjs";
 //#region node_modules/.nitro/vite/services/ssr/assets/admin-Bv_Ca2NK.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();

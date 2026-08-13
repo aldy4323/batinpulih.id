@@ -6,7 +6,7 @@ import { t as useQuery } from "../_libs/tanstack__react-query.mjs";
 import { t as Button } from "./button-DRsC1qZi.mjs";
 import { C as Sparkles, Lt as BookOpen, Ot as CircleCheck, Q as Lock, r as X, ut as HeartHandshake } from "../_libs/lucide-react.mjs";
 import { n as parseAudioUrl, t as AudioPlayer } from "./AudioPlayer-C9d1hTvW.mjs";
-import { m as useAuth } from "./router-Bty9EtLN.mjs";
+import { m as useAuth } from "./router-DibKOCB8.mjs";
 //#region node_modules/.nitro/vite/services/ssr/assets/healing-exWhWAfe.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();

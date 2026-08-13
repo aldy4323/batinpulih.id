@@ -7,7 +7,7 @@ import { t as Button } from "./button-DRsC1qZi.mjs";
 import { $ as LoaderCircle, Ot as CircleCheck, _t as Eye, at as KeyRound, ct as Heart, vt as EyeOff } from "../_libs/lucide-react.mjs";
 import { n as formatPassword, t as Label } from "./label-BwGpCuIr.mjs";
 import { n as stringType, t as objectType } from "../_libs/zod.mjs";
-import { c as Input, m as useAuth } from "./router-Bty9EtLN.mjs";
+import { c as Input, m as useAuth } from "./router-DibKOCB8.mjs";
 //#region node_modules/.nitro/vite/services/ssr/assets/reset-password-CVMLwqT-.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();

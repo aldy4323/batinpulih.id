@@ -6,7 +6,7 @@ import { r as useQueryClient, t as useQuery } from "../_libs/tanstack__react-que
 import { n as toast } from "../_libs/sonner.mjs";
 import { t as Button } from "./button-DRsC1qZi.mjs";
 import { $ as LoaderCircle, C as Sparkles, Et as CircleQuestionMark, M as RefreshCw, Mt as Check, Ot as CircleCheck, Tt as CircleX, Ut as ArrowLeft, bt as Crown, kt as CircleAlert, t as Zap, w as Shield, yt as ExternalLink } from "../_libs/lucide-react.mjs";
-import { m as useAuth } from "./router-Bty9EtLN.mjs";
+import { m as useAuth } from "./router-DibKOCB8.mjs";
 //#region node_modules/.nitro/vite/services/ssr/assets/upgrade-DF1vywNb.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();

@@ -309,7 +309,7 @@ var DialogDescription = import_react.forwardRef(({ className, ...props }, ref) =
 }));
 DialogDescription.displayName = DialogDescription$1.displayName;
 //#endregion
-//#region node_modules/.nitro/vite/services/ssr/assets/router-Bty9EtLN.js
+//#region node_modules/.nitro/vite/services/ssr/assets/router-DibKOCB8.js
 var __defProp = Object.defineProperty;
 var __exportAll = (all, no_symbols) => {
 	let target = {};
@@ -492,25 +492,21 @@ var Route$17 = createRootRouteWithContext()({
 			}
 		]
 	}),
-	shellComponent: RootShell,
-	component: RootComponent,
+	component: RootDocument,
 	notFoundComponent: NotFoundComponent,
 	errorComponent: ErrorComponent
 });
-function RootShell({ children }) {
+function RootDocument() {
+	const { queryClient } = Route$17.useRouteContext();
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("html", {
 		lang: "en",
-		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("head", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(HeadContent, {}) }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("body", { children: [children, /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Scripts, {})] })]
-	});
-}
-function RootComponent() {
-	const { queryClient } = Route$17.useRouteContext();
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(QueryClientProvider, {
-		client: queryClient,
-		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(AuthProvider, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Outlet, {}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Toaster$1, {
-			position: "top-center",
-			richColors: true
-		})] })
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("head", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(HeadContent, {}) }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("body", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(QueryClientProvider, {
+			client: queryClient,
+			children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(AuthProvider, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Outlet, {}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Toaster$1, {
+				position: "top-center",
+				richColors: true
+			})] })
+		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Scripts, {})] })]
 	});
 }
 var $$splitComponentImporter$12 = () => import("./routes-BeDMOrSO.mjs");
