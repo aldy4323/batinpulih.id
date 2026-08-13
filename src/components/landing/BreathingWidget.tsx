@@ -2,27 +2,38 @@ import { useEffect, useRef, useState } from "react";
 import { Play, Pause, RotateCcw, Volume2, VolumeX } from "lucide-react";
 
 // 4-7-8 breathing: inhale 4s, hold 7s, exhale 8s = 19s cycle
-type Phase = { name: string; sub: string; seconds: number; color: string; desc: string };
+type Phase = {
+  name: string;
+  sub: string;
+  seconds: number;
+  bgGradient: string;
+  glowColor: string;
+  desc: string;
+};
+
 const PHASES: Phase[] = [
   {
     name: "Tarik Nafas",
     sub: "Hirup perlahan",
     seconds: 4,
-    color: "from-teal-500/80 to-teal-700",
+    bgGradient: "linear-gradient(135deg, #0D9488 0%, #059669 100%)",
+    glowColor: "rgba(13, 148, 136, 0.45)",
     desc: "Rasakan udara memenuhi dadamu pelan-pelan melalui hidung.",
   },
   {
     name: "Tahan",
     sub: "Lembut & tenang",
     seconds: 7,
-    color: "from-purple-500/80 to-teal-600",
+    bgGradient: "linear-gradient(135deg, #6366F1 0%, #0D9488 100%)",
+    glowColor: "rgba(99, 102, 241, 0.45)",
     desc: "Biarkan tubuhmu diam sejenak dan menyerap ketenangan.",
   },
   {
     name: "Hembuskan",
     sub: "Lepaskan beban",
     seconds: 8,
-    color: "from-rose-400/80 to-purple-600",
+    bgGradient: "linear-gradient(135deg, #E11D48 0%, #7C3AED 100%)",
+    glowColor: "rgba(225, 29, 72, 0.45)",
     desc: "Tiup perlahan lewat mulut. Lepaskan semua ketegangan.",
   },
 ];
@@ -139,7 +150,7 @@ export function BreathingWidget() {
               key={p.name}
               className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all ${
                 idx === phaseIdx && running
-                  ? "bg-primary text-primary-foreground shadow-sm"
+                  ? "bg-primary text-primary-foreground shadow-sm scale-105"
                   : "bg-muted text-muted-foreground"
               }`}
             >
@@ -149,28 +160,38 @@ export function BreathingWidget() {
           ))}
         </div>
 
-        <div className="mt-6 grid place-items-center">
+        <div className="mt-8 mb-6 grid place-items-center">
           <div className="relative grid h-56 w-56 place-items-center sm:h-64 sm:w-64">
+            {/* Soft Glowing Aura */}
             <div
-              className={`absolute inset-0 rounded-full bg-gradient-to-br ${phase.color} opacity-30 blur-2xl transition-transform ease-in-out`}
+              className="absolute inset-0 rounded-full blur-2xl transition-all ease-in-out"
               style={{
-                transform: `scale(${scale})`,
+                background: phase.glowColor,
+                transform: `scale(${scale * 1.15})`,
                 transitionDuration: `${phase.seconds}s`,
               }}
             />
+            {/* Main Interactive Circle */}
             <div
-              className={`relative grid h-44 w-44 place-items-center rounded-full bg-gradient-to-br ${phase.color} text-white shadow-[var(--shadow-soft)] transition-transform ease-in-out sm:h-52 sm:w-52`}
+              className="relative grid h-48 w-48 place-items-center rounded-full text-white shadow-xl transition-all ease-in-out sm:h-56 sm:w-56"
               style={{
+                background: phase.bgGradient,
                 transform: `scale(${scale})`,
                 transitionDuration: `${phase.seconds}s`,
+                boxShadow: `0 20px 40px -10px ${phase.glowColor}`,
               }}
             >
-              <div className="px-2 text-center">
-                <p className="text-[11px] font-medium uppercase tracking-wider opacity-90">
+              {/* Inner ring overlay */}
+              <div className="absolute inset-1 rounded-full border border-white/25 pointer-events-none" />
+
+              <div className="px-2 text-center text-white drop-shadow">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-white/90">
                   {phase.sub}
                 </p>
-                <p className="mt-0.5 font-display text-2xl font-bold sm:text-3xl">{phase.name}</p>
-                <p className="mt-1 text-4xl font-black tabular-nums sm:text-5xl">
+                <p className="mt-0.5 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                  {phase.name}
+                </p>
+                <p className="mt-1 font-mono text-4xl font-black text-white sm:text-5xl">
                   {running ? remaining : phase.seconds}
                 </p>
               </div>
@@ -178,21 +199,21 @@ export function BreathingWidget() {
           </div>
         </div>
 
-        <p className="mt-3 text-center text-xs text-muted-foreground transition-all">
+        <p className="mt-3 text-center text-xs font-medium text-muted-foreground transition-all">
           {phase.desc}
         </p>
 
         <div className="mt-6 flex items-center justify-center gap-3">
           <button
             onClick={() => setRunning((r) => !r)}
-            className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition hover:scale-[1.02] hover:brightness-110"
+            className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-soft)] transition hover:scale-[1.02] hover:brightness-110 active:scale-95"
           >
             {running ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             {running ? "Jeda Sesi" : "Mulai Pemulihan"}
           </button>
           <button
             onClick={reset}
-            className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-4 py-3 text-sm font-semibold text-foreground transition hover:bg-muted"
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-4 py-3 text-sm font-semibold text-foreground transition hover:bg-muted active:scale-95"
           >
             <RotateCcw className="h-4 w-4" />
             Ulang
