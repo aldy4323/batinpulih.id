@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="240" viewBox="0 0 800 240">
+  <!-- Teal Circle Icon -->
+  <circle cx="120" cy="120" r="100" fill="#0D9488" />
+  <g transform="translate(57, 57) scale(5.25)" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+    <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+  </g>
+  <!-- Text -->
+  <text x="260" y="145" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif" font-size="76" font-weight="800" fill="#0F172A">Teman Pulih</text>
+</svg>
