@@ -153,3 +153,23 @@
   background-clip: text;
   color: transparent;
 }
+
+/* Cross-device Mobile & Touch Optimizations */
+@utility scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Cross-device smooth momentum scroll & touch tap prevention */
+@layer base {
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+  .overflow-y-auto {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+  }
+}
