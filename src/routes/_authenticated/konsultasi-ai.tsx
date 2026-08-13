@@ -23,8 +23,7 @@ import {
   Crown,
   PlayCircle,
   Info,
-  ChevronUp,
-  ChevronDown,
+  ArrowRight,
   Check,
   Copy,
 } from "lucide-react";
@@ -149,7 +148,6 @@ function KonsultasiAIPage() {
   const [historySessions, setHistorySessions] = useState<SessionWithProfile[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [frameworkModalOpen, setFrameworkModalOpen] = useState(false);
-  const [showCounselorBanner, setShowCounselorBanner] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const handleCopyMessage = (id: string, text: string) => {
@@ -978,45 +976,6 @@ function KonsultasiAIPage() {
         </div>
       </section>
 
-      {/* Human Mentoring Upgrade Promo (Optimized & Non-intrusive) */}
-      <section className="rounded-2xl sm:rounded-3xl border border-border/60 bg-card/80 backdrop-blur p-3.5 sm:p-5 shadow-2xs transition-all duration-300">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="grid h-9 w-9 sm:h-10 sm:w-10 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary">
-              <MessageCircleHeart className="h-5 w-5" />
-            </span>
-            <div className="min-w-0">
-              <h3 className="font-display text-xs sm:text-sm font-bold text-foreground truncate">
-                Butuh Pendampingan Langsung Bersama Konselor Manusia?
-              </h3>
-              {showCounselorBanner ? (
-                <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5 leading-relaxed">
-                  Jadwalkan sesi Private 1-on-1 Konsultasi bersama Certified Coach Teman Pulih untuk pendampingan lebih personal.
-                </p>
-              ) : (
-                <p className="text-[11px] text-muted-foreground truncate">
-                  Jadwalkan sesi Private 1-on-1 bersama Certified Coach Teman Pulih.
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <Link to="/mentoring">
-              <Button size="sm" variant="outline" className="rounded-full text-xs font-semibold border-primary/40 text-primary hover:bg-primary-soft h-8 sm:h-9 px-3">
-                Lihat Sesi 1-on-1 <span className="hidden sm:inline">→</span>
-              </Button>
-            </Link>
-            <button
-              onClick={() => setShowCounselorBanner((prev) => !prev)}
-              className="p-1.5 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition cursor-pointer"
-              title={showCounselorBanner ? "Ciutkan info" : "Perluas info"}
-            >
-              {showCounselorBanner ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-            </button>
-          </div>
-        </div>
-      </section>
 
       {/* ── Modals ─────────────────────────────────────────────────────────── */}
 
@@ -1123,16 +1082,32 @@ function KonsultasiAIPage() {
           </DialogTitle>
           <DialogDescription className="mt-2 text-xs sm:text-sm leading-relaxed text-muted-foreground">
             Terima kasih sudah meluangkan <strong>{sessionDurationMin} menit</strong> untuk dirimu sendiri hari ini.
-            <br /><br />
             Setiap langkah refleksi adalah bagian penting dari perjalanan pemulihanmu.
-            Ingatlah bahwa <strong>kamu tidak sendirian</strong>, dan pertumbuhan membutuhkan waktu.
-            <br /><br />
-            <span className="text-foreground font-semibold">
-              💚 Rawat dirimu baik-baik hingga kita bertemu lagi.
-            </span>
           </DialogDescription>
 
-          <div className="mt-4 rounded-2xl bg-muted/50 p-3 text-xs text-muted-foreground text-center">
+          {/* 1-on-1 Counselor Pop-up Promo */}
+          <div className="mt-4 rounded-2xl border border-primary/20 bg-primary-soft/40 p-4 text-left shadow-xs">
+            <div className="flex items-start gap-3">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground mt-0.5">
+                <MessageCircleHeart className="h-5 w-5" />
+              </span>
+              <div className="flex-1 min-w-0">
+                <h4 className="font-display text-xs sm:text-sm font-bold text-foreground">
+                  Butuh Pendampingan Langsung Bersama Konselor Manusia?
+                </h4>
+                <p className="text-[11px] sm:text-xs text-muted-foreground mt-1 leading-relaxed">
+                  Jadwalkan sesi Private 1-on-1 bersama Certified Coach Teman Pulih.
+                </p>
+                <Link to="/mentoring" onClick={() => setSessionClosingModal(false)}>
+                  <Button size="sm" className="mt-3 w-full rounded-full text-xs font-semibold gap-1.5 shadow-xs">
+                    Lihat Sesi 1-on-1 <ArrowRight className="h-3.5 w-3.5" />
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-3 rounded-2xl bg-muted/50 p-3 text-xs text-muted-foreground text-center">
             Sisa sesi hari ini:{" "}
             <strong className="text-foreground">
               {remainingSessions} sesi
@@ -1143,7 +1118,8 @@ function KonsultasiAIPage() {
           <div className="mt-4 flex flex-col gap-2">
             {!isQuotaExhausted && (
               <Button
-                className="w-full rounded-full font-bold"
+                variant="outline"
+                className="w-full rounded-full font-semibold text-xs"
                 onClick={() => {
                   setSessionClosingModal(false);
                   handleCreateNewSession();
@@ -1153,8 +1129,8 @@ function KonsultasiAIPage() {
               </Button>
             )}
             <Button
-              variant="outline"
-              className="w-full rounded-full text-xs"
+              variant="ghost"
+              className="w-full rounded-full text-xs text-muted-foreground"
               onClick={() => setSessionClosingModal(false)}
             >
               Tutup & Kembali
