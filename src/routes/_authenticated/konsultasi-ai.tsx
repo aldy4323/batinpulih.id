@@ -621,7 +621,7 @@ function KonsultasiAIPage() {
   const timerUrgent = sessionSecondsLeft <= 300 && sessionActive; // last 5 minutes
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-110px)] sm:h-[calc(100dvh-130px)] w-full max-w-4xl mx-auto space-y-1 sm:space-y-2 pb-0 overflow-hidden">
+    <div className="flex flex-col flex-1 min-h-0 w-full max-w-4xl mx-auto space-y-1 sm:space-y-1.5 pb-0 overflow-hidden overscroll-none">
       {/* Streamlined Clean Top Navigation */}
       <div className="flex items-center justify-between gap-2 px-1 shrink-0 text-xs">
         <Link

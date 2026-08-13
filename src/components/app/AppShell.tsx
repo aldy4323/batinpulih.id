@@ -74,11 +74,106 @@ export function AppShell({ children }: { children: ReactNode }) {
     : isKonsultasiRoute
     ? "max-w-4xl"
     : "max-w-3xl";
-  const shellPaddingBottom = isKonsultasiRoute ? "pb-[54px] sm:pb-16" : "pb-24";
-  const mainPadding = isKonsultasiRoute ? "px-2 sm:px-4 py-1 sm:py-2.5" : "px-4 py-5";
+
+  if (isKonsultasiRoute) {
+    return (
+      <div className="h-dvh max-h-dvh flex flex-col bg-background overflow-hidden w-full max-w-full overscroll-none touch-pan-x">
+        <header className="shrink-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur overflow-x-hidden w-full">
+          <div className="mx-auto flex max-w-4xl items-center justify-between px-3 sm:px-4 py-2 sm:py-2.5 transition-all duration-300 gap-2 min-w-0">
+            <Link to="/app" className="flex items-center gap-2 shrink-0">
+              <span className="grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-xl bg-primary text-primary-foreground">
+                <Heart className="h-4 w-4" />
+              </span>
+              <span className="font-display text-sm sm:text-base font-bold text-foreground truncate">Teman Pulih</span>
+            </Link>
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <Link
+                to="/upgrade"
+                className={`inline-flex items-center gap-1 sm:gap-1.5 rounded-full px-2.5 sm:px-3 py-1 text-[10px] sm:text-[11px] font-semibold transition hover:scale-[1.03] active:scale-95 cursor-pointer ${
+                  isPremium
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "bg-emerald-600 text-white shadow-sm hover:bg-emerald-700"
+                }`}
+              >
+                {isPremium ? (
+                  <>
+                    <Crown className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-current shrink-0" />
+                    <span className="capitalize text-ellipsis overflow-hidden max-w-[70px] sm:max-w-none">{tierPlan}</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
+                    <span><span className="hidden sm:inline">Upgrade </span>Membership</span>
+                  </>
+                )}
+              </Link>
+
+              <button
+                onClick={() => setNotifHistoryOpen(true)}
+                aria-label="Riwayat Notifikasi"
+                className="relative grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-xl border border-border text-foreground transition hover:bg-muted cursor-pointer shrink-0"
+              >
+                <Bell className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white shadow-xs animate-pulse">
+                    {unreadCount > 9 ? "9+" : unreadCount}
+                  </span>
+                )}
+              </button>
+
+              {isAdmin && (
+                <Link
+                  to="/admin"
+                  className="grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-xl border border-border text-foreground transition hover:bg-muted shrink-0"
+                  aria-label="Panel admin"
+                >
+                  <Shield className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                </Link>
+              )}
+              <button
+                onClick={handleSignOut}
+                aria-label="Keluar"
+                className="grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-xl border border-border text-foreground transition hover:bg-muted shrink-0"
+              >
+                <LogOut className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <MembershipExpiryBanner />
+
+        <main className="flex-1 min-h-0 flex flex-col overflow-hidden mx-auto max-w-4xl w-full px-2 sm:px-4 py-1 sm:py-1.5 transition-all duration-300">
+          <p className="sr-only">{profile?.email}</p>
+          {children}
+        </main>
+
+        <nav className="shrink-0 z-40 border-t border-border/70 bg-background/95 backdrop-blur w-full">
+          <div className="mx-auto grid max-w-3xl grid-cols-5">
+            {NAV.map(({ to, label, icon: Icon }) => (
+              <Link
+                key={to}
+                to={to}
+                className="flex flex-col items-center gap-1 py-2 sm:py-2.5 text-[11px] font-medium text-muted-foreground transition"
+                activeProps={{ className: "text-primary" }}
+              >
+                <Icon className="h-5 w-5" />
+                {label}
+              </Link>
+            ))}
+          </div>
+        </nav>
+
+        <NotificationHistoryModal
+          open={notifHistoryOpen}
+          onOpenChange={setNotifHistoryOpen}
+        />
+      </div>
+    );
+  }
 
   return (
-    <div className={`min-h-screen bg-background ${shellPaddingBottom} overflow-x-hidden w-full max-w-full`}>
+    <div className="min-h-screen bg-background pb-24 overflow-x-hidden w-full max-w-full">
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur overflow-x-hidden w-full">
         <div className={`mx-auto flex ${containerClass} items-center justify-between px-3 sm:px-4 py-2 sm:py-3 transition-all duration-300 gap-2 min-w-0`}>
           <Link to="/app" className="flex items-center gap-2 shrink-0">
@@ -146,7 +241,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Membership Expiry Notification Banner */}
       <MembershipExpiryBanner />
 
-      <main className={`mx-auto ${containerClass} ${mainPadding} transition-all duration-300`}>
+      <main className={`mx-auto ${containerClass} px-4 py-5 transition-all duration-300`}>
         <p className="sr-only">{profile?.email}</p>
         {children}
       </main>
