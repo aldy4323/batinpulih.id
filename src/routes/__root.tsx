@@ -39,42 +39,56 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   console.error(error);
   const router = useRouter();
 
+  const handleClearCacheAndReset = () => {
+    try {
+      localStorage.clear();
+      sessionStorage.clear();
+    } catch (e) {
+      console.warn(e);
+    }
+    window.location.href = "/";
+  };
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-8">
-      <div className="max-w-md text-center">
+      <div className="w-full max-w-md text-center">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
+          Terjadi Kendala Memuat Halaman
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
+          Ada sedikit gangguan saat menyiapkan aplikasi di perangkat ini.
         </p>
         
         {error && (
-          <details className="mt-4 rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-left text-xs text-destructive">
-            <summary className="cursor-pointer font-semibold text-destructive select-none">
-              Detail Kendala (Error Info)
-            </summary>
-            <p className="mt-2 font-mono text-[11px] whitespace-pre-wrap break-all">
+          <div className="mt-4 text-left rounded-2xl border border-red-200 bg-red-50 p-4 text-xs text-red-950 shadow-sm dark:bg-red-950/40 dark:border-red-800 dark:text-red-200">
+            <p className="font-bold text-red-900 dark:text-red-300">Pesan Kendala (Error):</p>
+            <p className="mt-1 font-mono text-[11px] leading-relaxed break-all whitespace-pre-wrap text-red-950 dark:text-red-200">
               {error.message || String(error)}
             </p>
-          </details>
+          </div>
         )}
 
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
+        <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-2">
           <button
             onClick={() => {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="w-full sm:w-auto inline-flex items-center justify-center rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:brightness-110"
           >
-            Try again
+            Coba Lagi (Refresh)
+          </button>
+          <button
+            onClick={handleClearCacheAndReset}
+            className="w-full sm:w-auto inline-flex items-center justify-center rounded-full border border-border bg-background px-5 py-2.5 text-sm font-semibold text-foreground transition hover:bg-muted"
+          >
+            Bersihkan Cache &amp; Reset Session
           </button>
           <a
             href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+            className="w-full sm:w-auto inline-flex items-center justify-center rounded-full border border-input bg-background px-5 py-2.5 text-sm font-semibold text-foreground transition hover:bg-accent"
           >
-            Go home
+            Ke Beranda
           </a>
         </div>
       </div>

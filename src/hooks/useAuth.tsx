@@ -63,106 +63,121 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const loadProfile = async (userId: string) => {
-    const { data: userData, error: userError } = await supabase.auth.getUser();
+    try {
+      const { data: userData, error: userError } = await supabase.auth.getUser();
 
-    // If user was deleted from auth.users or auth session is invalid
-    if (userError || !userData?.user) {
-      await supabase.auth.signOut();
-      setSession(null);
-      setProfile(null);
-      setIsAdmin(false);
-      setIsBanned(false);
-      return;
-    }
-
-    let [{ data: prof }, { data: roles }] = await Promise.all([
-      supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
-      supabase.from("user_roles").select("role").eq("user_id", userId),
-    ]);
-
-    const userEmail = prof?.email || userData.user.email;
-
-    // Fallback: If profile row doesn't exist yet, create it from Supabase auth.getUser()
-    if (!prof && userData.user) {
-      const u = userData.user;
-      const newProf = {
-        id: u.id,
-        email: u.email || null,
-        full_name: (u.user_metadata?.full_name as string) || (u.email ? u.email.split("@")[0] : "Teman"),
-        membership_status: "free" as const,
-        is_banned: false,
-      };
-      const { data: createdProf } = await supabase
-        .from("profiles")
-        .upsert(newProf)
-        .select("*")
-        .maybeSingle();
-
-      if (createdProf) {
-        prof = createdProf;
+      // If user was deleted from auth.users or auth session is invalid
+      if (userError || !userData?.user) {
+        await supabase.auth.signOut().catch(() => {});
+        setSession(null);
+        setProfile(null);
+        setIsAdmin(false);
+        setIsBanned(false);
+        return;
       }
 
-      // Ensure user_roles has entry
-      const initialRole = "user";
-      await supabase
-        .from("user_roles")
-        .upsert({ user_id: u.id, role: initialRole }, { onConflict: "user_id,role" });
-      
-      roles = [{ role: initialRole }];
-    }
+      let [{ data: prof }, { data: roles }] = await Promise.all([
+        supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
+        supabase.from("user_roles").select("role").eq("user_id", userId),
+      ]);
 
-    const currentProfile = (prof as Profile) ?? null;
-
-    // Check if account is banned
-    if (currentProfile?.is_banned) {
-      setIsBanned(true);
-      await supabase.auth.signOut();
-      setSession(null);
-      setProfile(null);
-      setIsAdmin(false);
-      return;
-    }
-
-    // Auto-expire membership if past expiration date, then re-fetch profile
-    let finalProfile = currentProfile;
-    if (
-      currentProfile?.id &&
-      (
-        (currentProfile.tier_plan && currentProfile.tier_plan !== "free") ||
-        currentProfile.membership_status === "premium" ||
-        Boolean(currentProfile.tier_expires_at) ||
-        Boolean(currentProfile.membership_expires_at)
-      )
-    ) {
-      const wasExpired = await checkAndExpireUserMembership(currentProfile.id);
-      if (wasExpired) {
-        // Re-fetch profile after resetting to free
-        const { data: refreshedProf } = await supabase
+      // Fallback: If profile row doesn't exist yet, create it from Supabase auth.getUser()
+      if (!prof && userData.user) {
+        const u = userData.user;
+        const newProf = {
+          id: u.id,
+          email: u.email || null,
+          full_name: (u.user_metadata?.full_name as string) || (u.email ? u.email.split("@")[0] : "Teman"),
+          membership_status: "free" as const,
+          is_banned: false,
+        };
+        const { data: createdProf } = await supabase
           .from("profiles")
+          .upsert(newProf)
           .select("*")
-          .eq("id", userId)
           .maybeSingle();
-        if (refreshedProf) finalProfile = refreshedProf as Profile;
+
+        if (createdProf) {
+          prof = createdProf;
+        }
+
+        // Ensure user_roles has entry
+        const initialRole = "user";
+        await supabase
+          .from("user_roles")
+          .upsert({ user_id: u.id, role: initialRole }, { onConflict: "user_id,role" });
+        
+        roles = [{ role: initialRole }];
       }
+
+      const currentProfile = (prof as Profile) ?? null;
+
+      // Check if account is banned
+      if (currentProfile?.is_banned) {
+        setIsBanned(true);
+        await supabase.auth.signOut().catch(() => {});
+        setSession(null);
+        setProfile(null);
+        setIsAdmin(false);
+        return;
+      }
+
+      // Auto-expire membership if past expiration date, then re-fetch profile
+      let finalProfile = currentProfile;
+      if (
+        currentProfile?.id &&
+        (
+          (currentProfile.tier_plan && currentProfile.tier_plan !== "free") ||
+          currentProfile.membership_status === "premium" ||
+          Boolean(currentProfile.tier_expires_at) ||
+          Boolean(currentProfile.membership_expires_at)
+        )
+      ) {
+        try {
+          const wasExpired = await checkAndExpireUserMembership(currentProfile.id);
+          if (wasExpired) {
+            // Re-fetch profile after resetting to free
+            const { data: refreshedProf } = await supabase
+              .from("profiles")
+              .select("*")
+              .eq("id", userId)
+              .maybeSingle();
+            if (refreshedProf) finalProfile = refreshedProf as Profile;
+          }
+        } catch (e) {
+          console.warn("[useAuth] Check expiry error:", e);
+        }
+      }
+
+      setProfile(finalProfile);
+
+      // Check if user_roles array contains 'admin'
+      const hasAdminRole = Boolean(roles?.some((r) => r.role === "admin"));
+      setIsAdmin(hasAdminRole);
+      setIsBanned(false);
+    } catch (err) {
+      console.error("[useAuth loadProfile Unexpected Error]", err);
     }
-
-    setProfile(finalProfile);
-
-    // Check if user_roles array contains 'admin'
-    const hasAdminRole = Boolean(roles?.some((r) => r.role === "admin"));
-    setIsAdmin(hasAdminRole);
-    setIsBanned(false);
   };
 
   useEffect(() => {
     let active = true;
 
-    supabase.auth.getSession().then(async ({ data }) => {
-      if (!active) return;
-      setSession(data.session);
-      if (data.session?.user) await loadProfile(data.session.user.id);
-      setLoading(false);
-    });
+    supabase.auth
+      .getSession()
+      .then(async ({ data }) => {
+        if (!active) return;
+        setSession(data.session);
+        if (data.session?.user) {
+          await loadProfile(data.session.user.id);
+        }
+      })
+      .catch((err) => {
+        console.error("[useAuth getSession Error]", err);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
     const { data: sub } = supabase.auth.onAuthStateChange((event, newSession) => {
       setSession(newSession);
