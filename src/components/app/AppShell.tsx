@@ -68,10 +68,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   const isUpgradeRoute = pathname.startsWith("/upgrade");
-  const containerClass = isUpgradeRoute ? "max-w-6xl" : "max-w-3xl";
+  const isKonsultasiRoute = pathname.startsWith("/konsultasi-ai");
+  const containerClass = isUpgradeRoute
+    ? "max-w-6xl"
+    : isKonsultasiRoute
+    ? "max-w-4xl"
+    : "max-w-3xl";
+  const shellPaddingBottom = isKonsultasiRoute ? "pb-14 sm:pb-16" : "pb-24";
+  const mainPadding = isKonsultasiRoute ? "px-3 sm:px-4 py-1.5 sm:py-2.5" : "px-4 py-5";
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className={`min-h-screen bg-background ${shellPaddingBottom}`}>
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur">
         <div className={`mx-auto flex ${containerClass} items-center justify-between px-4 py-3 transition-all duration-300`}>
           <Link to="/app" className="flex items-center gap-2">
@@ -139,7 +146,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Membership Expiry Notification Banner */}
       <MembershipExpiryBanner />
 
-      <main className={`mx-auto ${containerClass} px-4 py-5 transition-all duration-300`}>
+      <main className={`mx-auto ${containerClass} ${mainPadding} transition-all duration-300`}>
         <p className="sr-only">{profile?.email}</p>
         {children}
       </main>

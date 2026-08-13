@@ -26,6 +26,7 @@ import {
   ArrowRight,
   Check,
   Copy,
+  CheckCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -102,6 +103,16 @@ function formatSecondsToMMSS(seconds: number): string {
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+function formatMessageTime(isoString?: string): string {
+  if (!isoString) return new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+  try {
+    const date = new Date(isoString);
+    return date.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+  } catch {
+    return "";
+  }
 }
 
 function getTierBadgeColor(tier: string) {
@@ -600,9 +611,9 @@ function KonsultasiAIPage() {
   const timerUrgent = sessionSecondsLeft <= 300 && sessionActive; // last 5 minutes
 
   return (
-    <div className="space-y-3 sm:space-y-4 pb-6 max-w-5xl mx-auto">
+    <div className="flex flex-col h-[calc(100dvh-125px)] sm:h-[calc(100dvh-135px)] max-w-4xl mx-auto space-y-1.5 sm:space-y-2 pb-0 overflow-hidden">
       {/* Streamlined Clean Top Navigation */}
-      <div className="flex items-center justify-between gap-2 px-1">
+      <div className="flex items-center justify-between gap-2 px-1 shrink-0">
         <Link
           to="/app"
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-primary transition"
@@ -612,23 +623,23 @@ function KonsultasiAIPage() {
         
         <button
           onClick={() => setFrameworkModalOpen(true)}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground bg-muted/60 hover:bg-muted px-3 py-1.5 rounded-full border border-border/60 transition cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground bg-muted/60 hover:bg-muted px-3 py-1 rounded-full border border-border/60 transition cursor-pointer"
         >
           <Info className="h-3.5 w-3.5 text-primary" />
           <span>Info Framework R.A.S.A</span>
         </button>
       </div>
 
-      {/* Hero Focus Consultation Workspace */}
-      <section className="rounded-2xl sm:rounded-3xl border border-border/70 bg-card shadow-sm overflow-hidden flex flex-col h-[calc(100dvh-150px)] sm:h-[680px]">
+      {/* Hero Focus Consultation Workspace (WhatsApp Style Layout) */}
+      <section className="flex-1 min-h-0 rounded-2xl sm:rounded-3xl border border-border/70 bg-card shadow-xs overflow-hidden flex flex-col transition-all">
         {/* Workspace Primary Header Bar */}
-        <div className="px-3.5 sm:px-5 py-3 border-b border-border/60 bg-card/95 backdrop-blur flex items-center justify-between gap-2 shrink-0">
+        <div className="px-3.5 sm:px-5 py-2.5 sm:py-3 border-b border-border/60 bg-card/95 backdrop-blur flex items-center justify-between gap-2 shrink-0">
           {/* Left: AI Profile Avatar & Info */}
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="relative grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-xs">
-              <HeartHandshake className="h-5.5 w-5.5" />
+            <div className="relative grid h-9 w-9 sm:h-10 sm:w-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-xs">
+              <HeartHandshake className="h-5 w-5" />
               <span
-                className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-card ${
+                className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card ${
                   sessionActive && !sessionEnded
                     ? "bg-emerald-500 animate-pulse"
                     : isQuotaExhausted
@@ -654,7 +665,8 @@ function KonsultasiAIPage() {
                 </span>
               </div>
               <p className="text-[10px] sm:text-xs text-muted-foreground flex items-center gap-1 truncate">
-                <ShieldCheck className="h-3 w-3 text-primary shrink-0" /> Terenkripsi & Privat • R.A.S.A
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 inline-block shrink-0" />
+                <span className="truncate">Online • Terenkripsi & Privat • R.A.S.A</span>
               </p>
             </div>
           </div>
@@ -709,10 +721,10 @@ function KonsultasiAIPage() {
         </div>
 
         {/* Workspace Secondary Status Strip (Quota, Timer & Plan) */}
-        <div className="px-3.5 sm:px-5 py-2 bg-muted/40 border-b border-border/50 backdrop-blur flex items-center justify-between gap-2 shrink-0 text-xs text-muted-foreground">
+        <div className="px-3.5 sm:px-5 py-1.5 sm:py-2 bg-muted/30 border-b border-border/50 backdrop-blur flex items-center justify-between gap-2 shrink-0 text-xs text-muted-foreground">
           {/* Quota Badge */}
           <div className="flex items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-background/80 border border-border/70 text-[11px] font-medium text-foreground shadow-2xs">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-background/90 border border-border/70 text-[11px] font-medium text-foreground shadow-2xs">
               <Clock className="h-3.5 w-3.5 text-primary shrink-0" />
               <span>
                 Sisa Sesi Hari Ini:{" "}
@@ -754,104 +766,127 @@ function KonsultasiAIPage() {
 
         {/* 5-Minute Timer Warning Alert Banner */}
         {timerUrgent && (
-          <div className="bg-amber-500/15 border-b border-amber-500/30 px-5 py-2.5 text-xs font-semibold text-amber-800 dark:text-amber-200 flex items-center justify-between animate-pulse">
+          <div className="bg-amber-500/15 border-b border-amber-500/30 px-4 py-2 text-xs font-semibold text-amber-800 dark:text-amber-200 flex items-center justify-between animate-pulse shrink-0">
             <span className="flex items-center gap-2">
               <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
-              <span>⏰ Peringatan: Sesi konsultasi kamu tersisa <strong>5 menit lagi</strong> ({formatSecondsToMMSS(sessionSecondsLeft)}). Sampaikan poin penting curahan hatimu!</span>
-            </span>
-            <span className="text-[10px] bg-amber-500/20 px-2 py-0.5 rounded-full font-bold text-amber-900 dark:text-amber-100 shrink-0">
-              5-Min Warning
+              <span>⏰ Sesi tersisa <strong>5 menit lagi</strong> ({formatSecondsToMMSS(sessionSecondsLeft)}). Sampaikan poin penting curahan hatimu!</span>
             </span>
           </div>
         )}
 
-        {/* Messages Feed */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-muted/10 min-h-[350px] max-h-[550px]">
+        {/* Messages Feed (WhatsApp Style Chat Canvas) */}
+        <div className="flex-1 overflow-y-auto p-3 sm:p-4.5 space-y-3 bg-slate-100/60 dark:bg-zinc-950/40 relative scroll-smooth">
           {messages.map((m) => (
             <div
               key={m.id}
-              className={`flex gap-3 ${m.sender === "user" ? "justify-end" : "justify-start"}`}
+              className={`flex gap-2.5 ${m.sender === "user" ? "justify-end" : "justify-start"}`}
             >
               {m.sender === "assistant" && (
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground text-xs font-bold shadow-sm">
-                  <HeartHandshake className="h-5 w-5" />
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground text-xs font-bold shadow-xs mt-1">
+                  <HeartHandshake className="h-4.5 w-4.5" />
                 </span>
               )}
 
-              <div className="space-y-1 max-w-[85%] sm:max-w-[75%]">
-                <div className={`text-[10px] font-semibold text-muted-foreground px-1 ${m.sender === "user" ? "text-right" : "text-left"}`}>
-                  {m.sender === "assistant" ? "Life Coach & Psikolog AI" : "Kamu"}
-                </div>
-
+              <div className={`relative max-w-[85%] sm:max-w-[78%] space-y-1 group`}>
                 {m.sender === "assistant" && !m.content ? (
-                  <div className="bg-card border border-border/70 rounded-2xl rounded-tl-none p-4 text-xs text-muted-foreground animate-pulse shadow-xs flex items-center gap-2">
+                  <div className="bg-card border border-border/70 rounded-2xl rounded-tl-xs p-3.5 text-xs text-muted-foreground animate-pulse shadow-xs flex items-center gap-2">
                     <Sparkles className="h-4 w-4 text-primary animate-spin" />
                     <span>Life Coach AI sedang menyerap & merespons dengan empati...</span>
                   </div>
                 ) : (
                   <div
-                    className={`rounded-2xl p-4 text-xs sm:text-sm leading-relaxed whitespace-pre-line ${
+                    className={`rounded-2xl p-3 sm:p-3.5 text-xs sm:text-sm leading-relaxed whitespace-pre-line shadow-xs relative ${
                       m.sender === "user"
-                        ? "bg-primary text-primary-foreground rounded-tr-none shadow-sm"
-                        : "bg-card border border-border/70 text-foreground rounded-tl-none shadow-xs"
+                        ? "bg-primary text-primary-foreground rounded-tr-xs"
+                        : "bg-card border border-border/70 text-foreground rounded-tl-xs"
                     }`}
                   >
-                    {m.content}
-                    {m.sender === "assistant" && m.id.startsWith("a-temp-") && (
-                      <span className="inline-block ml-1 h-3.5 w-1.5 bg-primary animate-pulse rounded-xs align-middle" />
+                    {m.sender === "assistant" && (
+                      <div className="text-[10px] font-semibold text-primary mb-1 pb-0.5 border-b border-border/40 flex items-center justify-between">
+                        <span>Life Coach & Psikolog AI</span>
+                      </div>
                     )}
+
+                    <div>
+                      {m.content}
+                      {m.sender === "assistant" && m.id.startsWith("a-temp-") && (
+                        <span className="inline-block ml-1 h-3.5 w-1.5 bg-primary animate-pulse rounded-xs align-middle" />
+                      )}
+                    </div>
+
+                    {/* Timestamp & Meta footer (WhatsApp style) */}
+                    <div className="flex items-center justify-end gap-1.5 mt-1 pt-0.5">
+                      {m.sender === "assistant" && (
+                        <button
+                          onClick={() => handleCopyMessage(m.id, m.content)}
+                          className="opacity-0 group-hover:opacity-100 transition text-[10px] text-muted-foreground hover:text-foreground inline-flex items-center gap-0.5 mr-auto cursor-pointer"
+                          title="Salin Pesan"
+                        >
+                          {copiedId === m.id ? (
+                            <Check className="h-3 w-3 text-emerald-500" />
+                          ) : (
+                            <Copy className="h-3 w-3" />
+                          )}
+                        </button>
+                      )}
+                      <span
+                        className={`text-[10px] font-sans ${
+                          m.sender === "user"
+                            ? "text-primary-foreground/80"
+                            : "text-muted-foreground/70"
+                        }`}
+                      >
+                        {formatMessageTime(m.created_at)}
+                      </span>
+                      {m.sender === "user" && (
+                        <CheckCheck className="h-3.5 w-3.5 text-primary-foreground/90 inline" />
+                      )}
+                    </div>
                   </div>
                 )}
               </div>
-
-              {m.sender === "user" && (
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-muted text-muted-foreground text-xs font-bold">
-                  <UserIcon className="h-4.5 w-4.5" />
-                </span>
-              )}
             </div>
           ))}
 
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Quick Prompts */}
-        {messages.length <= 2 && !sessionEnded && !isQuotaExhausted && (
-          <div className="p-4 border-t border-border/40 bg-background/50">
-            <p className="text-[11px] font-semibold text-muted-foreground mb-2 flex items-center gap-1">
-              <HelpCircle className="h-3.5 w-3.5 text-primary" /> Topik Refleksi Cepat:
-            </p>
-            <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
-              {QUICK_PROMPTS.map((prompt, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => void handleSend(prompt)}
-                  disabled={sending || isQuotaExhausted || sessionEnded}
-                  className="shrink-0 rounded-full border border-border/70 bg-card px-3.5 py-1.5 text-xs text-foreground transition hover:border-primary/60 hover:bg-primary-soft/40 cursor-pointer disabled:opacity-50"
-                >
-                  {prompt}
-                </button>
-              ))}
+        {/* Input Box Area / Quick Prompts / Closed Session Cards */}
+        <div className="p-2.5 sm:p-3.5 border-t border-border/60 bg-card/95 backdrop-blur shrink-0">
+          {messages.length <= 2 && !sessionEnded && !isQuotaExhausted && (
+            <div className="mb-2 space-y-1">
+              <p className="text-[10px] font-semibold text-muted-foreground flex items-center gap-1 px-1">
+                <HelpCircle className="h-3 w-3 text-primary" /> Topik Refleksi Cepat:
+              </p>
+              <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+                {QUICK_PROMPTS.map((prompt, idx) => (
+                  <button
+                    key={idx}
+                    onClick={() => void handleSend(prompt)}
+                    disabled={sending || isQuotaExhausted || sessionEnded}
+                    className="shrink-0 rounded-full border border-border/70 bg-background px-3 py-1 text-[11px] text-foreground transition hover:border-primary hover:bg-primary-soft/50 cursor-pointer disabled:opacity-50 shadow-2xs"
+                  >
+                    {prompt}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Input Box Area / Closed Session Cards */}
-        <div className="p-4 sm:p-5 border-t border-border/70 bg-card">
           {isQuotaExhausted || (sessionEnded && remainingSessions <= 0) ? (
-            <div className="rounded-3xl bg-linear-to-br from-rose-500/10 via-amber-500/5 to-background border border-rose-500/25 p-5 sm:p-6 text-center space-y-4 shadow-xs">
-              <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400">
-                <XCircle className="h-6 w-6" />
+            <div className="rounded-2xl bg-linear-to-br from-rose-500/10 via-amber-500/5 to-background border border-rose-500/25 p-4 sm:p-5 text-center space-y-3 shadow-xs">
+              <div className="mx-auto grid h-10 w-10 place-items-center rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400">
+                <XCircle className="h-5 w-5" />
               </div>
 
-              <div className="space-y-1.5 max-w-xl mx-auto">
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/15 px-3.5 py-1 text-[11px] font-bold text-rose-700 dark:text-rose-300">
+              <div className="space-y-1 max-w-xl mx-auto">
+                <div className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-3 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300">
                   <span>🔴 Sesi Tertutup • Limit Harian Tercapai</span>
                 </div>
-                <h3 className="font-display text-lg sm:text-xl font-bold text-foreground">
+                <h3 className="font-display text-base sm:text-lg font-bold text-foreground">
                   Sesi Konsultasi Harian Selesai & Tertutup 🔒
                 </h3>
-                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                <p className="text-xs text-muted-foreground leading-relaxed">
                   Kamu telah menggunakan limit sesi konsultasi harian untuk paket{" "}
                   <strong className="text-foreground capitalize">{effectiveTier === "free" ? "Gratis" : effectiveTier}</strong> ({currentDailyCount}/{sessionLimit} sesi). 
                   Sesi baru akan terbuka secara otomatis pada pukul <strong className="text-foreground">00:01 WIB</strong>.
@@ -859,69 +894,16 @@ function KonsultasiAIPage() {
               </div>
 
               {/* Reset Countdown Pill */}
-              <div className="inline-flex items-center justify-center gap-2 rounded-2xl bg-card border border-border/80 px-4 py-2.5 text-xs sm:text-sm font-semibold text-foreground shadow-xs">
-                <Clock className="h-4 w-4 text-primary animate-pulse" />
+              <div className="inline-flex items-center justify-center gap-2 rounded-2xl bg-card border border-border/80 px-3.5 py-2 text-xs font-semibold text-foreground shadow-2xs">
+                <Clock className="h-3.5 w-3.5 text-primary animate-pulse" />
                 <span>Menunggu Reset Sesi Jam 00:01 WIB (dalam <strong className="text-primary">{resetInfo.formatted}</strong>)</span>
               </div>
-
-              {/* Recommendation Options */}
-              {effectiveTier !== "premium" ? (
-                <div className="pt-2 space-y-3 max-w-xl mx-auto">
-                  <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                    💡 Rekomendasi Pilihan Kamu Saat Ini:
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
-                    {/* Option 1: Upgrade Premium */}
-                    <div
-                      onClick={() => setPricingModalOpen(true)}
-                      className="group relative rounded-2xl border border-primary/40 bg-linear-to-br from-primary/10 via-card to-background p-4 cursor-pointer hover:border-primary hover:shadow-md transition flex flex-col justify-between"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between text-xs font-bold text-primary mb-1.5">
-                          <span className="flex items-center gap-1.5">
-                            <Sparkles className="h-4 w-4 text-primary" />
-                            1. Upgrade Membership
-                          </span>
-                          <span className="rounded-full bg-primary/20 px-2 py-0.5 text-[9px] font-extrabold text-primary">Rekomendasi</span>
-                        </div>
-                        <p className="text-[11px] text-muted-foreground leading-snug">
-                          Dapatkan hingga <strong>20 sesi/hari</strong> & durasi hingga <strong>60 menit</strong>/sesi tanpa perlu menunggu jam 00:01 WIB.
-                        </p>
-                      </div>
-                      <Button size="sm" className="mt-3.5 w-full rounded-full text-xs font-bold gap-1.5 shadow-xs">
-                        <Crown className="h-3.5 w-3.5" /> Upgrade Ke Premium
-                      </Button>
-                    </div>
-
-                    {/* Option 2: Wait until 00:01 WIB */}
-                    <div className="rounded-2xl border border-border/70 bg-card p-4 flex flex-col justify-between">
-                      <div>
-                        <div className="flex items-center gap-2 text-xs font-bold text-foreground mb-1.5">
-                          <Timer className="h-4 w-4 text-amber-500" />
-                          <span>2. Menunggu Reset Jam 00:01 WIB</span>
-                        </div>
-                        <p className="text-[11px] text-muted-foreground leading-snug">
-                          Sesi konsultasi gratis kamu akan kembali aktif 100% tepat pada pukul <strong>00:01 WIB</strong> (dalam {resetInfo.formatted}).
-                        </p>
-                      </div>
-                      <div className="mt-3.5 pt-2 border-t border-border/40 text-[10px] font-semibold text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-amber-500 shrink-0" />
-                        <span>Sesi otomatis kembali aktif di 00:01 WIB</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="pt-2 text-xs text-muted-foreground">
-                  Sebagai pengguna <strong>Premium</strong>, seluruh kuota 20 sesi harian kamu akan aktif kembali pada pukul <strong>00:01 WIB</strong>.
-                </div>
-              )}
             </div>
           ) : sessionEnded ? (
-            <div className="rounded-2xl bg-amber-500/10 border border-amber-500/30 p-4 text-center space-y-3">
+            <div className="rounded-2xl bg-amber-500/10 border border-amber-500/30 p-3.5 text-center space-y-2">
               <div className="flex items-center justify-center gap-1.5">
-                <XCircle className="h-5 w-5 text-amber-500" />
-                <p className="text-sm font-bold text-amber-800 dark:text-amber-200">
+                <XCircle className="h-4.5 w-4.5 text-amber-500" />
+                <p className="text-xs sm:text-sm font-bold text-amber-800 dark:text-amber-200">
                   Waktu Sesi {sessionDurationMin} Menit Telah Berakhir
                 </p>
               </div>
@@ -932,7 +914,7 @@ function KonsultasiAIPage() {
               <Button
                 onClick={handleCreateNewSession}
                 disabled={isQuotaExhausted}
-                className="mt-1 rounded-full text-xs font-bold"
+                className="mt-1 rounded-full text-xs font-bold h-8 px-4"
               >
                 <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
                 {isQuotaExhausted ? "Kuota Hari Ini Habis (Reset 00:01 WIB)" : "Mulai Sesi Baru"}
@@ -954,8 +936,8 @@ function KonsultasiAIPage() {
                     ? "Lanjutkan curahan hatimu di sini..."
                     : "Tuliskan curahan hati atau hal yang sedang kamu rasakan di sini..."
                 }
-                rows={2}
-                className="resize-none rounded-2xl bg-muted/40 text-xs sm:text-sm p-3.5"
+                rows={1}
+                className="flex-1 min-h-[42px] max-h-[110px] resize-none rounded-2xl bg-muted/50 border border-border/60 focus-visible:ring-1 focus-visible:ring-primary px-3.5 py-2.5 text-xs sm:text-sm placeholder:text-muted-foreground/70"
                 disabled={sending}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
@@ -967,9 +949,10 @@ function KonsultasiAIPage() {
               <Button
                 type="submit"
                 disabled={sending || !input.trim()}
-                className="rounded-2xl h-11 px-4 shrink-0 font-semibold gap-1.5"
+                className="h-10 w-10 sm:h-11 sm:w-11 rounded-full p-0 grid place-items-center bg-primary text-primary-foreground shadow-sm hover:scale-[1.03] active:scale-95 transition shrink-0 border-0 disabled:opacity-40 disabled:hover:scale-100"
+                title="Kirim pesan"
               >
-                <Send className="h-4 w-4" /> <span className="hidden sm:inline">Kirim</span>
+                <Send className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
               </Button>
             </form>
           )}
