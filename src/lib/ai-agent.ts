@@ -265,6 +265,7 @@ export async function sendAIChatMessage({
   userName,
   userContent,
   history = [],
+  onChunk,
 }: {
   sessionId?: string;
   userId: string;
@@ -272,6 +273,7 @@ export async function sendAIChatMessage({
   userName?: string;
   userContent: string;
   history?: ChatMessage[];
+  onChunk?: (accumulatedText: string, chunk: string) => void;
 }): Promise<{
   sessionId: string;
   userMessage: ChatMessage;
@@ -407,13 +409,14 @@ export async function sendAIChatMessage({
     // Ignore KB table missing
   }
 
-  // 5. Generate AI Response (Gemini API with multi-turn conversation history or R.A.S.A Engine)
-  const assistantReplyText = await generateAIResponse({
+  // 5. Generate AI Response via SSE Stream (Gemini API with multi-turn conversation history)
+  const assistantReplyText = await generateAIResponseStream({
     userText: userContent,
     clientName,
     clientSummary,
     kbContext,
     history,
+    onChunk,
   });
 
   // 6. Prepare & Try saving Assistant Message to Supabase
@@ -518,18 +521,20 @@ export async function sendAIChatMessage({
   };
 }
 
-async function generateAIResponse({
+async function generateAIResponseStream({
   userText,
   clientName,
   clientSummary,
   kbContext,
   history = [],
+  onChunk,
 }: {
   userText: string;
   clientName: string;
   clientSummary?: string | null;
   kbContext?: string;
   history?: ChatMessage[];
+  onChunk?: (accumulatedText: string, chunk: string) => void;
 }): Promise<string> {
   const geminiApiKey = import.meta.env.VITE_GEMINI_API_KEY || (import.meta.env as Record<string, string | undefined>).GEMINI_API_KEY;
 
@@ -613,14 +618,15 @@ ${kbContext ? `Pengetahuan Tambahan:\n${kbContext}` : ""}`;
         parts: [{ text: userText }],
       });
 
-      // Try supported Gemini models in sequence
+      // Try supported Gemini models in sequence with SSE Streaming
       const modelsToTry = ["gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-flash-latest"];
       const headers: Record<string, string> = { "Content-Type": "application/json" };
 
       for (const modelName of modelsToTry) {
         try {
-          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
-          const response = await fetch(apiUrl, {
+          // Use streamGenerateContent with alt=sse for real-time response streaming
+          const sseUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:streamGenerateContent?alt=sse&key=${encodeURIComponent(geminiApiKey)}`;
+          const response = await fetch(sseUrl, {
             method: "POST",
             headers,
             body: JSON.stringify({
@@ -635,13 +641,88 @@ ${kbContext ? `Pengetahuan Tambahan:\n${kbContext}` : ""}`;
             }),
           });
 
-          if (response.ok) {
-            const json = await response.json();
-            const candidate = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (candidate) return candidate.trim();
+          if (response.ok && response.body) {
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder("utf-8");
+            let fullText = "";
+            let buffer = "";
+
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+
+              buffer += decoder.decode(value, { stream: true });
+              const lines = buffer.split("\n");
+              buffer = lines.pop() ?? "";
+
+              for (const line of lines) {
+                const trimmed = line.trim();
+                if (trimmed.startsWith("data:")) {
+                  const dataStr = trimmed.slice(5).trim();
+                  if (!dataStr || dataStr === "[DONE]") continue;
+                  try {
+                    const json = JSON.parse(dataStr);
+                    const chunkText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (chunkText) {
+                      fullText += chunkText;
+                      if (onChunk) {
+                        onChunk(fullText, chunkText);
+                      }
+                    }
+                  } catch {
+                    // ignore partial or non-json line
+                  }
+                }
+              }
+            }
+
+            // Flush remaining buffer
+            if (buffer.trim().startsWith("data:")) {
+              const dataStr = buffer.trim().slice(5).trim();
+              if (dataStr && dataStr !== "[DONE]") {
+                try {
+                  const json = JSON.parse(dataStr);
+                  const chunkText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+                  if (chunkText) {
+                    fullText += chunkText;
+                    if (onChunk) {
+                      onChunk(fullText, chunkText);
+                    }
+                  }
+                } catch {
+                  // ignore
+                }
+              }
+            }
+
+            if (fullText.trim().length > 0) {
+              return fullText.trim();
+            }
           } else {
-            const errJson = await response.json().catch(() => ({}));
-            console.warn(`Gemini API model '${modelName}' status:`, response.status, errJson);
+            // Fallback to standard generateContent if streaming is restricted
+            const standardUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
+            const fbResponse = await fetch(standardUrl, {
+              method: "POST",
+              headers,
+              body: JSON.stringify({
+                system_instruction: { parts: [{ text: systemPrompt }] },
+                contents,
+                generationConfig: { temperature: 0.7, maxOutputTokens: 2048 },
+              }),
+            });
+
+            if (fbResponse.ok) {
+              const json = await fbResponse.json();
+              const candidate = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+              if (candidate) {
+                const trimmedText = candidate.trim();
+                if (onChunk) onChunk(trimmedText, trimmedText);
+                return trimmedText;
+              }
+            } else {
+              const errJson = await fbResponse.json().catch(() => ({}));
+              console.warn(`Gemini API model '${modelName}' status:`, fbResponse.status, errJson);
+            }
           }
         } catch (mErr) {
           console.warn(`Gemini API call error for '${modelName}':`, mErr);
@@ -654,7 +735,9 @@ ${kbContext ? `Pengetahuan Tambahan:\n${kbContext}` : ""}`;
     console.warn("VITE_GEMINI_API_KEY is not defined.");
   }
 
-  return "Maaf, layanan AI Teman Pulih sedang tidak dapat dijangkau saat ini. Mohon pastikan API Key sudah terpasang dengan benar atau coba beberapa saat lagi.";
+  const fallbackText = "Maaf, layanan AI Teman Pulih sedang tidak dapat dijangkau saat ini. Mohon pastikan API Key sudah terpasang dengan benar atau coba beberapa saat lagi.";
+  if (onChunk) onChunk(fallbackText, fallbackText);
+  return fallbackText;
 }
 
 async function updateClientProfileSummary(userId: string, latestInput: string, currentSummary?: string | null) {

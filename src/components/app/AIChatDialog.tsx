@@ -116,7 +116,15 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
       created_at: new Date().toISOString(),
     };
 
-    setMessages((prev) => [...prev, userMsgPlaceholder]);
+    const assistantTempId = `a-temp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const assistantMsgPlaceholder: ChatMessage = {
+      id: assistantTempId,
+      sender: "assistant",
+      content: "",
+      created_at: new Date().toISOString(),
+    };
+
+    setMessages((prev) => [...prev, userMsgPlaceholder, assistantMsgPlaceholder]);
     setInput("");
     setSending(true);
 
@@ -127,7 +135,14 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
         userEmail: activeEmail,
         userName: activeName,
         userContent: text,
-        history: messages,
+        history: messages.filter((m) => m.id !== assistantTempId),
+        onChunk: (accumulatedText) => {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantTempId ? { ...m, content: accumulatedText } : m
+            )
+          );
+        },
       });
 
       setSessionId(res.sessionId);
@@ -137,6 +152,7 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
         const filtered = prev.filter(
           (m) =>
             m.id !== userMsgPlaceholder.id &&
+            m.id !== assistantTempId &&
             !(m.sender === "user" && m.content.trim() === res.userMessage.content.trim())
         );
         const hasUserMsg = filtered.some(
@@ -154,7 +170,7 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
 
       void refresh();
     } catch (err: unknown) {
-      setMessages((prev) => prev.filter((m) => m.id !== userMsgPlaceholder.id));
+      setMessages((prev) => prev.filter((m) => m.id !== userMsgPlaceholder.id && m.id !== assistantTempId));
       console.error("AI Dialog error:", err);
       const errorMessage = err instanceof Error ? err.message : "";
       if (errorMessage === "CHAT_LIMIT_EXHAUSTED") {
@@ -282,15 +298,25 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
                   </span>
                 )}
 
-                <div
-                  className={`max-w-[80%] rounded-2xl p-4 text-xs sm:text-sm leading-relaxed whitespace-pre-line ${
-                    m.sender === "user"
-                      ? "bg-primary text-primary-foreground rounded-tr-none shadow-sm"
-                      : "bg-card border border-border/70 text-foreground rounded-tl-none shadow-sm"
-                  }`}
-                >
-                  {m.content}
-                </div>
+                {m.sender === "assistant" && !m.content ? (
+                  <div className="bg-card border border-border/70 rounded-2xl rounded-tl-none p-4 text-xs text-muted-foreground animate-pulse shadow-xs flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-primary animate-spin" />
+                    <span>Life Coach AI sedang merespons dengan empati...</span>
+                  </div>
+                ) : (
+                  <div
+                    className={`max-w-[80%] rounded-2xl p-4 text-xs sm:text-sm leading-relaxed whitespace-pre-line ${
+                      m.sender === "user"
+                        ? "bg-primary text-primary-foreground rounded-tr-none shadow-sm"
+                        : "bg-card border border-border/70 text-foreground rounded-tl-none shadow-sm"
+                    }`}
+                  >
+                    {m.content}
+                    {m.sender === "assistant" && m.id.startsWith("a-temp-") && (
+                      <span className="inline-block ml-1 h-3.5 w-1.5 bg-primary animate-pulse rounded-xs align-middle" />
+                    )}
+                  </div>
+                )}
 
                 {m.sender === "user" && (
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground text-xs font-bold">
@@ -299,16 +325,6 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
                 )}
               </div>
             ))}
-            {sending && (
-              <div className="flex gap-3 justify-start">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground text-xs font-bold">
-                  <HeartHandshake className="h-4 w-4" />
-                </span>
-                <div className="bg-card border border-border/70 rounded-2xl rounded-tl-none p-4 text-xs text-muted-foreground animate-pulse">
-                  Life Coach AI sedang merespons dengan empati...
-                </div>
-              </div>
-            )}
             <div ref={messagesEndRef} />
           </div>
 

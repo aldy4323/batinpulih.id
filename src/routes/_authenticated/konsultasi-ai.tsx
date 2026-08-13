@@ -404,7 +404,15 @@ function KonsultasiAIPage() {
       created_at: new Date().toISOString(),
     };
 
-    setMessages((prev) => [...prev, userMsgPlaceholder]);
+    const assistantTempId = `a-temp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const assistantMsgPlaceholder: ChatMessage = {
+      id: assistantTempId,
+      sender: "assistant",
+      content: "",
+      created_at: new Date().toISOString(),
+    };
+
+    setMessages((prev) => [...prev, userMsgPlaceholder, assistantMsgPlaceholder]);
     setInput("");
     setSending(true);
 
@@ -415,21 +423,27 @@ function KonsultasiAIPage() {
         userEmail: activeEmail,
         userName: activeName,
         userContent: text,
-        history: messages,
+        history: messages.filter((m) => m.id !== assistantTempId),
+        onChunk: (accumulatedText) => {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantTempId ? { ...m, content: accumulatedText } : m
+            )
+          );
+        },
       });
 
       setSessionId(res.sessionId);
       setActiveSessionId(res.sessionId, user?.id);
 
       setMessages((prev) => {
-        // Remove the temporary optimistic placeholder or duplicate user content
         const filtered = prev.filter(
           (m) =>
             m.id !== userMsgPlaceholder.id &&
+            m.id !== assistantTempId &&
             !(m.sender === "user" && m.content.trim() === res.userMessage.content.trim())
         );
 
-        // Prevent duplicate user or assistant message
         const hasUserMsg = filtered.some(
           (m) => m.id === res.userMessage.id || (m.sender === "user" && m.content.trim() === res.userMessage.content.trim())
         );
@@ -449,7 +463,7 @@ function KonsultasiAIPage() {
 
       void refresh();
     } catch (err: unknown) {
-      setMessages((prev) => prev.filter((m) => m.id !== userMsgPlaceholder.id));
+      setMessages((prev) => prev.filter((m) => m.id !== userMsgPlaceholder.id && m.id !== assistantTempId));
       const errorMessage = err instanceof Error ? err.message : "";
       if (errorMessage === "CHAT_LIMIT_EXHAUSTED") {
         setPricingModalOpen(true);
@@ -752,15 +766,26 @@ function KonsultasiAIPage() {
                 <div className={`text-[10px] font-semibold text-muted-foreground px-1 ${m.sender === "user" ? "text-right" : "text-left"}`}>
                   {m.sender === "assistant" ? "Life Coach & Psikolog AI" : "Kamu"}
                 </div>
-                <div
-                  className={`rounded-2xl p-4 text-xs sm:text-sm leading-relaxed whitespace-pre-line ${
-                    m.sender === "user"
-                      ? "bg-primary text-primary-foreground rounded-tr-none shadow-sm"
-                      : "bg-card border border-border/70 text-foreground rounded-tl-none shadow-xs"
-                  }`}
-                >
-                  {m.content}
-                </div>
+
+                {m.sender === "assistant" && !m.content ? (
+                  <div className="bg-card border border-border/70 rounded-2xl rounded-tl-none p-4 text-xs text-muted-foreground animate-pulse shadow-xs flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-primary animate-spin" />
+                    <span>Life Coach AI sedang menyerap & merespons dengan empati...</span>
+                  </div>
+                ) : (
+                  <div
+                    className={`rounded-2xl p-4 text-xs sm:text-sm leading-relaxed whitespace-pre-line ${
+                      m.sender === "user"
+                        ? "bg-primary text-primary-foreground rounded-tr-none shadow-sm"
+                        : "bg-card border border-border/70 text-foreground rounded-tl-none shadow-xs"
+                    }`}
+                  >
+                    {m.content}
+                    {m.sender === "assistant" && m.id.startsWith("a-temp-") && (
+                      <span className="inline-block ml-1 h-3.5 w-1.5 bg-primary animate-pulse rounded-xs align-middle" />
+                    )}
+                  </div>
+                )}
               </div>
 
               {m.sender === "user" && (
@@ -770,17 +795,6 @@ function KonsultasiAIPage() {
               )}
             </div>
           ))}
-
-          {sending && (
-            <div className="flex gap-3 justify-start">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground text-xs font-bold shadow-sm">
-                <HeartHandshake className="h-5 w-5" />
-              </span>
-              <div className="bg-card border border-border/70 rounded-2xl rounded-tl-none p-4 text-xs text-muted-foreground animate-pulse shadow-xs">
-                Life Coach AI sedang menyerap & merespons dengan empati...
-              </div>
-            </div>
-          )}
 
           <div ref={messagesEndRef} />
         </div>
