@@ -364,7 +364,7 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder="Ketik curahan hatimu di sini..."
-                  className="rounded-full bg-muted/50 text-xs sm:text-sm px-4"
+                  className="rounded-full bg-muted/50 text-base sm:text-sm px-4"
                   disabled={sending}
                 />
                 <Button

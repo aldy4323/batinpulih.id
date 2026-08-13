@@ -954,7 +954,7 @@ function KonsultasiAIPage() {
                     : "Tuliskan curahan hati atau hal yang sedang kamu rasakan di sini..."
                 }
                 rows={1}
-                className="flex-1 min-h-[42px] max-h-[120px] resize-none rounded-[22px] bg-muted/40 hover:bg-muted/60 focus:bg-background border border-border/70 focus:border-primary/60 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-hidden px-4 py-2.5 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground/70 transition-all leading-relaxed scrollbar-none shadow-2xs"
+                className="flex-1 min-h-[42px] max-h-[120px] resize-none rounded-[22px] bg-muted/40 hover:bg-muted/60 focus:bg-background border border-border/70 focus:border-primary/60 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-hidden px-4 py-2.5 text-base sm:text-sm text-foreground placeholder:text-muted-foreground/70 transition-all leading-relaxed scrollbar-none shadow-2xs"
                 disabled={sending}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
