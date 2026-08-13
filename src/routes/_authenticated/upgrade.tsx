@@ -321,33 +321,39 @@ function UpgradePage() {
       )}
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-950 via-teal-900 to-slate-900 p-6 sm:p-10 text-white shadow-2xl border border-emerald-500/30">
-        <div className="absolute -top-16 -right-16 h-64 w-64 rounded-full bg-emerald-500/20 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-16 -left-16 h-64 w-64 rounded-full bg-teal-500/20 blur-3xl pointer-events-none" />
+      <section 
+        className="relative overflow-hidden rounded-3xl p-6 sm:p-10 text-white shadow-2xl border border-emerald-500/40"
+        style={{
+          backgroundColor: "#064e3b",
+          backgroundImage: "linear-gradient(135deg, #064e3b 0%, #042f2e 45%, #0f172a 100%)",
+        }}
+      >
+        <div className="absolute -top-16 -right-16 h-64 w-64 rounded-full bg-emerald-400/20 blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-16 -left-16 h-64 w-64 rounded-full bg-teal-400/20 blur-3xl pointer-events-none" />
 
         <div className="relative z-10 max-w-2xl space-y-4">
-          <div className="inline-flex items-center gap-2 rounded-full bg-emerald-500/20 px-3.5 py-1 text-xs font-bold text-emerald-300 border border-emerald-400/30">
-            <Crown className="h-4 w-4 text-amber-400 fill-amber-400" />
-            <span>Investasi Terbaik Pemulihan Emosimu</span>
+          <div className="inline-flex items-center gap-2 rounded-full bg-emerald-500/25 px-3.5 py-1.5 text-xs font-bold text-emerald-200 border border-emerald-400/40 shadow-xs backdrop-blur-md">
+            <Crown className="h-4 w-4 text-amber-300 fill-amber-300 shrink-0" />
+            <span className="text-emerald-100 font-bold">Investasi Terbaik Pemulihan Emosimu</span>
           </div>
 
-          <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight text-white">
+          <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight text-white drop-shadow-md">
             Pulihkan Diri dengan Akses VIP Teman Pulih
           </h1>
 
-          <p className="text-sm sm:text-base text-emerald-100/90 leading-relaxed">
+          <p className="text-sm sm:text-base text-emerald-50/95 leading-relaxed font-normal drop-shadow-xs">
             Dapatkan pendampingan Konsultasi AI 24/7 tanpa batas harian, modul audio First Aid relaksasi, dan ruang komunitas privat yang aman.
           </p>
 
-          <div className="pt-2 flex flex-wrap items-center gap-4 text-xs text-emerald-200">
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-400" /> Akses Langsung Aktif
+          <div className="pt-2 flex flex-wrap items-center gap-2.5 text-xs font-semibold">
+            <span className="flex items-center gap-2 bg-emerald-900/60 backdrop-blur-md px-3 py-1.5 rounded-xl border border-emerald-400/30 text-emerald-100 shadow-xs">
+              <CheckCircle2 className="h-4 w-4 text-emerald-300 shrink-0" /> Akses Langsung Aktif
             </span>
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-400" /> Transaksi Aman via Mayar.id
+            <span className="flex items-center gap-2 bg-emerald-900/60 backdrop-blur-md px-3 py-1.5 rounded-xl border border-emerald-400/30 text-emerald-100 shadow-xs">
+              <CheckCircle2 className="h-4 w-4 text-emerald-300 shrink-0" /> Transaksi Aman via Mayar.id
             </span>
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-400" /> Kerahasiaan Terjamin
+            <span className="flex items-center gap-2 bg-emerald-900/60 backdrop-blur-md px-3 py-1.5 rounded-xl border border-emerald-400/30 text-emerald-100 shadow-xs">
+              <CheckCircle2 className="h-4 w-4 text-emerald-300 shrink-0" /> Kerahasiaan Terjamin
             </span>
           </div>
         </div>
