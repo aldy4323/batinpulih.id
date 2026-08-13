@@ -82,19 +82,18 @@ function buildWelcomeMessage(tier: string, sessionNumber: number, totalSessions:
   const duration = getSessionDurationMinutes(tier);
   const tierLabel = tier === "free" ? "Gratis" : tier.charAt(0).toUpperCase() + tier.slice(1);
   const sessionInfo = totalSessions > 0
-    ? `Ini adalah **Sesi ${sessionNumber} dari ${totalSessions}** yang tersedia hari ini untuk paket ${tierLabel} kamu.`
-    : `Sesi konsultasi AI tersedia untuk paket ${tierLabel} kamu.`;
+    ? `**Sesi ${sessionNumber} dari ${totalSessions}** (${tierLabel})`
+    : `Paket ${tierLabel}`;
 
   return {
     id: "welcome-" + Date.now(),
     sender: "assistant",
-    content: `Selamat datang di **Ruang Konsultasi Teman Pulih** 🌿
+    content: `Halo Sahabat, aku **Teman Pulih AI** 🌿
+Hadir 24/7 untuk mendampingi & mendengarkan keluh kesahmu di ruang aman dan privat.
 
-Halo Sahabat, aku Teman Pulih AI — hadir 24/7 untuk mendampingi dan mendengarkan keluh kesahmu di ruang aman yang tenang, privat, dan tanpa penghakiman.
+📌 ${sessionInfo} • Durasi **${duration} menit**
 
-${sessionInfo} Durasi sesi ini adalah **${duration} menit** yang akan berjalan sejak kamu mengirim pesan pertama.
-
-Bagaimana kondisi batin dan pikiranmu hari ini? Silakan ceritakan apa saja yang sedang membuat dadamu terasa berat atau sesak... aku di sini untuk mendengarkan. 💚`,
+Bagaimana kondisi batin & pikiranmu hari ini? Ceritakan saja, aku siap mendengarkan. 💚`,
     created_at: new Date().toISOString(),
   };
 }
