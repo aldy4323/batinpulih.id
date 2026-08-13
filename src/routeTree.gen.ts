@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
+import { Route as AuthenticatedBookingKonsultasiRouteImport } from './routes/_authenticated/booking-konsultasi'
 import { Route as AuthenticatedDiscoveryRouteImport } from './routes/_authenticated/discovery'
 import { Route as AuthenticatedHealingRouteImport } from './routes/_authenticated/healing'
 import { Route as AuthenticatedJurnalRouteImport } from './routes/_authenticated/jurnal'
@@ -56,6 +57,12 @@ const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
   path: '/app',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedBookingKonsultasiRoute =
+  AuthenticatedBookingKonsultasiRouteImport.update({
+    id: '/booking-konsultasi',
+    path: '/booking-konsultasi',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedDiscoveryRoute = AuthenticatedDiscoveryRouteImport.update({
   id: '/discovery',
   path: '/discovery',
@@ -119,6 +126,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/app': typeof AuthenticatedAppRoute
+  '/booking-konsultasi': typeof AuthenticatedBookingKonsultasiRoute
   '/discovery': typeof AuthenticatedDiscoveryRoute
   '/healing': typeof AuthenticatedHealingRoute
   '/jurnal': typeof AuthenticatedJurnalRoute
@@ -137,6 +145,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/app': typeof AuthenticatedAppRoute
+  '/booking-konsultasi': typeof AuthenticatedBookingKonsultasiRoute
   '/discovery': typeof AuthenticatedDiscoveryRoute
   '/healing': typeof AuthenticatedHealingRoute
   '/jurnal': typeof AuthenticatedJurnalRoute
@@ -157,6 +166,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/app': typeof AuthenticatedAppRoute
+  '/_authenticated/booking-konsultasi': typeof AuthenticatedBookingKonsultasiRoute
   '/_authenticated/discovery': typeof AuthenticatedDiscoveryRoute
   '/_authenticated/healing': typeof AuthenticatedHealingRoute
   '/_authenticated/jurnal': typeof AuthenticatedJurnalRoute
@@ -177,6 +187,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/admin'
     | '/app'
+    | '/booking-konsultasi'
     | '/discovery'
     | '/healing'
     | '/jurnal'
@@ -195,6 +206,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/admin'
     | '/app'
+    | '/booking-konsultasi'
     | '/discovery'
     | '/healing'
     | '/jurnal'
@@ -214,6 +226,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/_authenticated/admin'
     | '/_authenticated/app'
+    | '/_authenticated/booking-konsultasi'
     | '/_authenticated/discovery'
     | '/_authenticated/healing'
     | '/_authenticated/jurnal'
@@ -277,6 +290,13 @@ declare module '@tanstack/react-router' {
       path: '/app'
       fullPath: '/app'
       preLoaderRoute: typeof AuthenticatedAppRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/booking-konsultasi': {
+      id: '/_authenticated/booking-konsultasi'
+      path: '/booking-konsultasi'
+      fullPath: '/booking-konsultasi'
+      preLoaderRoute: typeof AuthenticatedBookingKonsultasiRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/discovery': {
@@ -362,6 +382,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedAppRoute: typeof AuthenticatedAppRoute
+  AuthenticatedBookingKonsultasiRoute: typeof AuthenticatedBookingKonsultasiRoute
   AuthenticatedDiscoveryRoute: typeof AuthenticatedDiscoveryRoute
   AuthenticatedHealingRoute: typeof AuthenticatedHealingRoute
   AuthenticatedJurnalRoute: typeof AuthenticatedJurnalRoute
@@ -377,6 +398,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedAppRoute: AuthenticatedAppRoute,
+  AuthenticatedBookingKonsultasiRoute: AuthenticatedBookingKonsultasiRoute,
   AuthenticatedDiscoveryRoute: AuthenticatedDiscoveryRoute,
   AuthenticatedHealingRoute: AuthenticatedHealingRoute,
   AuthenticatedJurnalRoute: AuthenticatedJurnalRoute,
