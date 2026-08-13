@@ -25,12 +25,11 @@ export default defineConfig({
   },
   nitro: {
     preset: "vercel",
+    alias: {
+      tslib: path.resolve(process.cwd(), "node_modules/tslib/modules/index.js"),
+    },
     externals: {
-      traceInclude: [
-        "node_modules/tslib/**",
-        "node_modules/tslib/**/*",
-        "**/node_modules/tslib/**",
-      ],
+      inline: [/.*/],
     },
     hooks: {
       compiled() {

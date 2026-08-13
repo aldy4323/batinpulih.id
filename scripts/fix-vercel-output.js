@@ -1,6 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+function copyFileSync(src, dest) {
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.copyFileSync(src, dest);
+}
+
 function copyDirSync(src, dest) {
   if (!fs.existsSync(src)) return;
   fs.mkdirSync(dest, { recursive: true });
@@ -16,20 +21,59 @@ function copyDirSync(src, dest) {
   }
 }
 
-const rootDir = process.cwd();
-const srcTslib = path.join(rootDir, 'node_modules', 'tslib');
+function processDirectory(dirPath) {
+  if (!fs.existsSync(dirPath)) return;
+  const entries = fs.readdirSync(dirPath, { withFileTypes: true });
+  for (const entry of entries) {
+    const fullPath = path.join(dirPath, entry.name);
+    if (entry.isDirectory()) {
+      processDirectory(fullPath);
+    } else if (entry.isFile() && entry.name.endsWith('.mjs')) {
+      let content = fs.readFileSync(fullPath, 'utf8');
+      if (content.includes('tslib')) {
+        // Compute relative path to tslib.mjs in the same folder or relative to function root
+        const dirName = path.dirname(fullPath);
+        const tslibPathInDir = path.join(dirName, 'tslib.mjs');
+        
+        // Copy tslib.es6.mjs as tslib.mjs into this folder
+        if (fs.existsSync(srcTslibEsm)) {
+          fs.copyFileSync(srcTslibEsm, tslibPathInDir);
+        }
 
-// Target locations in .vercel/output
-const targets = [
-  path.join(rootDir, '.vercel', 'output', 'functions', '__server.func', 'node_modules', 'tslib'),
-  path.join(rootDir, '.output', 'server', 'node_modules', 'tslib'),
-];
+        // Replace imports of "tslib" with "./tslib.mjs"
+        const updatedContent = content
+          .replace(/from\s+["']tslib["']/g, 'from "./tslib.mjs"')
+          .replace(/import\(["']tslib["']\)/g, 'import("./tslib.mjs")');
 
-for (const targetTslib of targets) {
-  const targetParent = path.dirname(targetTslib);
-  if (fs.existsSync(targetParent)) {
-    console.log(`[fix-vercel-output] Copying full tslib package to ${targetTslib}...`);
-    copyDirSync(srcTslib, targetTslib);
-    console.log(`[fix-vercel-output] Done copying tslib.`);
+        if (updatedContent !== content) {
+          fs.writeFileSync(fullPath, updatedContent, 'utf8');
+          console.log(`[fix-vercel-output] Patched tslib import in ${path.relative(rootDir, fullPath)}`);
+        }
+      }
+    }
   }
 }
+
+const rootDir = process.cwd();
+const srcTslibDir = path.join(rootDir, 'node_modules', 'tslib');
+const srcTslibEsm = path.join(srcTslibDir, 'tslib.es6.mjs');
+
+console.log('[fix-vercel-output] Running Vercel output post-processing...');
+
+const functionDirs = [
+  path.join(rootDir, '.vercel', 'output', 'functions', '__server.func'),
+  path.join(rootDir, '.output', 'server'),
+];
+
+for (const funcDir of functionDirs) {
+  if (fs.existsSync(funcDir)) {
+    // 1. Copy full tslib module to node_modules
+    const nodeModulesTslib = path.join(funcDir, 'node_modules', 'tslib');
+    copyDirSync(srcTslibDir, nodeModulesTslib);
+
+    // 2. Process all .mjs files and rewrite external tslib imports to local ./tslib.mjs
+    processDirectory(funcDir);
+  }
+}
+
+console.log('[fix-vercel-output] Post-processing completed successfully.');
