@@ -1475,22 +1475,12 @@ var server_default$1 = createServerEntry({ fetch });
 var serverEntry = server_default$1.default ?? server_default$1;
 async function normalizeCatastrophicSsrResponse(response) {
 	if (response.status < 500) return response;
-	if (!(response.headers.get("content-type") ?? "").includes("application/json")) return response;
-	const body = await response.clone().text();
-	if (!isH3SwallowedErrorBody(body)) return response;
-	console.error(consumeLastCapturedError() ?? /* @__PURE__ */ new Error(`h3 swallowed SSR error: ${body}`));
+	const body = await response.clone().text().catch(() => "");
+	console.error(consumeLastCapturedError() ?? /* @__PURE__ */ new Error(`SSR 500 error intercepted: ${body}`));
 	return new Response(renderErrorPage(), {
 		status: 200,
 		headers: { "content-type": "text/html; charset=utf-8" }
 	});
-}
-function isH3SwallowedErrorBody(body) {
-	try {
-		const payload = JSON.parse(body);
-		return payload.unhandled === true || payload.error === true || payload.status === 500;
-	} catch {
-		return false;
-	}
 }
 var server_default = { async fetch(request, env, ctx) {
 	try {
