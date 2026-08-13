@@ -1,18 +1,13 @@
-import { n as __exportAll } from "../_runtime.mjs";
+import "../_runtime.mjs";
 import { o as require_jsx_runtime, s as require_react } from "../_libs/@radix-ui/react-collection.mjs";
 import { n as toResponse, t as H3Event } from "../_libs/h3-v2+rou3+srvx.mjs";
-import { r as renderErrorPage, t as createCsrfMiddleware } from "./error-page-nWROVIJU.mjs";
-import { A as parseRedirect, C as getScriptPreloadAttrs, D as executeRewriteInput, E as resolveManifestCssLink, F as invariant, M as rootRouteId, N as isNotFound, O as isRedirect, T as resolveManifestAssetLink, a as replaceSsrResponse, i as normalizeSsrResponse, k as isResolvedRedirect, n as defineHandlerCallback, o as stripSsrResponseBody, r as isSsrResponse, t as renderRouterToStream, u as RouterProvider, w as getStylesheetHref } from "../_libs/@tanstack/react-router+[...].mjs";
+import { t as getServerFnById } from "../__23tanstack-start-server-fn-resolver-D9qjLInV.mjs";
+import { C as getScriptPreloadAttrs, D as executeRewriteInput, E as resolveManifestCssLink, F as invariant, M as rootRouteId, N as isNotFound, O as isRedirect, T as resolveManifestAssetLink, a as replaceSsrResponse, i as normalizeSsrResponse, k as isResolvedRedirect, n as defineHandlerCallback, o as stripSsrResponseBody, r as isSsrResponse, t as renderRouterToStream, u as RouterProvider, w as getStylesheetHref } from "../_libs/@tanstack/react-router+[...].mjs";
 import { n as createMemoryHistory } from "../_libs/tanstack__history.mjs";
-import { a as defaultSerovalPlugins, c as makeSerovalPlugin, d as toCrossJSONStream, i as getOrigin, l as fromJSON, n as attachRouterServerSsrUtils, o as createRawStreamRPCPlugin, r as getNormalizedURL, s as createSerializationAdapter, t as mergeHeaders, u as toCrossJSONAsync } from "../_libs/@tanstack/router-core+[...].mjs";
+import { a as defaultSerovalPlugins, c as makeSerovalPlugin, d as toCrossJSONStream, i as mergeHeaders, l as fromJSON, n as getNormalizedURL, o as createRawStreamRPCPlugin, r as getOrigin, s as createSerializationAdapter, t as attachRouterServerSsrUtils, u as toCrossJSONAsync } from "../_libs/@tanstack/router-core+[...].mjs";
+import { a as X_TSS_RAW_RESPONSE, d as getStartOptions, f as runWithStartContext, i as TSS_SERVER_FUNCTION, l as flattenMiddlewares, n as TSS_CONTENT_TYPE_FRAMED_VERSIONED, o as X_TSS_SERIALIZED, p as safeObjectMerge, r as TSS_FORMDATA_CONTEXT, s as createNullProtoObject, t as FrameType, u as getStartContext } from "./createServerFn-CIHAFgYl.mjs";
+import { r as renderErrorPage, t as createCsrfMiddleware } from "./error-page-nWROVIJU.mjs";
 import { AsyncLocalStorage } from "node:async_hooks";
-//#region node_modules/.nitro/vite/services/ssr/index.js
-var ssr_exports = /* @__PURE__ */ __exportAll({
-	default: () => server_default,
-	n: () => TSS_SERVER_FUNCTION,
-	r: () => getServerFnById,
-	t: () => createServerFn
-});
 require_react();
 var import_jsx_runtime = require_jsx_runtime();
 var lastCapturedError;
@@ -87,9 +82,9 @@ var defaultStreamHandler = defineHandlerCallback(({ request, router, responseHea
 	children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StartServer, { router })
 }));
 var GLOBAL_EVENT_STORAGE_KEY = Symbol.for("tanstack-start:event-storage");
-var globalObj$1 = globalThis;
-if (!globalObj$1[GLOBAL_EVENT_STORAGE_KEY]) globalObj$1[GLOBAL_EVENT_STORAGE_KEY] = new AsyncLocalStorage();
-var eventStorage = globalObj$1[GLOBAL_EVENT_STORAGE_KEY];
+var globalObj = globalThis;
+if (!globalObj[GLOBAL_EVENT_STORAGE_KEY]) globalObj[GLOBAL_EVENT_STORAGE_KEY] = new AsyncLocalStorage();
+var eventStorage = globalObj[GLOBAL_EVENT_STORAGE_KEY];
 function isPromiseLike(value) {
 	return typeof value.then === "function";
 }
@@ -150,7 +145,7 @@ var HEADERS = { TSS_SHELL: "X-TSS_SHELL" };
 * the dev styles URL for route-scoped CSS collection.
 */
 async function getStartManifest(matchedRoutes) {
-	const { tsrStartManifest } = await import("../_tanstack-start-manifest_v-Bvx5016l.mjs");
+	const { tsrStartManifest } = await import("../_tanstack-start-manifest_v-Ca9FT2Ll.mjs");
 	const startManifest = tsrStartManifest();
 	let routes = startManifest.routes;
 	routes[rootRouteId];
@@ -167,284 +162,6 @@ async function getStartManifest(matchedRoutes) {
 		...startManifest.scriptFormat ? { scriptFormat: startManifest.scriptFormat } : {},
 		...startManifest.inlineCss ? { inlineCss: startManifest.inlineCss } : {},
 		routes: manifestRoutes
-	};
-}
-var manifest = {
-	"4bcb8e7971d2c8dbcb83e8df8ac38fe75d23a9dd5f9d773baee697cd0bcb9565": {
-		functionName: "verifyMayarTransactionServerFn_createServerFn_handler",
-		importer: () => import("./mayar-CWF_ghHX.mjs")
-	},
-	"816a6ebc294593eb1170359cdb2940c1cbadb487456f31d25de4e7f0e9dab969": {
-		functionName: "processMayarWebhookServerFn_createServerFn_handler",
-		importer: () => import("./mayar-DWmY8eDU.mjs")
-	},
-	"d8d90655d3137d76a4723ffa3ae4d2c2a92f1b550373c2929a2070a58fa3f06f": {
-		functionName: "createMayarPaymentLinkServerFn_createServerFn_handler",
-		importer: () => import("./mayar-CWF_ghHX.mjs")
-	}
-};
-async function getServerFnById(id, access) {
-	const serverFnInfo = manifest[id];
-	if (!serverFnInfo) throw new Error("Server function info not found for " + id);
-	const fnModule = serverFnInfo.module ?? await serverFnInfo.importer();
-	if (!fnModule) throw new Error("Server function module not resolved for " + id);
-	const action = fnModule[serverFnInfo.functionName];
-	if (!action) throw new Error("Server function module export not resolved for serverFn ID: " + id);
-	return action;
-}
-var TSS_FORMDATA_CONTEXT = "__TSS_CONTEXT";
-var TSS_SERVER_FUNCTION = Symbol.for("TSS_SERVER_FUNCTION");
-var TSS_SERVER_FUNCTION_FACTORY = Symbol.for("TSS_SERVER_FUNCTION_FACTORY");
-var X_TSS_SERIALIZED = "x-tss-serialized";
-var X_TSS_RAW_RESPONSE = "x-tss-raw";
-/** Content-Type for multiplexed framed responses (RawStream support) */
-var TSS_CONTENT_TYPE_FRAMED = "application/x-tss-framed";
-/**
-* Frame types for binary multiplexing protocol.
-*/
-var FrameType = {
-	/** Seroval JSON chunk (NDJSON line) */
-	JSON: 0,
-	/** Raw stream data chunk */
-	CHUNK: 1,
-	/** Raw stream end (EOF) */
-	END: 2,
-	/** Raw stream error */
-	ERROR: 3
-};
-/** Full Content-Type header value with version parameter */
-var TSS_CONTENT_TYPE_FRAMED_VERSIONED = `${TSS_CONTENT_TYPE_FRAMED}; v=1`;
-function isSafeKey(key) {
-	return key !== "__proto__" && key !== "constructor" && key !== "prototype";
-}
-/**
-* Merge target and source into a new null-proto object, filtering dangerous keys.
-*/
-function safeObjectMerge(target, source) {
-	const result = Object.create(null);
-	if (target) {
-		for (const key of Object.keys(target)) if (isSafeKey(key)) result[key] = target[key];
-	}
-	if (source && typeof source === "object") {
-		for (const key of Object.keys(source)) if (isSafeKey(key)) result[key] = source[key];
-	}
-	return result;
-}
-/**
-* Create a null-prototype object, optionally copying from source.
-*/
-function createNullProtoObject(source) {
-	if (!source) return Object.create(null);
-	const obj = Object.create(null);
-	for (const key of Object.keys(source)) if (isSafeKey(key)) obj[key] = source[key];
-	return obj;
-}
-var GLOBAL_STORAGE_KEY = Symbol.for("tanstack-start:start-storage-context");
-var globalObj = globalThis;
-if (!globalObj[GLOBAL_STORAGE_KEY]) globalObj[GLOBAL_STORAGE_KEY] = new AsyncLocalStorage();
-var startStorage = globalObj[GLOBAL_STORAGE_KEY];
-async function runWithStartContext(context, fn) {
-	return startStorage.run(context, fn);
-}
-function getStartContext(opts) {
-	const context = startStorage.getStore();
-	if (!context && opts?.throwIfNotFound !== false) throw new Error(`No Start context found in AsyncLocalStorage. Make sure you are using the function within the server runtime.`);
-	return context;
-}
-var getStartOptions = () => getStartContext().startOptions;
-var getStartContextServerOnly = getStartContext;
-var createServerFn = (options, __opts) => {
-	const resolvedOptions = __opts || options || {};
-	if (typeof resolvedOptions.method === "undefined") resolvedOptions.method = "GET";
-	const setValidator = (validator) => {
-		return createServerFn(void 0, {
-			...resolvedOptions,
-			validator,
-			inputValidator: validator
-		});
-	};
-	const res = {
-		options: resolvedOptions,
-		middleware: (middleware) => {
-			const newMiddleware = [...resolvedOptions.middleware || []];
-			middleware.map((m) => {
-				if (TSS_SERVER_FUNCTION_FACTORY in m) {
-					if (m.options.middleware) newMiddleware.push(...m.options.middleware);
-				} else newMiddleware.push(m);
-			});
-			const res = createServerFn(void 0, {
-				...resolvedOptions,
-				middleware: newMiddleware
-			});
-			res[TSS_SERVER_FUNCTION_FACTORY] = true;
-			return res;
-		},
-		validator: setValidator,
-		inputValidator: setValidator,
-		handler: (...args) => {
-			const [extractedFn, serverFn] = args;
-			const newOptions = {
-				...resolvedOptions,
-				extractedFn,
-				serverFn
-			};
-			const resolvedMiddleware = [...newOptions.middleware || [], serverFnBaseToMiddleware(newOptions)];
-			extractedFn.method = resolvedOptions.method;
-			return Object.assign(async (opts) => {
-				const result = await executeMiddleware$1(resolvedMiddleware, "client", {
-					...extractedFn,
-					...newOptions,
-					data: opts?.data,
-					headers: opts?.headers,
-					signal: opts?.signal,
-					fetch: opts?.fetch,
-					context: createNullProtoObject()
-				});
-				const redirect = parseRedirect(result.error);
-				if (redirect) throw redirect;
-				if (result.error) throw result.error;
-				return result.result;
-			}, {
-				...extractedFn,
-				method: resolvedOptions.method,
-				__executeServer: async (opts) => {
-					const startContext = getStartContextServerOnly();
-					const serverContextAfterGlobalMiddlewares = startContext.contextAfterGlobalMiddlewares;
-					return await executeMiddleware$1(resolvedMiddleware, "server", {
-						...extractedFn,
-						...opts,
-						serverFnMeta: extractedFn.serverFnMeta,
-						context: safeObjectMerge(opts.context, serverContextAfterGlobalMiddlewares),
-						request: startContext.request
-					}).then((d) => ({
-						result: d.result,
-						error: d.error,
-						context: d.sendContext
-					}));
-				}
-			});
-		}
-	};
-	const fun = (options) => {
-		return createServerFn(void 0, {
-			...resolvedOptions,
-			...options
-		});
-	};
-	return Object.assign(fun, res);
-};
-async function executeMiddleware$1(middlewares, env, opts) {
-	let flattenedMiddlewares = flattenMiddlewares([...getStartOptions()?.functionMiddleware || [], ...middlewares]);
-	if (env === "server") {
-		const startContext = getStartContextServerOnly({ throwIfNotFound: false });
-		if (startContext?.executedRequestMiddlewares) flattenedMiddlewares = flattenedMiddlewares.filter((m) => !startContext.executedRequestMiddlewares.has(m));
-	}
-	const callNextMiddleware = async (ctx) => {
-		const nextMiddleware = flattenedMiddlewares.shift();
-		if (!nextMiddleware) return ctx;
-		try {
-			let validator = "validator" in nextMiddleware.options ? nextMiddleware.options.validator : void 0;
-			if (!validator && "inputValidator" in nextMiddleware.options) validator = nextMiddleware.options.inputValidator;
-			if (validator && env === "server") ctx.data = await execValidator(validator, ctx.data);
-			let middlewareFn = void 0;
-			if (env === "client") {
-				if ("client" in nextMiddleware.options) middlewareFn = nextMiddleware.options.client;
-			} else if ("server" in nextMiddleware.options) middlewareFn = nextMiddleware.options.server;
-			if (middlewareFn) {
-				const userNext = async (userCtx = {}) => {
-					const result = await callNextMiddleware({
-						...ctx,
-						...userCtx,
-						context: safeObjectMerge(ctx.context, userCtx.context),
-						sendContext: safeObjectMerge(ctx.sendContext, userCtx.sendContext),
-						headers: mergeHeaders(ctx.headers, userCtx.headers),
-						_callSiteFetch: ctx._callSiteFetch,
-						fetch: ctx._callSiteFetch ?? userCtx.fetch ?? ctx.fetch,
-						result: userCtx.result !== void 0 ? userCtx.result : userCtx instanceof Response ? userCtx : ctx.result,
-						error: userCtx.error ?? ctx.error
-					});
-					if (result.error) throw result.error;
-					return result;
-				};
-				const result = await middlewareFn({
-					...ctx,
-					next: userNext
-				});
-				if (isRedirect(result)) return {
-					...ctx,
-					error: result
-				};
-				if (result instanceof Response) return {
-					...ctx,
-					result
-				};
-				if (!result) throw new Error("User middleware returned undefined. You must call next() or return a result in your middlewares.");
-				return result;
-			}
-			return callNextMiddleware(ctx);
-		} catch (error) {
-			return {
-				...ctx,
-				error
-			};
-		}
-	};
-	return callNextMiddleware({
-		...opts,
-		headers: opts.headers || {},
-		sendContext: opts.sendContext || {},
-		context: opts.context || createNullProtoObject(),
-		_callSiteFetch: opts.fetch
-	});
-}
-function flattenMiddlewares(middlewares, maxDepth = 100) {
-	const seen = /* @__PURE__ */ new Set();
-	const flattened = [];
-	const recurse = (middleware, depth) => {
-		if (depth > maxDepth) throw new Error(`Middleware nesting depth exceeded maximum of ${maxDepth}. Check for circular references.`);
-		middleware.forEach((m) => {
-			if (m.options.middleware) recurse(m.options.middleware, depth + 1);
-			if (!seen.has(m)) {
-				seen.add(m);
-				flattened.push(m);
-			}
-		});
-	};
-	recurse(middlewares, 0);
-	return flattened;
-}
-async function execValidator(validator, input) {
-	if (validator == null) return {};
-	if ("~standard" in validator) {
-		const result = await validator["~standard"].validate(input);
-		if (result.issues) throw new Error(JSON.stringify(result.issues, void 0, 2));
-		return result.value;
-	}
-	if ("parse" in validator) return validator.parse(input);
-	if (typeof validator === "function") return validator(input);
-	throw new Error("Invalid validator type!");
-}
-function serverFnBaseToMiddleware(options) {
-	return {
-		"~types": void 0,
-		options: {
-			inputValidator: options.validator ?? options.inputValidator,
-			client: async ({ next, sendContext, fetch, ...ctx }) => {
-				const payload = {
-					...ctx,
-					context: sendContext,
-					fetch
-				};
-				return next(await options.extractedFn?.(payload));
-			},
-			server: async ({ next, ...ctx }) => {
-				const result = await options.serverFn?.(ctx);
-				return next({
-					...ctx,
-					result
-				});
-			}
-		}
 	};
 }
 function getDefaultSerovalPlugins() {
@@ -1371,8 +1088,8 @@ var getBaseManifest = getProdBaseManifest;
 var createEarlyHintsForRequest = createEarlyHintsCollector;
 async function loadEntries() {
 	const [routerEntry, startEntry, pluginAdapters] = await Promise.all([
-		import("./router-D0fWzftK.mjs"),
-		import("./start-By137pQP.mjs"),
+		import("./router-B8a7SVM6.mjs").then((n) => n.n),
+		import("./start-CTOt6mj5.mjs"),
 		import("./empty-plugin-adapters-D9UWiqvJ.mjs")
 	]);
 	return {
@@ -1787,4 +1504,4 @@ var server_default = { async fetch(request, env, ctx) {
 	}
 } };
 //#endregion
-export { ssr_exports as i, createServerFn as n, getServerFnById as r, TSS_SERVER_FUNCTION as t };
+export { server_default as default };

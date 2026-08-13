@@ -1,4 +1,4 @@
-import { t as supabase } from "./client-CyttWz9f.mjs";
+import { m as supabase } from "./mayar-BcQ_5-xe.mjs";
 //#region node_modules/.nitro/vite/services/ssr/assets/ai-session-store-CXO-OoLY.js
 var LOCAL_PRESENCE_KEY = "teman_pulih_active_presences_v1";
 var PRESENCE_TTL_MS = 3e4;

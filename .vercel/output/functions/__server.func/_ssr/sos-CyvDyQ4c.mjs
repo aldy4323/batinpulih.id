@@ -1,6 +1,6 @@
 import { i as __toESM } from "../_runtime.mjs";
 import { o as require_jsx_runtime, s as require_react } from "../_libs/@radix-ui/react-collection.mjs";
-import { t as supabase } from "./client-CyttWz9f.mjs";
+import { m as supabase } from "./mayar-BcQ_5-xe.mjs";
 import { t as useQuery } from "../_libs/tanstack__react-query.mjs";
 import { C as Sparkles, dt as Headphones, lt as HeartPulse } from "../_libs/lucide-react.mjs";
 import { t as AudioPlayer } from "./AudioPlayer-C9d1hTvW.mjs";

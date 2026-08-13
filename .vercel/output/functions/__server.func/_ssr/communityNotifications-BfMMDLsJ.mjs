@@ -1,4 +1,4 @@
-import { t as supabase } from "./client-CyttWz9f.mjs";
+import { m as supabase } from "./mayar-BcQ_5-xe.mjs";
 //#region node_modules/.nitro/vite/services/ssr/assets/communityNotifications-BfMMDLsJ.js
 var READ_IDS_KEY_PREFIX = "tp_community_notifs_read_ids_";
 var LAST_READ_TIME_KEY_PREFIX = "tp_community_notifs_last_read_";

@@ -1,4 +1,4 @@
-import { t as supabase } from "./client-CyttWz9f.mjs";
+import { m as supabase } from "./mayar-BcQ_5-xe.mjs";
 //#region node_modules/.nitro/vite/services/ssr/assets/discovery-DJ0o3PSo.js
 /**
 * Fallback static data if database is initialising or offline
