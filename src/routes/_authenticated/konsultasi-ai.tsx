@@ -168,7 +168,17 @@ function KonsultasiAIPage() {
     setTimeout(() => setCopiedId(null), 2000);
   };
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // WhatsApp-style dynamic auto-resizing textarea
+  useEffect(() => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+      const newHeight = Math.min(textareaRef.current.scrollHeight, 120);
+      textareaRef.current.style.height = `${Math.max(42, newHeight)}px`;
+    }
+  }, [input]);
   const sessionEndedRef = useRef(false);
   const isSendingRef = useRef(false);
   const hasWarned5MinRef = useRef(false);
@@ -929,6 +939,7 @@ function KonsultasiAIPage() {
               className="flex items-end gap-2"
             >
               <Textarea
+                ref={textareaRef}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={
@@ -937,7 +948,7 @@ function KonsultasiAIPage() {
                     : "Tuliskan curahan hati atau hal yang sedang kamu rasakan di sini..."
                 }
                 rows={1}
-                className="flex-1 min-h-[42px] max-h-[110px] resize-none rounded-2xl bg-muted/50 border border-border/60 focus-visible:ring-1 focus-visible:ring-primary px-3.5 py-2.5 text-xs sm:text-sm placeholder:text-muted-foreground/70"
+                className="flex-1 min-h-[42px] max-h-[120px] resize-none rounded-[22px] bg-muted/40 hover:bg-muted/60 focus:bg-background border border-border/70 focus:border-primary/60 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-hidden px-4 py-2.5 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground/70 transition-all leading-relaxed scrollbar-none shadow-2xs"
                 disabled={sending}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
@@ -949,7 +960,7 @@ function KonsultasiAIPage() {
               <Button
                 type="submit"
                 disabled={sending || !input.trim()}
-                className="h-10 w-10 sm:h-11 sm:w-11 rounded-full p-0 grid place-items-center bg-primary text-primary-foreground shadow-sm hover:scale-[1.03] active:scale-95 transition shrink-0 border-0 disabled:opacity-40 disabled:hover:scale-100"
+                className="h-10 w-10 sm:h-11 sm:w-11 rounded-full p-0 grid place-items-center bg-primary text-primary-foreground shadow-sm hover:scale-[1.04] active:scale-90 transition shrink-0 border-0 disabled:opacity-40 disabled:hover:scale-100 mb-0.5"
                 title="Kirim pesan"
               >
                 <Send className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
