@@ -621,35 +621,38 @@ function KonsultasiAIPage() {
   const timerUrgent = sessionSecondsLeft <= 300 && sessionActive; // last 5 minutes
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-125px)] sm:h-[calc(100dvh-135px)] max-w-4xl mx-auto space-y-1.5 sm:space-y-2 pb-0 overflow-hidden">
+    <div className="flex flex-col h-[calc(100dvh-110px)] sm:h-[calc(100dvh-130px)] w-full max-w-4xl mx-auto space-y-1 sm:space-y-2 pb-0 overflow-hidden">
       {/* Streamlined Clean Top Navigation */}
-      <div className="flex items-center justify-between gap-2 px-1 shrink-0">
+      <div className="flex items-center justify-between gap-2 px-1 shrink-0 text-xs">
         <Link
           to="/app"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-primary transition"
+          className="inline-flex items-center gap-1.5 font-semibold text-muted-foreground hover:text-primary transition"
         >
-          <ArrowLeft className="h-4 w-4" /> Kembali ke Beranda
+          <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+          <span className="hidden sm:inline">Kembali ke Beranda</span>
+          <span className="sm:hidden">Kembali</span>
         </Link>
         
         <button
           onClick={() => setFrameworkModalOpen(true)}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground bg-muted/60 hover:bg-muted px-3 py-1 rounded-full border border-border/60 transition cursor-pointer"
+          className="inline-flex items-center gap-1.5 font-semibold text-muted-foreground hover:text-foreground bg-muted/60 hover:bg-muted px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full border border-border/60 transition cursor-pointer text-[11px] sm:text-xs"
         >
-          <Info className="h-3.5 w-3.5 text-primary" />
-          <span>Info Framework R.A.S.A</span>
+          <Info className="h-3.5 w-3.5 text-primary shrink-0" />
+          <span className="hidden sm:inline">Info Framework R.A.S.A</span>
+          <span className="sm:hidden">Info R.A.S.A</span>
         </button>
       </div>
 
       {/* Hero Focus Consultation Workspace (WhatsApp Style Layout) */}
-      <section className="flex-1 min-h-0 rounded-2xl sm:rounded-3xl border border-border/70 bg-card shadow-xs overflow-hidden flex flex-col transition-all">
+      <section className="flex-1 min-h-0 rounded-2xl sm:rounded-3xl border border-border/70 bg-card shadow-xs overflow-hidden flex flex-col transition-all w-full max-w-full">
         {/* Workspace Primary Header Bar */}
-        <div className="px-3.5 sm:px-5 py-2.5 sm:py-3 border-b border-border/60 bg-card/95 backdrop-blur flex items-center justify-between gap-2 shrink-0">
+        <div className="px-2.5 sm:px-4 py-2 sm:py-2.5 border-b border-border/60 bg-card/95 backdrop-blur flex items-center justify-between gap-1.5 shrink-0 overflow-hidden min-w-0">
           {/* Left: AI Profile Avatar & Info */}
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="relative grid h-9 w-9 sm:h-10 sm:w-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-xs">
-              <HeartHandshake className="h-5 w-5" />
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <div className="relative grid h-8 w-8 sm:h-9 sm:w-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-xs">
+              <HeartHandshake className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
               <span
-                className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card ${
+                className={`absolute bottom-0 right-0 h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full border-2 border-card ${
                   sessionActive && !sessionEnded
                     ? "bg-emerald-500 animate-pulse"
                     : isQuotaExhausted
@@ -659,13 +662,14 @@ function KonsultasiAIPage() {
                 title={sessionActive && !sessionEnded ? "Sesi Aktif" : "Siap Konsultasi"}
               />
             </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1 min-w-0">
                 <h1 className="font-display text-xs sm:text-sm font-bold text-foreground truncate">
-                  Life Coach & Psikolog AI
+                  <span className="hidden sm:inline">Life Coach & Psikolog AI</span>
+                  <span className="sm:hidden">Life Coach AI</span>
                 </h1>
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0 ${getTierBadgeColor(
+                  className={`rounded-full px-1.5 py-0.2 text-[9px] sm:text-[10px] font-bold shrink-0 ${getTierBadgeColor(
                     effectiveTier
                   )}`}
                 >
@@ -674,23 +678,23 @@ function KonsultasiAIPage() {
                     : effectiveTier.charAt(0).toUpperCase() + effectiveTier.slice(1)}
                 </span>
               </div>
-              <p className="text-[10px] sm:text-xs text-muted-foreground flex items-center gap-1 truncate">
+              <p className="text-[9px] sm:text-xs text-muted-foreground flex items-center gap-1 truncate">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 inline-block shrink-0" />
-                <span className="truncate">Online • Terenkripsi & Privat • R.A.S.A</span>
+                <span className="truncate">Online • Terenkripsi & Privat</span>
               </p>
             </div>
           </div>
 
           {/* Right: Quick Action Controls */}
-          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
             <Button
               variant="outline"
               size="sm"
               onClick={() => void handleOpenHistory()}
               title="Riwayat Chat"
-              className="h-8 rounded-full text-xs px-2.5 gap-1.5 border-border/80 text-muted-foreground hover:text-foreground hover:bg-muted shrink-0"
+              className="h-7 w-7 sm:h-8 sm:w-auto rounded-full text-xs p-0 sm:px-2.5 gap-1.5 border-border/80 text-muted-foreground hover:text-foreground hover:bg-muted shrink-0"
             >
-              <History className="h-3.5 w-3.5 text-primary" />
+              <History className="h-3.5 w-3.5 text-primary shrink-0" />
               <span className="hidden sm:inline">Riwayat</span>
             </Button>
 
@@ -699,11 +703,12 @@ function KonsultasiAIPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => void handleEndSession()}
-                className="h-8 rounded-full text-xs px-2.5 sm:px-3 gap-1.5 border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 font-bold shadow-2xs shrink-0"
+                className="h-7 sm:h-8 rounded-full text-[11px] sm:text-xs px-2 sm:px-3 gap-1 border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 font-bold shadow-2xs shrink-0"
                 title="Selesaikan Sesi Konsultasi"
               >
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                <span className="inline">Akhiri Sesi</span>
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                <span className="hidden sm:inline">Akhiri Sesi</span>
+                <span className="sm:hidden">Akhiri</span>
               </Button>
             )}
 
@@ -713,7 +718,7 @@ function KonsultasiAIPage() {
               onClick={handleCreateNewSession}
               disabled={isQuotaExhausted || isSessionRunning}
               title={isSessionRunning ? "Sesi sedang berlangsung." : "Mulai Sesi Baru"}
-              className="h-8 w-8 rounded-full border-border/80 text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-40 shrink-0"
+              className="h-7 w-7 sm:h-8 sm:w-8 rounded-full border-border/80 text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-40 shrink-0"
             >
               <RotateCcw className="h-3.5 w-3.5" />
             </Button>
@@ -723,7 +728,7 @@ function KonsultasiAIPage() {
               size="icon"
               onClick={() => setDeleteModalOpen(true)}
               title="Hapus Chat Sesi Ini"
-              className="h-8 w-8 rounded-full border-rose-200/80 text-rose-600 hover:bg-rose-50 dark:border-rose-900/40 dark:text-rose-400 dark:hover:bg-rose-950/30 shrink-0"
+              className="h-7 w-7 sm:h-8 sm:w-8 rounded-full border-rose-200/80 text-rose-600 hover:bg-rose-50 dark:border-rose-900/40 dark:text-rose-400 dark:hover:bg-rose-950/30 shrink-0"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </Button>
@@ -731,13 +736,14 @@ function KonsultasiAIPage() {
         </div>
 
         {/* Workspace Secondary Status Strip (Quota, Timer & Plan) */}
-        <div className="px-3.5 sm:px-5 py-1.5 sm:py-2 bg-muted/30 border-b border-border/50 backdrop-blur flex items-center justify-between gap-2 shrink-0 text-xs text-muted-foreground">
+        <div className="px-2.5 sm:px-4 py-1 sm:py-1.5 bg-muted/30 border-b border-border/50 backdrop-blur flex items-center justify-between gap-1.5 shrink-0 text-[11px] sm:text-xs text-muted-foreground overflow-hidden">
           {/* Quota Badge */}
-          <div className="flex items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-background/90 border border-border/70 text-[11px] font-medium text-foreground shadow-2xs">
-              <Clock className="h-3.5 w-3.5 text-primary shrink-0" />
-              <span>
-                Sisa Sesi Hari Ini:{" "}
+          <div className="flex items-center gap-1 min-w-0">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-background/90 border border-border/70 text-[10px] sm:text-[11px] font-medium text-foreground shadow-2xs truncate">
+              <Clock className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-primary shrink-0" />
+              <span className="truncate">
+                <span className="hidden sm:inline">Sisa Sesi Hari Ini: </span>
+                <span className="sm:hidden">Sisa: </span>
                 <strong className={isQuotaExhausted ? "text-rose-600" : "text-primary"}>
                   {remainingSessions}/{sessionLimit}
                 </strong>
@@ -746,16 +752,16 @@ function KonsultasiAIPage() {
           </div>
 
           {/* Right Status: Active Countdown Timer & Upgrade */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 shrink-0">
             {sessionActive && !sessionEnded ? (
               <div
-                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold shadow-2xs ${
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-mono font-bold shadow-2xs ${
                   timerUrgent
                     ? "bg-rose-500/15 border border-rose-500/40 text-rose-600 animate-pulse"
                     : "bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
                 }`}
               >
-                <Timer className="h-3.5 w-3.5 shrink-0" />
+                <Timer className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
                 <span>{formatSecondsToMMSS(sessionSecondsLeft)}</span>
               </div>
             ) : (
@@ -765,9 +771,9 @@ function KonsultasiAIPage() {
             )}
 
             {effectiveTier === "free" && (
-              <Link to="/upgrade" className="inline-block">
-                <Button size="sm" className="h-6 rounded-full text-[10px] font-bold gap-1 px-2.5 shadow-2xs bg-amber-500 hover:bg-amber-600 text-white border-0">
-                  <Zap className="h-3 w-3 fill-current" /> Upgrade
+              <Link to="/upgrade" className="inline-block shrink-0">
+                <Button size="sm" className="h-5 sm:h-6 rounded-full text-[9px] sm:text-[10px] font-bold gap-0.5 sm:gap-1 px-2 sm:px-2.5 shadow-2xs bg-amber-500 hover:bg-amber-600 text-white border-0">
+                  <Zap className="h-2.5 w-2.5 sm:h-3 sm:w-3 fill-current" /> Upgrade
                 </Button>
               </Link>
             )}
@@ -776,16 +782,16 @@ function KonsultasiAIPage() {
 
         {/* 5-Minute Timer Warning Alert Banner */}
         {timerUrgent && (
-          <div className="bg-amber-500/15 border-b border-amber-500/30 px-4 py-2 text-xs font-semibold text-amber-800 dark:text-amber-200 flex items-center justify-between animate-pulse shrink-0">
-            <span className="flex items-center gap-2">
-              <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
-              <span>⏰ Sesi tersisa <strong>5 menit lagi</strong> ({formatSecondsToMMSS(sessionSecondsLeft)}). Sampaikan poin penting curahan hatimu!</span>
+          <div className="bg-amber-500/15 border-b border-amber-500/30 px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-amber-800 dark:text-amber-200 flex items-center justify-between animate-pulse shrink-0">
+            <span className="flex items-center gap-1.5 truncate">
+              <AlertCircle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+              <span className="truncate">⏰ Sesi tersisa <strong>5 menit lagi</strong> ({formatSecondsToMMSS(sessionSecondsLeft)}).</span>
             </span>
           </div>
         )}
 
         {/* Messages Feed (WhatsApp Style Chat Canvas) */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-4.5 space-y-3 bg-slate-100/60 dark:bg-zinc-950/40 relative scroll-smooth">
+        <div className="flex-1 overflow-y-auto p-2.5 sm:p-4 space-y-3 bg-slate-100/60 dark:bg-zinc-950/40 relative scroll-smooth overflow-x-hidden w-full max-w-full">
           {messages.map((m) => (
             <div
               key={m.id}
