@@ -27,11 +27,14 @@ function createSupabaseClient() {
     }
   };
 
+  const isBrowser = typeof window !== 'undefined';
+
   return createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     auth: {
       storage: safeStorage(),
-      persistSession: true,
-      autoRefreshToken: true,
+      persistSession: isBrowser,
+      autoRefreshToken: isBrowser,
+      detectSessionInUrl: isBrowser,
     }
   });
 }

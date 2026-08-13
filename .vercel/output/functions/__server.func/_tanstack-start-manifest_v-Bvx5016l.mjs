@@ -1,0 +1,213 @@
+//#region node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-Bvx5016l.js
+var tsrStartManifest = () => ({ routes: {
+	__root__: {
+		filePath: "/Users/aldiwonk/Documents/project vibe coding/Teman Pulih/teman-pulih-1/src/routes/__root.tsx",
+		children: [
+			"/",
+			"/_authenticated",
+			"/auth",
+			"/reset-password",
+			"/api/webhooks/mayar"
+		],
+		preloads: [
+			"/assets/index-xd6toJKL.js",
+			"/assets/createLucideIcon-Hwyk2efe.js",
+			"/assets/dist-CqHGkmm4.js"
+		],
+		scripts: [{ attrs: {
+			type: "module",
+			async: !0,
+			src: "/assets/index-xd6toJKL.js"
+		} }]
+	},
+	"/": {
+		filePath: "/Users/aldiwonk/Documents/project vibe coding/Teman Pulih/teman-pulih-1/src/routes/index.tsx",
+		children: void 0,
+		preloads: [
+			"/assets/routes-DDp-gJef.js",
+			"/assets/arrow-right-B000qzD7.js",
+			"/assets/chevron-right-dNptVPsP.js",
+			"/assets/BreathingWidget-Dk6TveWv.js",
+			"/assets/star-BgJePPMu.js",
+			"/assets/notebook-pen-2bCRPOli.js",
+			"/assets/zap-CKEs5U63.js"
+		]
+	},
+	"/_authenticated": {
+		filePath: "/Users/aldiwonk/Documents/project vibe coding/Teman Pulih/teman-pulih-1/src/routes/_authenticated/route.tsx",
+		children: [
+			"/_authenticated/admin",
+			"/_authenticated/app",
+			"/_authenticated/discovery",
+			"/_authenticated/healing",
+			"/_authenticated/jurnal",
+			"/_authenticated/komunitas",
+			"/_authenticated/konsultasi-ai",
+			"/_authenticated/mentoring",
+			"/_authenticated/pengaturan",
+			"/_authenticated/progres",
+			"/_authenticated/sos",
+			"/_authenticated/upgrade"
+		],
+		preloads: [
+			"/assets/route-D0d9dl9s.js",
+			"/assets/communityNotifications-BSvwX5Xi.js",
+			"/assets/chevron-right-dNptVPsP.js",
+			"/assets/compass-DfPDCiUc.js",
+			"/assets/crown-Dxxclq99.js",
+			"/assets/key-round-B5gOzch4.js",
+			"/assets/life-buoy-B7J7QLFd.js",
+			"/assets/triangle-alert-GrhbFs6H.js",
+			"/assets/ResetPinModal-CA3dFVOh.js",
+			"/assets/message-square-DdK-hctj.js",
+			"/assets/notebook-pen-2bCRPOli.js",
+			"/assets/refresh-cw-fjql3jb7.js",
+			"/assets/pin-BMjWeQo5.js",
+			"/assets/shield-Gqk53Nmy.js"
+		]
+	},
+	"/auth": {
+		filePath: "/Users/aldiwonk/Documents/project vibe coding/Teman Pulih/teman-pulih-1/src/routes/auth.tsx",
+		children: void 0,
+		preloads: [
+			"/assets/auth-B2pJHX8W.js",
+			"/assets/label-9WjSxTsC.js",
+			"/assets/eye-blvELMC2.js",
+			"/assets/loader-circle-C4FT2iVS.js",
+			"/assets/tabs-Db46pDbN.js",
+			"/assets/types-C-eMroz0.js"
+		]
+	},
+	"/reset-password": {
+		filePath: "/Users/aldiwonk/Documents/project vibe coding/Teman Pulih/teman-pulih-1/src/routes/reset-password.tsx",
+		children: void 0,
+		preloads: [
+			"/assets/reset-password-BVhyQhqJ.js",
+			"/assets/label-9WjSxTsC.js",
+			"/assets/eye-blvELMC2.js",
+			"/assets/key-round-B5gOzch4.js",
+			"/assets/loader-circle-C4FT2iVS.js",
+			"/assets/types-C-eMroz0.js"
+		]
+	},
+	"/_authenticated/admin": {
+		filePath: "/Users/aldiwonk/Documents/project vibe coding/Teman Pulih/teman-pulih-1/src/routes/_authenticated/admin.tsx",
+		children: void 0,
+		preloads: [
+			"/assets/admin-BfBdQCfv.js",
+			"/assets/book-open-B0l3o8hd.js",
+			"/assets/check-BnJOJXVG.js",
+			"/assets/circle-x-C8Dr-90j.js",
+			"/assets/circle-question-mark-DleB3loL.js",
+			"/assets/tag-Dgtbnv-p.js",
+			"/assets/external-link-B7eyTaMa.js",
+			"/assets/eye-blvELMC2.js",
+			"/assets/discovery-BHwEYPXo.js",
+			"/assets/headphones-IXO1rGyW.js",
+			"/assets/star-BgJePPMu.js",
+			"/assets/trash-2-bOpE0M4H.js",
+			"/assets/rotate-ccw-BLJG_6UH.js",
+			"/assets/trending-down-CArR8jcM.js",
+			"/assets/zap-CKEs5U63.js",
+			"/assets/ai-session-store-tKRindVz.js",
+			"/assets/tabs-Db46pDbN.js",
+			"/assets/AudioPlayer-YqRaDtlz.js"
+		]
+	},
+	"/_authenticated/app": {
+		filePath: "/Users/aldiwonk/Documents/project vibe coding/Teman Pulih/teman-pulih-1/src/routes/_authenticated/app.tsx",
+		children: void 0,
+		preloads: [
+			"/assets/app-CCqYkPiW.js",
+			"/assets/arrow-right-B000qzD7.js",
+			"/assets/party-popper-Bbjfbz5F.js",
+			"/assets/ai-session-store-tKRindVz.js"
+		]
+	},
+	"/_authenticated/discovery": {
+		filePath: "/Users/aldiwonk/Documents/project vibe coding/Teman Pulih/teman-pulih-1/src/routes/_authenticated/discovery.tsx",
+		children: void 0,
+		preloads: [
+			"/assets/discovery-0gXaNSzA.js",
+			"/assets/book-open-B0l3o8hd.js",
+			"/assets/circle-question-mark-DleB3loL.js",
+			"/assets/discovery-BHwEYPXo.js",
+			"/assets/play-BQ8fCbkn.js"
+		]
+	},
+	"/_authenticated/healing": {
+		filePath: "/Users/aldiwonk/Documents/project vibe coding/Teman Pulih/teman-pulih-1/src/routes/_authenticated/healing.tsx",
+		children: void 0,
+		preloads: [
+			"/assets/healing-DIqkPdj4.js",
+			"/assets/book-open-B0l3o8hd.js",
+			"/assets/AudioPlayer-YqRaDtlz.js"
+		]
+	},
+	"/_authenticated/jurnal": {
+		filePath: "/Users/aldiwonk/Documents/project vibe coding/Teman Pulih/teman-pulih-1/src/routes/_authenticated/jurnal.tsx",
+		children: void 0,
+		preloads: [
+			"/assets/jurnal-DrPoKt1m.js",
+			"/assets/arrow-left-BWlXRFGt.js",
+			"/assets/arrow-right-B000qzD7.js",
+			"/assets/trending-down-CArR8jcM.js",
+			"/assets/dist-B-X-rYkx.js"
+		]
+	},
+	"/_authenticated/konsultasi-ai": {
+		filePath: "/Users/aldiwonk/Documents/project vibe coding/Teman Pulih/teman-pulih-1/src/routes/_authenticated/konsultasi-ai.tsx",
+		children: void 0,
+		preloads: [
+			"/assets/konsultasi-ai-DkwCkg-P.js",
+			"/assets/arrow-left-BWlXRFGt.js",
+			"/assets/check-BnJOJXVG.js",
+			"/assets/circle-x-C8Dr-90j.js",
+			"/assets/circle-question-mark-DleB3loL.js",
+			"/assets/trash-2-bOpE0M4H.js",
+			"/assets/rotate-ccw-BLJG_6UH.js",
+			"/assets/zap-CKEs5U63.js",
+			"/assets/ai-session-store-tKRindVz.js"
+		]
+	},
+	"/_authenticated/pengaturan": {
+		filePath: "/Users/aldiwonk/Documents/project vibe coding/Teman Pulih/teman-pulih-1/src/routes/_authenticated/pengaturan.tsx",
+		children: void 0,
+		preloads: [
+			"/assets/pengaturan-CY7FDV41.js",
+			"/assets/circle-x-C8Dr-90j.js",
+			"/assets/tag-Dgtbnv-p.js",
+			"/assets/external-link-B7eyTaMa.js",
+			"/assets/label-9WjSxTsC.js",
+			"/assets/eye-blvELMC2.js",
+			"/assets/loader-circle-C4FT2iVS.js",
+			"/assets/party-popper-Bbjfbz5F.js"
+		]
+	},
+	"/_authenticated/sos": {
+		filePath: "/Users/aldiwonk/Documents/project vibe coding/Teman Pulih/teman-pulih-1/src/routes/_authenticated/sos.tsx",
+		children: void 0,
+		preloads: [
+			"/assets/sos-BtmoN7d7.js",
+			"/assets/headphones-IXO1rGyW.js",
+			"/assets/BreathingWidget-Dk6TveWv.js",
+			"/assets/AudioPlayer-YqRaDtlz.js"
+		]
+	},
+	"/_authenticated/upgrade": {
+		filePath: "/Users/aldiwonk/Documents/project vibe coding/Teman Pulih/teman-pulih-1/src/routes/_authenticated/upgrade.tsx",
+		children: void 0,
+		preloads: [
+			"/assets/upgrade-CLWXh5QO.js",
+			"/assets/arrow-left-BWlXRFGt.js",
+			"/assets/check-BnJOJXVG.js",
+			"/assets/circle-x-C8Dr-90j.js",
+			"/assets/circle-question-mark-DleB3loL.js",
+			"/assets/external-link-B7eyTaMa.js",
+			"/assets/loader-circle-C4FT2iVS.js",
+			"/assets/zap-CKEs5U63.js"
+		]
+	}
+} });
+//#endregion
+export { tsrStartManifest };
