@@ -22,6 +22,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isAdminRoute = pathname.startsWith("/admin");
+  const isUpgradeRoute = pathname.startsWith("/upgrade");
+  const isKonsultasiRoute = pathname.startsWith("/konsultasi-ai");
+  const containerClass = isUpgradeRoute
+    ? "max-w-6xl"
+    : isKonsultasiRoute
+    ? "max-w-4xl"
+    : "max-w-3xl";
+
   const [notifHistoryOpen, setNotifHistoryOpen] = useState(false);
   const [vvHeight, setVvHeight] = useState<number | null>(null);
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
@@ -50,6 +58,41 @@ export function AppShell({ children }: { children: ReactNode }) {
       window.visualViewport?.removeEventListener("scroll", handleViewportChange);
     };
   }, []);
+
+  // Lock window & document scroll when inside Konsultasi AI live chat route
+  useEffect(() => {
+    if (!isKonsultasiRoute || typeof window === "undefined") return;
+
+    const lockDocument = () => {
+      document.documentElement.style.overflow = "hidden";
+      document.documentElement.style.height = "100%";
+      document.body.style.overflow = "hidden";
+      document.body.style.height = "100%";
+      document.body.style.position = "fixed";
+      document.body.style.width = "100%";
+      window.scrollTo(0, 0);
+    };
+
+    lockDocument();
+
+    const handleWindowScroll = () => {
+      if (window.scrollY !== 0 || window.scrollX !== 0) {
+        window.scrollTo(0, 0);
+      }
+    };
+
+    window.addEventListener("scroll", handleWindowScroll, { passive: true });
+
+    return () => {
+      document.documentElement.style.overflow = "";
+      document.documentElement.style.height = "";
+      document.body.style.overflow = "";
+      document.body.style.height = "";
+      document.body.style.position = "";
+      document.body.style.width = "";
+      window.removeEventListener("scroll", handleWindowScroll);
+    };
+  }, [isKonsultasiRoute]);
 
   const { data: notifData } = useQuery({
     queryKey: ["community-user-notifications", user?.id],
@@ -94,18 +137,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     return <div className="min-h-screen w-full bg-background text-foreground">{children}</div>;
   }
 
-  const isUpgradeRoute = pathname.startsWith("/upgrade");
-  const isKonsultasiRoute = pathname.startsWith("/konsultasi-ai");
-  const containerClass = isUpgradeRoute
-    ? "max-w-6xl"
-    : isKonsultasiRoute
-    ? "max-w-4xl"
-    : "max-w-3xl";
-
   if (isKonsultasiRoute) {
     return (
       <div
-        className="fixed inset-0 w-full flex flex-col bg-background overflow-hidden overscroll-none touch-pan-x"
+        className="fixed inset-0 w-full flex flex-col bg-background overflow-hidden overscroll-none touch-none"
         style={vvHeight ? { height: `${vvHeight}px` } : { height: "100dvh" }}
       >
         <header
@@ -177,7 +212,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <MembershipExpiryBanner />
 
-        <main className="flex-1 min-h-0 flex flex-col overflow-hidden mx-auto max-w-4xl w-full px-2 sm:px-4 py-1 sm:py-1.5 transition-all duration-300">
+        <main className="flex-1 min-h-0 flex flex-col overflow-hidden mx-auto max-w-4xl w-full px-0 sm:px-4 py-0 sm:py-1.5 transition-all duration-300">
           <p className="sr-only">{profile?.email}</p>
           {children}
         </main>

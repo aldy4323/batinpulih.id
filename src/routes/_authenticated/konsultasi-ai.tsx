@@ -175,9 +175,18 @@ function KonsultasiAIPage() {
     toast.success("Pesan disalin ke clipboard!");
     setTimeout(() => setCopiedId(null), 2000);
   };
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const scrollToBottom = useCallback((smooth = true) => {
+    if (messagesContainerRef.current) {
+      messagesContainerRef.current.scrollTo({
+        top: messagesContainerRef.current.scrollHeight,
+        behavior: smooth ? "smooth" : "auto",
+      });
+    }
+  }, []);
 
   // WhatsApp-style dynamic auto-resizing textarea
   useEffect(() => {
@@ -334,10 +343,10 @@ function KonsultasiAIPage() {
     };
   }, [user?.id, loadActiveSession]);
 
-  // Scroll to bottom
+  // Scroll messages container to bottom without scrolling window/body
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+    scrollToBottom(true);
+  }, [messages, scrollToBottom]);
 
   // ── Countdown Timer & 5-Minute Warning Toast ────────────────────────────────
   const handleSessionTimeUp = useCallback(() => {
@@ -652,7 +661,7 @@ function KonsultasiAIPage() {
       </div>
 
       {/* Hero Focus Consultation Workspace (WhatsApp Style Layout) */}
-      <section className="flex-1 min-h-0 rounded-2xl sm:rounded-3xl border border-border/70 bg-card shadow-xs overflow-hidden flex flex-col transition-all w-full max-w-full">
+      <section className="flex-1 min-h-0 rounded-none sm:rounded-3xl border-x-0 sm:border border-border/70 bg-card shadow-xs overflow-hidden flex flex-col transition-all w-full max-w-full">
         {/* Workspace Primary Header Bar */}
         <div className="px-2.5 sm:px-4 py-2 sm:py-2.5 border-b border-border/60 bg-card/95 backdrop-blur flex items-center justify-between gap-1.5 shrink-0 overflow-hidden min-w-0">
           {/* Left: AI Profile Avatar & Info */}
@@ -799,7 +808,10 @@ function KonsultasiAIPage() {
         )}
 
         {/* Messages Feed (WhatsApp Style Chat Canvas) */}
-        <div className="flex-1 overflow-y-auto p-2.5 sm:p-4 space-y-3 bg-slate-100/60 dark:bg-zinc-950/40 relative scroll-smooth overflow-x-hidden w-full max-w-full">
+        <div
+          ref={messagesContainerRef}
+          className="flex-1 overflow-y-auto p-2.5 sm:p-4 space-y-3 bg-slate-100/60 dark:bg-zinc-950/40 relative scroll-smooth overflow-x-hidden w-full max-w-full"
+        >
           {messages.map((m) => (
             <div
               key={m.id}
@@ -872,11 +884,11 @@ function KonsultasiAIPage() {
             </div>
           ))}
 
-          <div ref={messagesEndRef} />
+          <div id="messages-bottom-anchor" />
         </div>
 
         {/* Input Box Area / Quick Prompts / Closed Session Cards */}
-        <div className="p-2.5 sm:p-3.5 border-t border-border/60 bg-card/95 backdrop-blur shrink-0">
+        <div className="p-2 sm:p-3 border-t border-border/60 bg-card backdrop-blur shrink-0 mt-auto">
           {messages.length <= 2 && !sessionEnded && !isQuotaExhausted && (
             <div className="mb-2 space-y-1">
               <p className="text-[10px] font-semibold text-muted-foreground flex items-center gap-1 px-1">
@@ -959,10 +971,17 @@ function KonsultasiAIPage() {
                 onFocus={() => {
                   if (typeof window !== "undefined") {
                     window.scrollTo(0, 0);
+                    document.body.scrollTop = 0;
                     setTimeout(() => {
                       window.scrollTo(0, 0);
-                      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-                    }, 150);
+                      document.body.scrollTop = 0;
+                      scrollToBottom(true);
+                    }, 50);
+                    setTimeout(() => {
+                      window.scrollTo(0, 0);
+                      document.body.scrollTop = 0;
+                      scrollToBottom(true);
+                    }, 200);
                   }
                 }}
                 placeholder={
