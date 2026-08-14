@@ -30,8 +30,8 @@ InputOTPGroup.displayName = "InputOTPGroup";
 
 const InputOTPSlot = React.forwardRef<
   React.ElementRef<"div">,
-  React.ComponentPropsWithoutRef<"div"> & { index: number }
->(({ index, className, ...props }, ref) => {
+  React.ComponentPropsWithoutRef<"div"> & { index: number; mask?: boolean }
+>(({ index, className, mask, ...props }, ref) => {
   const inputOTPContext = React.useContext(OTPInputContext);
   const { char, hasFakeCaret, isActive } = inputOTPContext.slots[index];
 
@@ -39,13 +39,19 @@ const InputOTPSlot = React.forwardRef<
     <div
       ref={ref}
       className={cn(
-        "relative flex h-9 w-9 items-center justify-center border-y border-r border-input text-sm shadow-sm transition-all first:rounded-l-md first:border-l last:rounded-r-md",
-        isActive && "z-10 ring-1 ring-ring",
+        "relative flex h-10 w-10 items-center justify-center border-y border-r border-input text-base font-semibold shadow-sm transition-all first:rounded-l-xl first:border-l last:rounded-r-xl",
+        isActive && "z-10 ring-2 ring-primary border-primary",
         className,
       )}
       {...props}
     >
-      {char}
+      {char ? (
+        mask ? (
+          <span className="h-3 w-3 rounded-full bg-foreground transition-all duration-150 animate-in zoom-in-50" />
+        ) : (
+          char
+        )
+      ) : null}
       {hasFakeCaret && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div className="h-4 w-px animate-caret-blink bg-foreground duration-1000" />

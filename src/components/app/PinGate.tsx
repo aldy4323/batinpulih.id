@@ -1,5 +1,5 @@
 import { useState, useEffect, type ReactNode } from "react";
-import { Lock, ShieldCheck, KeyRound } from "lucide-react";
+import { Lock, ShieldCheck, KeyRound, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { hashPin, PIN_SESSION_KEY } from "@/lib/pin";
@@ -11,6 +11,7 @@ import { ResetPinModal } from "@/components/app/ResetPinModal";
 export function PinGate({ children }: { children: ReactNode }) {
   const { profile, user, refresh, loading } = useAuth();
   const [pin, setPin] = useState("");
+  const [showPin, setShowPin] = useState(false);
   const [busy, setBusy] = useState(false);
   const [resetModalOpen, setResetModalOpen] = useState(false);
   const [unlocked, setUnlocked] = useState(() => {
@@ -100,15 +101,24 @@ export function PinGate({ children }: { children: ReactNode }) {
             : "Ruangmu terkunci. Masukkan PIN untuk melanjutkan."}
         </p>
 
-        <div className="mt-6 flex justify-center">
-          <InputOTP maxLength={4} value={pin} onChange={setPin}>
+        <div className="mt-6 flex items-center justify-center gap-2">
+          <InputOTP maxLength={4} value={pin} onChange={setPin} type={showPin ? "text" : "password"}>
             <InputOTPGroup>
-              <InputOTPSlot index={0} />
-              <InputOTPSlot index={1} />
-              <InputOTPSlot index={2} />
-              <InputOTPSlot index={3} />
+              <InputOTPSlot index={0} mask={!showPin} />
+              <InputOTPSlot index={1} mask={!showPin} />
+              <InputOTPSlot index={2} mask={!showPin} />
+              <InputOTPSlot index={3} mask={!showPin} />
             </InputOTPGroup>
           </InputOTP>
+          <button
+            type="button"
+            onClick={() => setShowPin(!showPin)}
+            className="rounded-full p-2 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors focus:outline-none"
+            title={showPin ? "Sembunyikan PIN" : "Tampilkan PIN"}
+            aria-label={showPin ? "Sembunyikan PIN" : "Tampilkan PIN"}
+          >
+            {showPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          </button>
         </div>
 
         <Button onClick={submit} disabled={pin.length !== 4 || busy} className="mt-6 w-full rounded-full">

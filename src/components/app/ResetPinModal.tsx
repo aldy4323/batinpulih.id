@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { KeyRound, Mail, Loader2, CheckCircle2, ShieldAlert } from "lucide-react";
+import { KeyRound, Mail, Loader2, CheckCircle2, ShieldAlert, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,6 +19,7 @@ export function ResetPinModal({ open, onOpenChange, onSuccess }: ResetPinModalPr
   const [step, setStep] = useState<"request" | "set_new_pin">("request");
   const [newPin, setNewPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
+  const [showPin, setShowPin] = useState(false);
   const [busy, setBusy] = useState(false);
   const [resendCountdown, setResendCountdown] = useState(0);
 
@@ -170,16 +171,34 @@ export function ResetPinModal({ open, onOpenChange, onSuccess }: ResetPinModalPr
         ) : (
           <div className="mt-5 space-y-4 text-left">
             <div>
-              <label className="text-xs font-semibold text-foreground mb-1.5 block">
-                PIN 4-Digit Baru:
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-xs font-semibold text-foreground block">
+                  PIN 4-Digit Baru:
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowPin(!showPin)}
+                  className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors focus:outline-none"
+                  title={showPin ? "Sembunyikan PIN" : "Tampilkan PIN"}
+                >
+                  {showPin ? (
+                    <>
+                      <EyeOff className="h-3.5 w-3.5" /> Sembunyikan
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="h-3.5 w-3.5" /> Lihat PIN
+                    </>
+                  )}
+                </button>
+              </div>
               <div className="flex justify-center sm:justify-start">
-                <InputOTP maxLength={4} value={newPin} onChange={setNewPin}>
+                <InputOTP maxLength={4} value={newPin} onChange={setNewPin} type={showPin ? "text" : "password"}>
                   <InputOTPGroup>
-                    <InputOTPSlot index={0} />
-                    <InputOTPSlot index={1} />
-                    <InputOTPSlot index={2} />
-                    <InputOTPSlot index={3} />
+                    <InputOTPSlot index={0} mask={!showPin} />
+                    <InputOTPSlot index={1} mask={!showPin} />
+                    <InputOTPSlot index={2} mask={!showPin} />
+                    <InputOTPSlot index={3} mask={!showPin} />
                   </InputOTPGroup>
                 </InputOTP>
               </div>
@@ -190,12 +209,12 @@ export function ResetPinModal({ open, onOpenChange, onSuccess }: ResetPinModalPr
                 Konfirmasi PIN 4-Digit Baru:
               </label>
               <div className="flex justify-center sm:justify-start">
-                <InputOTP maxLength={4} value={confirmPin} onChange={setConfirmPin}>
+                <InputOTP maxLength={4} value={confirmPin} onChange={setConfirmPin} type={showPin ? "text" : "password"}>
                   <InputOTPGroup>
-                    <InputOTPSlot index={0} />
-                    <InputOTPSlot index={1} />
-                    <InputOTPSlot index={2} />
-                    <InputOTPSlot index={3} />
+                    <InputOTPSlot index={0} mask={!showPin} />
+                    <InputOTPSlot index={1} mask={!showPin} />
+                    <InputOTPSlot index={2} mask={!showPin} />
+                    <InputOTPSlot index={3} mask={!showPin} />
                   </InputOTPGroup>
                 </InputOTP>
               </div>

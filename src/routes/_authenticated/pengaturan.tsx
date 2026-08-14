@@ -33,6 +33,7 @@ function PengaturanPage() {
   const [pin, setPin] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showPinInput, setShowPinInput] = useState(false);
   const [busy, setBusy] = useState(false);
   const [resetModalOpen, setResetModalOpen] = useState(false);
 
@@ -176,14 +177,27 @@ function PengaturanPage() {
         <p className="text-xs text-muted-foreground">
           Status saat ini: {profile?.pin_hash ? "aktif" : "belum diatur"}.
         </p>
-        <Input
-          id="pin"
-          inputMode="numeric"
-          maxLength={4}
-          value={pin}
-          onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
-          className="rounded-xl"
-        />
+        <div className="relative max-w-xs">
+          <Input
+            id="pin"
+            type={showPinInput ? "text" : "password"}
+            inputMode="numeric"
+            pattern="[0-9]*"
+            maxLength={4}
+            placeholder="••••"
+            value={pin}
+            onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
+            className="rounded-xl pr-10 font-mono tracking-widest text-lg"
+          />
+          <button
+            type="button"
+            onClick={() => setShowPinInput(!showPinInput)}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground focus:outline-none"
+            title={showPinInput ? "Sembunyikan PIN" : "Tampilkan PIN"}
+          >
+            {showPinInput ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          </button>
+        </div>
         <div className="flex flex-wrap gap-2">
           <Button onClick={savePin} disabled={busy} className="rounded-full">
             Simpan PIN
