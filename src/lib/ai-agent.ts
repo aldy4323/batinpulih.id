@@ -33,26 +33,52 @@ export function getSessionDurationMinutes(tier: string): number {
 }
 
 // ── WIB (UTC+7) 00:01 reset helper ───────────────────────────────────────
-export function getNextMidnightWIB(): Date {
-  // WIB = UTC+7
+export function getMostRecentResetThresholdWIB(): Date {
   const now = new Date();
-  const wibOffset = 7 * 60; // minutes
-  const wibNow = new Date(now.getTime() + wibOffset * 60 * 1000);
-  
-  // Target 00:01:00 WIB
-  let resetWib = new Date(
+  const wibOffset = 7 * 60 * 60 * 1000;
+  const wibNow = new Date(now.getTime() + wibOffset);
+
+  // 00:01:00 WIB today in UTC representation of wibNow
+  const todayResetWib = new Date(
     Date.UTC(wibNow.getUTCFullYear(), wibNow.getUTCMonth(), wibNow.getUTCDate(), 0, 1, 0)
   );
 
-  // If already past 00:01 WIB today, set target to 00:01 WIB tomorrow
-  if (wibNow.getTime() >= resetWib.getTime()) {
-    resetWib = new Date(
-      Date.UTC(wibNow.getUTCFullYear(), wibNow.getUTCMonth(), wibNow.getUTCDate() + 1, 0, 1, 0)
+  let thresholdWibMs = todayResetWib.getTime();
+  if (wibNow.getTime() < todayResetWib.getTime()) {
+    // If currently between 00:00:00 WIB and 00:00:59 WIB today,
+    // the most recent 00:01 reset was yesterday's 00:01 WIB.
+    const yesterdayResetWib = new Date(
+      Date.UTC(wibNow.getUTCFullYear(), wibNow.getUTCMonth(), wibNow.getUTCDate() - 1, 0, 1, 0)
     );
+    thresholdWibMs = yesterdayResetWib.getTime();
   }
 
-  // Convert back to UTC
-  return new Date(resetWib.getTime() - wibOffset * 60 * 1000);
+  return new Date(thresholdWibMs - wibOffset);
+}
+
+export function getNextMidnightWIB(): Date {
+  const now = new Date();
+  const wibOffset = 7 * 60 * 60 * 1000;
+  const wibNow = new Date(now.getTime() + wibOffset);
+
+  // Target 00:01:00 WIB today
+  const todayResetWib = new Date(
+    Date.UTC(wibNow.getUTCFullYear(), wibNow.getUTCMonth(), wibNow.getUTCDate(), 0, 1, 0)
+  );
+
+  let nextResetWibMs: number;
+  if (wibNow.getTime() >= todayResetWib.getTime()) {
+    // Already past 00:01 WIB today, target is tomorrow's 00:01 WIB
+    const tomorrowResetWib = new Date(
+      Date.UTC(wibNow.getUTCFullYear(), wibNow.getUTCMonth(), wibNow.getUTCDate() + 1, 0, 1, 0)
+    );
+    nextResetWibMs = tomorrowResetWib.getTime();
+  } else {
+    // Before 00:01 WIB today (e.g. 00:00:30 WIB), target is today's 00:01 WIB
+    nextResetWibMs = todayResetWib.getTime();
+  }
+
+  return new Date(nextResetWibMs - wibOffset);
 }
 
 export function isNewDayWIB(lastReset?: string | null): boolean {
@@ -60,15 +86,8 @@ export function isNewDayWIB(lastReset?: string | null): boolean {
   const lastTime = new Date(lastReset).getTime();
   if (isNaN(lastTime)) return true;
 
-  const wibOffset = 7 * 60 * 60 * 1000; // 7 hours in ms
-  const nowWIB = new Date(Date.now() + wibOffset);
-  const lastWIB = new Date(lastTime + wibOffset);
-
-  return (
-    nowWIB.getUTCFullYear() !== lastWIB.getUTCFullYear() ||
-    nowWIB.getUTCMonth() !== lastWIB.getUTCMonth() ||
-    nowWIB.getUTCDate() !== lastWIB.getUTCDate()
-  );
+  const threshold = getMostRecentResetThresholdWIB().getTime();
+  return lastTime < threshold;
 }
 
 export function getRemainingResetTime(_lastReset?: string | null): { hours: number; minutes: number; formatted: string } {

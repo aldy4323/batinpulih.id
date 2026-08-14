@@ -206,7 +206,7 @@ export function UserDirectory() {
   const handleResetAICount = async (user: UserProfile) => {
     const { error } = await supabase
       .from("profiles")
-      .update({ daily_chat_count: 0, last_chat_reset: new Date().toISOString() })
+      .update({ daily_chat_count: 0, last_chat_reset: new Date().toISOString(), session_started_at: null })
       .eq("id", user.id);
 
     if (error) {

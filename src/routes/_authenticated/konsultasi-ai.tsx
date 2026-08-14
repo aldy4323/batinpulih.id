@@ -36,6 +36,7 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   sendAIChatMessage,
   getRemainingResetTime,
+  isNewDayWIB,
   getSessionLimit,
   getSessionDurationMinutes,
   getSessionSecondsRemaining,
@@ -140,14 +141,22 @@ function KonsultasiAIPage() {
   const [sessionSecondsLeft, setSessionSecondsLeft] = useState<number>(sessionDurationMin * 60);
   const [sessionEnded, setSessionEnded] = useState(false);          // time expired flag
 
-  const dbDailyCount = profile?.daily_chat_count || 0;
+  const isResetNeeded = isNewDayWIB(profile?.last_chat_reset);
+  const dbDailyCount = isResetNeeded ? 0 : (profile?.daily_chat_count || 0);
+  const effectiveSessionStartedAt = isResetNeeded ? null : profile?.session_started_at;
   // If user has session_started_at set, current session counts as 1 used session today
-  const currentDailyCount = profile?.session_started_at ? Math.max(1, dbDailyCount) : dbDailyCount;
+  const currentDailyCount = effectiveSessionStartedAt ? Math.max(1, dbDailyCount) : dbDailyCount;
   const remainingSessions = Math.max(0, sessionLimit - currentDailyCount);
   const isSessionRunning = sessionActive && !sessionEnded;
   const isQuotaExhausted = remainingSessions <= 0 && !sessionActive;
 
   const resetInfo = getRemainingResetTime(profile?.last_chat_reset);
+
+  useEffect(() => {
+    if (isResetNeeded && user?.id) {
+      void refresh();
+    }
+  }, [isResetNeeded, user?.id, refresh]);
 
   // Modals
   const [pricingModalOpen, setPricingModalOpen] = useState(false);

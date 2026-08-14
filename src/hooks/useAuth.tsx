@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { syncLatestUserMembership, checkAndExpireUserMembership } from "@/lib/mayar";
+import { isNewDayWIB } from "@/lib/ai-agent";
 import { toast } from "sonner";
 
 export type Profile = {
@@ -144,6 +145,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           .maybeSingle();
         if (refreshedProf) finalProfile = refreshedProf as Profile;
       }
+    }
+
+    // Auto-reset daily chat limit if a new WIB day (past 00:01 WIB) has arrived
+    if (finalProfile?.id && isNewDayWIB(finalProfile.last_chat_reset)) {
+      const nowIso = new Date().toISOString();
+      finalProfile = {
+        ...finalProfile,
+        daily_chat_count: 0,
+        last_chat_reset: nowIso,
+        session_started_at: null,
+      };
+
+      void supabase
+        .from("profiles")
+        .update({ daily_chat_count: 0, last_chat_reset: nowIso, session_started_at: null })
+        .eq("id", finalProfile.id);
     }
 
     setProfile(finalProfile);

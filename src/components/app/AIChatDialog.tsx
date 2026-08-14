@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Sparkles, Send, HeartHandshake, User as UserIcon, AlertCircle, Zap, RotateCcw, Trash2, Clock, Crown } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
-import { sendAIChatMessage, getRemainingResetTime, getSessionLimit, getSessionSecondsRemaining, type ChatMessage } from "@/lib/ai-agent";
+import { sendAIChatMessage, getRemainingResetTime, isNewDayWIB, getSessionLimit, getSessionSecondsRemaining, type ChatMessage } from "@/lib/ai-agent";
 import { getActiveSessionId, setActiveSessionId, fetchAIMessagesForSession, deleteAISession, fetchUserActiveSession } from "@/lib/ai-session-store";
 
 interface AIChatDialogProps {
@@ -35,11 +35,13 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
 
   const effectiveTier = tierPlan?.toLowerCase() || "free";
   const sessionLimit = getSessionLimit(effectiveTier);
-  const currentDailyCount = profile?.daily_chat_count || 0;
+  const isResetNeeded = isNewDayWIB(profile?.last_chat_reset);
+  const currentDailyCount = isResetNeeded ? 0 : (profile?.daily_chat_count || 0);
+  const rawSessionStartedAt = isResetNeeded ? null : profile?.session_started_at;
   const resetInfo = getRemainingResetTime(profile?.last_chat_reset);
   const isSessionRunning = Boolean(
-    profile?.session_started_at &&
-    getSessionSecondsRemaining(profile.session_started_at, effectiveTier) > 0
+    rawSessionStartedAt &&
+    getSessionSecondsRemaining(rawSessionStartedAt, effectiveTier) > 0
   );
 
   // Load persistent active session whenever dialog opens
