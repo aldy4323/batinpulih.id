@@ -934,9 +934,20 @@ function KonsultasiAIPage() {
                 <Clock className="h-3.5 w-3.5 text-primary animate-pulse" />
                 <span>Menunggu Reset Sesi Jam 00:01 WIB (dalam <strong className="text-primary">{resetInfo.formatted}</strong>)</span>
               </div>
+
+              {/* Upgrade Membership CTA */}
+              <div className="pt-2 flex items-center justify-center max-w-md mx-auto">
+                <Link to="/upgrade">
+                  <Button
+                    className="w-full sm:w-auto rounded-full font-bold bg-amber-500 hover:bg-amber-600 text-white gap-2 shadow-sm text-xs h-9 px-5 cursor-pointer"
+                  >
+                    <Crown className="h-4 w-4" /> Upgrade Membership Sekarang
+                  </Button>
+                </Link>
+              </div>
             </div>
           ) : sessionEnded ? (
-            <div className="rounded-2xl bg-amber-500/10 border border-amber-500/30 p-3.5 text-center space-y-2">
+            <div className="rounded-2xl bg-amber-500/10 border border-amber-500/30 p-4 text-center space-y-3">
               <div className="flex items-center justify-center gap-1.5">
                 <XCircle className="h-4.5 w-4.5 text-amber-500" />
                 <p className="text-xs sm:text-sm font-bold text-amber-800 dark:text-amber-200">
@@ -947,14 +958,22 @@ function KonsultasiAIPage() {
                 Sesi konsultasi ini telah selesai. Kamu masih memiliki{" "}
                 <strong className="text-foreground">{remainingSessions} sesi</strong> tersisa hari ini.
               </p>
-              <Button
-                onClick={handleCreateNewSession}
-                disabled={isQuotaExhausted}
-                className="mt-1 rounded-full text-xs font-bold h-8 px-4"
-              >
-                <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-                {isQuotaExhausted ? "Kuota Hari Ini Habis (Reset 00:01 WIB)" : "Mulai Sesi Baru"}
-              </Button>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-2 pt-1">
+                <Button
+                  onClick={handleCreateNewSession}
+                  disabled={isQuotaExhausted}
+                  className="w-full sm:w-auto rounded-full text-xs font-bold h-9 px-4"
+                >
+                  <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+                  Mulai Sesi Baru
+                </Button>
+                <Button
+                  onClick={() => setPricingModalOpen(true)}
+                  className="w-full sm:w-auto rounded-full text-xs font-bold h-9 px-4 bg-amber-500 hover:bg-amber-600 text-white gap-1.5 shadow-xs cursor-pointer"
+                >
+                  <Crown className="h-3.5 w-3.5" /> Upgrade Membership
+                </Button>
+              </div>
             </div>
           ) : (
             <form
@@ -1152,18 +1171,31 @@ function KonsultasiAIPage() {
           </div>
 
           <div className="mt-4 flex flex-col gap-2">
+            {effectiveTier !== "premium" && (
+              <Button
+                className="w-full rounded-full font-bold text-xs bg-amber-500 hover:bg-amber-600 text-white gap-1.5 shadow-xs py-2.5 cursor-pointer"
+                onClick={() => {
+                  setSessionClosingModal(false);
+                  setPricingModalOpen(true);
+                }}
+              >
+                <Crown className="h-4 w-4 text-white" /> Upgrade Membership (Durasi & Sesi Lebih Banyak)
+              </Button>
+            )}
+
             {!isQuotaExhausted && (
               <Button
                 variant="outline"
-                className="w-full rounded-full font-semibold text-xs"
+                className="w-full rounded-full font-semibold text-xs py-2.5"
                 onClick={() => {
                   setSessionClosingModal(false);
                   handleCreateNewSession();
                 }}
               >
-                <RotateCcw className="mr-1.5 h-4 w-4" /> Mulai Sesi Baru
+                <RotateCcw className="mr-1.5 h-4 w-4" /> Mulai Sesi Baru ({remainingSessions} Sesi Tersisa)
               </Button>
             )}
+
             <Button
               variant="ghost"
               className="w-full rounded-full text-xs text-muted-foreground"
@@ -1171,13 +1203,6 @@ function KonsultasiAIPage() {
             >
               Tutup & Kembali
             </Button>
-            {effectiveTier === "free" && (
-              <Link to="/upgrade" onClick={() => setSessionClosingModal(false)}>
-                <Button variant="ghost" className="w-full rounded-full text-xs text-primary gap-1.5">
-                  <Crown className="h-3.5 w-3.5" /> Upgrade untuk Lebih Banyak Sesi
-                </Button>
-              </Link>
-            )}
           </div>
         </DialogContent>
       </Dialog>
