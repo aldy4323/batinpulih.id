@@ -32,6 +32,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const [notifHistoryOpen, setNotifHistoryOpen] = useState(false);
   const [vvHeight, setVvHeight] = useState<number | null>(null);
+  const [vvTop, setVvTop] = useState<number>(0);
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
 
   useEffect(() => {
@@ -41,8 +42,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       const vv = window.visualViewport;
       if (!vv) return;
       setVvHeight(vv.height);
+      setVvTop(vv.offsetTop || 0);
       const isMobile = window.innerWidth <= 768;
-      const keyboardActive = isMobile && vv.height < window.innerHeight - 100;
+      const keyboardActive =
+        isMobile &&
+        (vv.height < window.innerHeight - 80 || vv.height < (window.screen.height || 800) - 180);
       setIsKeyboardOpen(keyboardActive);
       if (keyboardActive) {
         window.scrollTo(0, 0);
@@ -141,7 +145,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     return (
       <div
         className="fixed inset-0 w-full flex flex-col bg-background overflow-hidden overscroll-none touch-none"
-        style={vvHeight ? { height: `${vvHeight}px` } : { height: "100dvh" }}
+        style={{
+          height: vvHeight ? `${vvHeight}px` : "100dvh",
+          top: vvTop ? `${vvTop}px` : "0px",
+        }}
       >
         <header
           className={`shrink-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur overflow-x-hidden w-full transition-all duration-200 ${
@@ -216,26 +223,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           <p className="sr-only">{profile?.email}</p>
           {children}
         </main>
-
-        <nav
-          className={`shrink-0 z-40 border-t border-border/70 bg-background/95 backdrop-blur w-full transition-all duration-200 ${
-            isKeyboardOpen ? "hidden sm:block" : "block"
-          }`}
-        >
-          <div className="mx-auto grid max-w-3xl grid-cols-5">
-            {NAV.map(({ to, label, icon: Icon }) => (
-              <Link
-                key={to}
-                to={to}
-                className="flex flex-col items-center gap-1 py-2 sm:py-2.5 text-[11px] font-medium text-muted-foreground transition"
-                activeProps={{ className: "text-primary" }}
-              >
-                <Icon className="h-5 w-5" />
-                {label}
-              </Link>
-            ))}
-          </div>
-        </nav>
 
         <NotificationHistoryModal
           open={notifHistoryOpen}
