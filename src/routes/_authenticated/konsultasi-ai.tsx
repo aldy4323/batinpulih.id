@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import {
   HeartHandshake,
   Send,
@@ -27,6 +27,11 @@ import {
   Check,
   Copy,
   CheckCheck,
+  Search,
+  Filter,
+  X,
+  Calendar,
+  ArrowUpDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -205,6 +210,12 @@ function KonsultasiAIPage() {
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [frameworkModalOpen, setFrameworkModalOpen] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  
+  // Enhanced history modal state
+  const [historySearchQuery, setHistorySearchQuery] = useState("");
+  const [historyDateFilter, setHistoryDateFilter] = useState<"all" | "today" | "yesterday" | "week" | "month">("all");
+  const [historySortOrder, setHistorySortOrder] = useState<"newest" | "oldest">("newest");
+  const [deletingSessionId, setDeletingSessionId] = useState<string | null>(null);
 
   const handleCopyMessage = (id: string, text: string) => {
     void navigator.clipboard.writeText(text);
@@ -680,6 +691,10 @@ function KonsultasiAIPage() {
 
   const handleDeleteHistorySession = async (targetSessionId: string, e: React.MouseEvent) => {
     e.stopPropagation();
+    setDeletingSessionId(targetSessionId);
+  };
+
+  const confirmDeleteHistorySession = async (targetSessionId: string) => {
     await deleteAISession(targetSessionId);
     setHistorySessions((prev) => prev.filter((s) => s.id !== targetSessionId));
     if (sessionId === targetSessionId) {
@@ -688,8 +703,61 @@ function KonsultasiAIPage() {
       const welcome = buildWelcomeMessage(effectiveTier, currentDailyCount + 1, sessionLimit);
       setMessages([welcome]);
     }
+    setDeletingSessionId(null);
     toast.success("Sesi berhasil dihapus.");
   };
+
+  // Filter and sort history sessions
+  const filteredHistorySessions = useMemo(() => {
+    let filtered = [...historySessions];
+
+    // Apply search filter
+    if (historySearchQuery.trim()) {
+      const query = historySearchQuery.toLowerCase();
+      filtered = filtered.filter((s) =>
+        s.title.toLowerCase().includes(query) ||
+        s.profiles?.full_name?.toLowerCase().includes(query) ||
+        s.profiles?.email?.toLowerCase().includes(query)
+      );
+    }
+
+    // Apply date filter
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+    const weekAgo = new Date(today);
+    weekAgo.setDate(weekAgo.getDate() - 7);
+    const monthAgo = new Date(today);
+    monthAgo.setMonth(monthAgo.getMonth() - 1);
+
+    if (historyDateFilter !== "all") {
+      filtered = filtered.filter((s) => {
+        const sessionDate = new Date(s.created_at);
+        switch (historyDateFilter) {
+          case "today":
+            return sessionDate >= today;
+          case "yesterday":
+            return sessionDate >= yesterday && sessionDate < today;
+          case "week":
+            return sessionDate >= weekAgo;
+          case "month":
+            return sessionDate >= monthAgo;
+          default:
+            return true;
+        }
+      });
+    }
+
+    // Apply sort order
+    filtered.sort((a, b) => {
+      const dateA = new Date(a.created_at).getTime();
+      const dateB = new Date(b.created_at).getTime();
+      return historySortOrder === "newest" ? dateB - dateA : dateA - dateB;
+    });
+
+    return filtered;
+  }, [historySessions, historySearchQuery, historyDateFilter, historySortOrder]);
 
   // Timer bar percentage
   const timerPercent = sessionActive
@@ -1299,19 +1367,91 @@ function KonsultasiAIPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Session History Modal */}
-      <Dialog open={historyModalOpen} onOpenChange={setHistoryModalOpen}>
-        <DialogContent className="max-w-lg rounded-3xl p-6">
-          <DialogHeader className="text-left">
+      {/* Session History Modal - Enhanced with Search & Filter */}
+      <Dialog open={historyModalOpen} onOpenChange={(open) => {
+        setHistoryModalOpen(open);
+        if (!open) {
+          setHistorySearchQuery("");
+          setHistoryDateFilter("all");
+          setHistorySortOrder("newest");
+          setDeletingSessionId(null);
+        }
+      }}>
+        <DialogContent className="max-w-2xl rounded-3xl p-6 max-h-[85vh] flex flex-col">
+          <DialogHeader className="text-left pb-3 border-b border-border/60">
             <DialogTitle className="font-display text-lg font-bold flex items-center gap-2">
               <History className="h-5 w-5 text-primary" /> Riwayat Sesi Konsultasi AI
             </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">
+            <DialogDescription className="text-xs text-muted-foreground mt-1">
               Pilih sesi terdahulu untuk melihat kembali percakapan atau buat sesi baru.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="mt-4 space-y-3 max-h-[350px] overflow-y-auto pr-1">
+          {/* Search & Filter Controls */}
+          <div className="space-y-2.5 pt-4">
+            {/* Search Bar */}
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <input
+                type="text"
+                value={historySearchQuery}
+                onChange={(e) => setHistorySearchQuery(e.target.value)}
+                placeholder="Cari berdasarkan judul atau nama..."
+                className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-border/70 bg-muted/40 text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition"
+              />
+              {historySearchQuery && (
+                <button
+                  onClick={() => setHistorySearchQuery("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+
+            {/* Filter Pills Row */}
+            <div className="flex items-center gap-2 flex-wrap">
+              {/* Date Filter */}
+              <div className="flex items-center gap-1">
+                <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
+                <select
+                  value={historyDateFilter}
+                  onChange={(e) => setHistoryDateFilter(e.target.value as any)}
+                  className="text-xs px-2.5 py-1.5 rounded-lg border border-border/70 bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 cursor-pointer"
+                >
+                  <option value="all">Semua Waktu</option>
+                  <option value="today">Hari Ini</option>
+                  <option value="yesterday">Kemarin</option>
+                  <option value="week">Minggu Ini</option>
+                  <option value="month">Bulan Ini</option>
+                </select>
+              </div>
+
+              {/* Sort Order */}
+              <div className="flex items-center gap-1">
+                <ArrowUpDown className="h-3.5 w-3.5 text-muted-foreground" />
+                <select
+                  value={historySortOrder}
+                  onChange={(e) => setHistorySortOrder(e.target.value as any)}
+                  className="text-xs px-2.5 py-1.5 rounded-lg border border-border/70 bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 cursor-pointer"
+                >
+                  <option value="newest">Terbaru</option>
+                  <option value="oldest">Terlama</option>
+                </select>
+              </div>
+
+              {/* Results Count */}
+              {filteredHistorySessions.length > 0 && (
+                <span className="ml-auto text-xs text-muted-foreground bg-muted/60 px-2.5 py-1 rounded-full">
+                  {filteredHistorySessions.length} sesi
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Sessions List */}
+          <div className="mt-4 space-y-3 flex-1 overflow-y-auto pr-1">
+            {/* Create New Session Button */}
             <Button
               variant="outline"
               onClick={() => {
@@ -1326,7 +1466,7 @@ function KonsultasiAIPage() {
                   ? "Kuota harian telah habis."
                   : "Mulai sesi baru"
               }
-              className="w-full justify-start rounded-2xl text-xs gap-2 py-5 border-dashed border-primary/40 text-primary hover:bg-primary-soft/40 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full justify-start rounded-2xl text-xs gap-2 py-5 border-dashed border-2 border-primary/40 text-primary hover:bg-primary-soft/40 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Plus className="h-4 w-4" /> Mulai Sesi Konsultasi Baru
               {isSessionRunning ? (
@@ -1336,63 +1476,119 @@ function KonsultasiAIPage() {
               ) : null}
             </Button>
 
+            {/* Loading State with Skeleton */}
             {loadingHistory ? (
-              <div className="py-8 text-center text-xs text-muted-foreground">
-                Memuat riwayat sesi konsultasi...
+              <div className="space-y-3">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="rounded-2xl border border-border/70 bg-card p-3.5 animate-pulse">
+                    <div className="flex items-center gap-3">
+                      <div className="h-8 w-8 rounded-xl bg-muted" />
+                      <div className="flex-1 space-y-2">
+                        <div className="h-3 bg-muted rounded w-3/4" />
+                        <div className="h-2.5 bg-muted rounded w-1/2" />
+                      </div>
+                      <div className="h-8 w-8 rounded-xl bg-muted" />
+                    </div>
+                  </div>
+                ))}
               </div>
-            ) : historySessions.length === 0 ? (
-              <div className="py-6 text-center text-xs text-muted-foreground">
-                Belum ada riwayat sesi konsultasi terdahulu.
+            ) : filteredHistorySessions.length === 0 ? (
+              /* Empty State */
+              <div className="py-12 text-center space-y-3">
+                <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-muted/60 text-muted-foreground">
+                  <MessageSquare className="h-8 w-8" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="font-semibold text-sm text-foreground">
+                    {historySearchQuery || historyDateFilter !== "all"
+                      ? "Tidak Ada Sesi yang Cocok"
+                      : "Belum Ada Riwayat Sesi"}
+                  </h3>
+                  <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+                    {historySearchQuery || historyDateFilter !== "all"
+                      ? "Coba ubah filter atau kata kunci pencarian."
+                      : "Riwayat percakapan konsultasi AI kamu akan muncul di sini setelah memulai sesi pertama."}
+                  </p>
+                </div>
               </div>
             ) : (
-              historySessions.map((s) => {
+              /* Session Items */
+              filteredHistorySessions.map((s) => {
                 const isActive = s.id === sessionId;
+                const isDeleting = deletingSessionId === s.id;
                 return (
                   <div
                     key={s.id}
-                    onClick={() => void handleSelectSessionFromHistory(s.id)}
-                    className={`group flex items-center justify-between rounded-2xl border p-3.5 text-xs transition cursor-pointer ${
+                    className={`group relative rounded-2xl border p-3.5 text-xs transition ${ 
                       isActive
                         ? "border-primary bg-primary-soft/40 shadow-xs"
                         : "border-border/70 bg-card hover:bg-muted/60"
-                    }`}
+                    } ${isDeleting ? "ring-2 ring-rose-500/50" : ""}`}
                   >
-                    <div className="flex items-start gap-3 min-w-0 pr-2">
-                      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl ${isActive ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
-                        <MessageSquare className="h-4 w-4" />
-                      </span>
-                      <div className="min-w-0 space-y-0.5">
-                        <div className="flex items-center gap-2">
-                          <p className="font-semibold text-foreground truncate max-w-[220px]">
-                            {s.title || "Konsultasi AI"}
-                          </p>
-                          {isActive && (
-                            <span className="rounded-full bg-primary px-2 py-0.5 text-[9px] font-bold text-primary-foreground">
-                              Aktif
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[10px] text-muted-foreground">
-                          {new Date(s.created_at).toLocaleDateString("id-ID", {
-                            day: "numeric",
-                            month: "short",
-                            year: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                        </p>
+                    {isDeleting ? (
+                      /* Delete Confirmation Overlay */
+                      <div className="absolute inset-0 bg-background/95 backdrop-blur-sm rounded-2xl flex items-center justify-center gap-2 z-10">
+                        <p className="text-xs font-semibold text-foreground">Hapus sesi ini?</p>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => void confirmDeleteHistorySession(s.id)}
+                          className="h-7 px-3 text-xs rounded-lg"
+                        >
+                          Ya, Hapus
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setDeletingSessionId(null)}
+                          className="h-7 px-3 text-xs rounded-lg"
+                        >
+                          Batal
+                        </Button>
                       </div>
-                    </div>
+                    ) : (
+                      <div
+                        onClick={() => void handleSelectSessionFromHistory(s.id)}
+                        className="flex items-center justify-between cursor-pointer"
+                      >
+                        <div className="flex items-start gap-3 min-w-0 pr-2 flex-1">
+                          <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl ${isActive ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+                            <MessageSquare className="h-4 w-4" />
+                          </span>
+                          <div className="min-w-0 space-y-0.5 flex-1">
+                            <div className="flex items-center gap-2">
+                              <p className="font-semibold text-foreground truncate max-w-[280px]">
+                                {s.title || "Konsultasi AI"}
+                              </p>
+                              {isActive && (
+                                <span className="rounded-full bg-primary px-2 py-0.5 text-[9px] font-bold text-primary-foreground shrink-0">
+                                  Aktif
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[10px] text-muted-foreground">
+                              {new Date(s.created_at).toLocaleDateString("id-ID", {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
+                            </p>
+                          </div>
+                        </div>
 
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={(e) => void handleDeleteHistorySession(s.id, e)}
-                      className="h-8 w-8 rounded-xl text-muted-foreground opacity-70 hover:opacity-100 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
-                      title="Hapus sesi ini"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={(e) => void handleDeleteHistorySession(s.id, e)}
+                          className="h-8 w-8 rounded-xl text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-opacity shrink-0"
+                          title="Hapus sesi ini"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 );
               })
