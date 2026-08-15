@@ -112,7 +112,7 @@ export function ProgramCatalogCMS() {
       }
 
       let localProgs: ProgramRow[] | null = null;
-      const localStr = localStorage.getItem("teman_pulih_consultation_programs");
+      const localStr = localStorage.getItem("batin_pulih_consultation_programs");
       if (localStr !== null) {
         try {
           const parsed = JSON.parse(localStr);
@@ -128,12 +128,12 @@ export function ProgramCatalogCMS() {
 
       if (remoteData && remoteData.length > 0) {
         finalProgs = remoteData;
-        localStorage.setItem("teman_pulih_consultation_programs", JSON.stringify(finalProgs));
+        localStorage.setItem("batin_pulih_consultation_programs", JSON.stringify(finalProgs));
       } else if (localProgs !== null) {
         finalProgs = localProgs;
       } else {
         finalProgs = [...DEFAULT_SEED_PROGRAMS];
-        localStorage.setItem("teman_pulih_consultation_programs", JSON.stringify(finalProgs));
+        localStorage.setItem("batin_pulih_consultation_programs", JSON.stringify(finalProgs));
       }
 
       finalProgs.sort((a, b) => (a.order_index || 0) - (b.order_index || 0));
@@ -251,14 +251,14 @@ export function ProgramCatalogCMS() {
         updatedProgs = [...currentProgs, programObj];
       }
     }
-    localStorage.setItem("teman_pulih_consultation_programs", JSON.stringify(updatedProgs));
+    localStorage.setItem("batin_pulih_consultation_programs", JSON.stringify(updatedProgs));
 
     setProgramModalOpen(false);
     setEditingProgram(null);
     toast.success(editingProgram ? "Program berhasil diperbarui!" : "Program baru berhasil ditambahkan!");
     qc.invalidateQueries({ queryKey: ["admin-consultation-programs"] });
     qc.invalidateQueries({ queryKey: ["consultation-programs"] });
-    window.dispatchEvent(new Event("teman_pulih_programs_updated"));
+    window.dispatchEvent(new Event("batin_pulih_programs_updated"));
   };
 
   const handleToggleProgramActive = async (program: ProgramRow) => {
@@ -266,7 +266,7 @@ export function ProgramCatalogCMS() {
     const updatedProgs = currentProgs.map((p) =>
       p.id === program.id || p.slug === program.slug ? { ...p, is_active: !p.is_active } : p
     );
-    localStorage.setItem("teman_pulih_consultation_programs", JSON.stringify(updatedProgs));
+    localStorage.setItem("batin_pulih_consultation_programs", JSON.stringify(updatedProgs));
 
     try {
       if (program.id && !program.id.startsWith("p")) {
@@ -288,7 +288,7 @@ export function ProgramCatalogCMS() {
     toast.success(`Program ${!program.is_active ? "diaktifkan" : "dinonaktifkan"}`);
     qc.invalidateQueries({ queryKey: ["admin-consultation-programs"] });
     qc.invalidateQueries({ queryKey: ["consultation-programs"] });
-    window.dispatchEvent(new Event("teman_pulih_programs_updated"));
+    window.dispatchEvent(new Event("batin_pulih_programs_updated"));
   };
 
   const handleDeleteProgram = async (id: string) => {
@@ -301,7 +301,7 @@ export function ProgramCatalogCMS() {
     const updatedProgs = currentProgs.filter(
       (p) => p.id !== id && (targetSlug ? p.slug !== targetSlug : true)
     );
-    localStorage.setItem("teman_pulih_consultation_programs", JSON.stringify(updatedProgs));
+    localStorage.setItem("batin_pulih_consultation_programs", JSON.stringify(updatedProgs));
 
     try {
       if (id && !id.startsWith("p")) {
@@ -317,12 +317,12 @@ export function ProgramCatalogCMS() {
     toast.success("Program berhasil dihapus.");
     qc.invalidateQueries({ queryKey: ["admin-consultation-programs"] });
     qc.invalidateQueries({ queryKey: ["consultation-programs"] });
-    window.dispatchEvent(new Event("teman_pulih_programs_updated"));
+    window.dispatchEvent(new Event("batin_pulih_programs_updated"));
   };
 
   const handleSeedDefaultPrograms = async () => {
     try {
-      localStorage.setItem("teman_pulih_consultation_programs", JSON.stringify(DEFAULT_SEED_PROGRAMS));
+      localStorage.setItem("batin_pulih_consultation_programs", JSON.stringify(DEFAULT_SEED_PROGRAMS));
 
       try {
         const payload = DEFAULT_SEED_PROGRAMS.map((p) => ({

@@ -10,9 +10,9 @@ import { useAuth } from "@/hooks/useAuth";
 export const Route = createFileRoute("/_authenticated/mentoring")({
   head: () => ({
     meta: [
-      { title: "Private 1-on-1 Konsultasi — Teman Pulih" },
-      { name: "description", content: "Pendampingan privat 1-on-1 bersama Certified Coach & Clinical Hypnotherapist Teman Pulih." },
-      { property: "og:title", content: "Private 1-on-1 Konsultasi — Teman Pulih" },
+      { title: "Private 1-on-1 Konsultasi — batinpulih.id" },
+      { name: "description", content: "Pendampingan privat 1-on-1 bersama Certified Coach & Clinical Hypnotherapist Batin Pulih." },
+      { property: "og:title", content: "Private 1-on-1 Konsultasi — batinpulih.id" },
       { property: "og:description", content: "Pendampingan privat untuk pemulihan yang lebih dalam." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -90,7 +90,7 @@ export function MentoringPage() {
         if (updatedTx) {
           notifyPaymentSuccessOnce(
             updatedTx.id || txId,
-            "✅ Pembayaran Konsultasi Privat Berhasil! Status otomatis terverifikasi PAID / LUNAS. Tim Teman Pulih akan segera menghubungi kamu via WhatsApp."
+            "✅ Pembayaran Konsultasi Privat Berhasil! Status otomatis terverifikasi PAID / LUNAS. Tim Batin Pulih akan segera menghubungi kamu via WhatsApp."
           );
           qc.invalidateQueries({ queryKey: ["my-consultation-bookings"] });
           qc.invalidateQueries({ queryKey: ["user-combined-history", user.id] });
@@ -110,12 +110,9 @@ export function MentoringPage() {
 
   // Listen for admin program updates (Realtime Supabase + Local Events)
   useEffect(() => {
-    const handler = () => {
-      qc.invalidateQueries({ queryKey: ["consultation-programs"] });
-    };
-    window.addEventListener("teman_pulih_programs_updated", handler);
-    window.addEventListener("storage", handler);
-
+    const handler = () => void qc.invalidateQueries({ queryKey: ["consultation-programs"] });
+    window.addEventListener("batin_pulih_programs_updated", handler);
+    
     // Supabase Realtime subscription
     const channel = supabase
       .channel("public:consultation_programs_mentoring")
@@ -129,8 +126,7 @@ export function MentoringPage() {
       .subscribe();
 
     return () => {
-      window.removeEventListener("teman_pulih_programs_updated", handler);
-      window.removeEventListener("storage", handler);
+      window.removeEventListener("batin_pulih_programs_updated", handler);
       supabase.removeChannel(channel);
     };
   }, [qc]);
@@ -154,29 +150,20 @@ export function MentoringPage() {
       }
 
       // Check local storage
-      let localProgs: Program[] | null = null;
-      const localStr = localStorage.getItem("teman_pulih_consultation_programs");
-      if (localStr !== null) {
+      let localList: Program[] = [];
+      const localStr = localStorage.getItem("batin_pulih_consultation_programs");
+      if (localStr) {
         try {
-          const parsed = JSON.parse(localStr);
-          if (Array.isArray(parsed)) {
-            localProgs = parsed as Program[];
-          }
+          localList = JSON.parse(localStr);
         } catch (e) {
           console.error(e);
         }
       }
 
-      let finalProgs: Program[];
-
-      if (remoteData && remoteData.length > 0) {
-        finalProgs = remoteData;
-        localStorage.setItem("teman_pulih_consultation_programs", JSON.stringify(finalProgs));
-      } else if (localProgs !== null) {
-        finalProgs = localProgs;
-      } else {
-        finalProgs = [...DEFAULT_PROGRAMS];
-        localStorage.setItem("teman_pulih_consultation_programs", JSON.stringify(finalProgs));
+      const finalProgs = (remoteData && remoteData.length > 0) ? remoteData : (localList.length > 0 ? localList : [...DEFAULT_PROGRAMS]);
+      
+      if (typeof window !== "undefined" && remoteData) {
+        localStorage.setItem("batin_pulih_consultation_programs", JSON.stringify(finalProgs));
       }
 
       // Filter active items only for user view

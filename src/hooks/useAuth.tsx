@@ -232,7 +232,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     window.addEventListener("focus", handleFocus);
     document.addEventListener("visibilitychange", handleVisibility);
-    window.addEventListener("teman_pulih_membership_updated", handleFocus);
+    window.addEventListener("batin_pulih_membership_updated", handleFocus);
 
     // Realtime postgres changes subscription on profiles table for logged-in user
     const profileChannel = supabase
@@ -247,7 +247,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         },
         () => {
           void loadProfile(session.user.id);
-          window.dispatchEvent(new Event("teman_pulih_membership_updated"));
+          window.dispatchEvent(new Event("batin_pulih_membership_updated"));
         }
       )
       .subscribe();
@@ -255,7 +255,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       window.removeEventListener("focus", handleFocus);
       document.removeEventListener("visibilitychange", handleVisibility);
-      window.removeEventListener("teman_pulih_membership_updated", handleFocus);
+      window.removeEventListener("batin_pulih_membership_updated", handleFocus);
       supabase.removeChannel(profileChannel);
     };
   }, [session?.user?.id]);

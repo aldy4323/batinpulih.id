@@ -94,15 +94,15 @@ export const Route = createFileRoute("/_authenticated/booking-konsultasi")({
   }),
   head: () => ({
     meta: [
-      { title: "Booking Konsultasi — Teman Pulih" },
+      { title: "Booking Konsultasi — batinpulih.id" },
       {
         name: "description",
         content:
-          "Isi formulir booking konsultasi privat 1-on-1 bersama Teman Pulih.",
+          "Isi formulir booking konsultasi privat 1-on-1 bersama batinpulih.id.",
       },
       {
         property: "og:title",
-        content: "Booking Konsultasi — Teman Pulih",
+        content: "Booking Konsultasi — batinpulih.id",
       },
       {
         property: "og:description",
@@ -144,7 +144,7 @@ function BookingKonsultasiPage() {
         if (updatedTx) {
           notifyPaymentSuccessOnce(
             updatedTx.id || txId,
-            "✅ Pembayaran Konsultasi Privat Berhasil! Status otomatis terverifikasi PAID / LUNAS. Tim Teman Pulih akan segera menghubungi kamu via WhatsApp."
+            "✅ Pembayaran Konsultasi Privat Berhasil! Status otomatis terverifikasi PAID / LUNAS. Tim Batin Pulih akan segera menghubungi kamu via WhatsApp."
           );
           qc.invalidateQueries({ queryKey: ["my-consultation-bookings"] });
           qc.invalidateQueries({
@@ -190,7 +190,7 @@ function BookingKonsultasiPage() {
 
       let localProgs: Program[] | null = null;
       const localStr = localStorage.getItem(
-        "teman_pulih_consultation_programs"
+        "batin_pulih_consultation_programs"
       );
       if (localStr !== null) {
         try {
@@ -203,32 +203,21 @@ function BookingKonsultasiPage() {
         }
       }
 
-      let finalProgs: Program[];
-
       if (remoteData && remoteData.length > 0) {
-        finalProgs = remoteData;
         localStorage.setItem(
-          "teman_pulih_consultation_programs",
-          JSON.stringify(finalProgs)
+          "batin_pulih_consultation_programs",
+          JSON.stringify(remoteData)
         );
+        return remoteData;
       } else if (localProgs !== null) {
-        finalProgs = localProgs;
+        return localProgs;
       } else {
-        finalProgs = [...DEFAULT_PROGRAMS];
         localStorage.setItem(
-          "teman_pulih_consultation_programs",
-          JSON.stringify(finalProgs)
+          "batin_pulih_consultation_programs",
+          JSON.stringify(DEFAULT_PROGRAMS)
         );
+        return DEFAULT_PROGRAMS;
       }
-
-      const activePrograms = finalProgs.filter(
-        (p: any) => p.is_active !== false
-      );
-      activePrograms.sort(
-        (a: any, b: any) => (a.order_index || 0) - (b.order_index || 0)
-      );
-
-      return activePrograms;
     },
   });
 
@@ -321,13 +310,13 @@ function BookingKonsultasiPage() {
 
       // Save to local storage cache
       const localBookingsStr = localStorage.getItem(
-        "teman_pulih_consultation_bookings"
+        "batin_pulih_consultation_bookings"
       );
       const localBookings = localBookingsStr
         ? JSON.parse(localBookingsStr)
         : [];
       localStorage.setItem(
-        "teman_pulih_consultation_bookings",
+        "batin_pulih_consultation_bookings",
         JSON.stringify([bookingRecord, ...localBookings])
       );
 
@@ -346,21 +335,20 @@ function BookingKonsultasiPage() {
       });
 
       // 3. Format WhatsApp direct link as backup
-      const waText = encodeURIComponent(
-        `Halo Tim Teman Pulih, saya telah mengajukan reservasi Konsultasi Privat 1-on-1.\n\n` +
-          `• Program: ${selectedProgram.title}\n` +
-          `• Tanggal: ${preferredDate}\n` +
-          `• Jam: ${preferredTimeSlot}\n` +
-          `• No. WA: ${phoneNumber}\n` +
-          `• Catatan: ${notes.trim() || "-"}`
-      );
-      const waUrl = `https://wa.me/6281234567890?text=${waText}`;
+      const waMsg =
+        `Halo Tim Batin Pulih, saya telah mengajukan reservasi Konsultasi Privat 1-on-1.\n\n` +
+        `• Program: ${selectedProgram.title}\n` +
+        `• Tanggal: ${preferredDate}\n` +
+        `• Jam: ${preferredTimeSlot}\n` +
+        `• No. WA: ${phoneNumber}\n` +
+        `• Catatan: ${notes.trim() || "-"}`;
+      const waUrl = `https://wa.me/6281234567890?text=${encodeURIComponent(waMsg)}`;
 
       setNotes("");
       toast.success(
         "Booking berhasil dibuat! Membuka halaman pembayaran..."
       );
-      window.dispatchEvent(new Event("teman_pulih_user_history_updated"));
+      window.dispatchEvent(new Event("batin_pulih_user_history_updated"));
       qc.invalidateQueries({ queryKey: ["my-consultation-bookings"] });
       qc.invalidateQueries({ queryKey: ["admin-consultation-bookings"] });
 

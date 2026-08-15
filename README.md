@@ -1,6 +1,6 @@
-# Teman Pulih Landing Page
+# batinpulih.id Landing Page
 
-Build a high-converting, empathetic, and mobile-first Landing Page for "Teman Pulih" — a Mood Journal, Emotional First-Aid, & Premium Membership Web App designed for women navigating emotional trauma, anxiety, and heartbreak.
+Build a high-converting, empathetic, and mobile-first Landing Page for "batinpulih.id" — a Mood Journal, Emotional First-Aid, & Premium Membership Web App designed for women navigating emotional trauma, anxiety, and heartbreak.
 
 1. BRANDING & VISUAL STYLE:
 

@@ -16,9 +16,9 @@ import { ResetPinModal } from "@/components/app/ResetPinModal";
 export const Route = createFileRoute("/_authenticated/pengaturan")({
   head: () => ({
     meta: [
-      { title: "Pengaturan Akun & PIN — Teman Pulih" },
+      { title: "Pengaturan Akun & PIN — batinpulih.id" },
       { name: "description", content: "Atur nama panggilan, kata sandi, dan PIN 4-digit yang mengunci jurnal emosimu." },
-      { property: "og:title", content: "Pengaturan Akun & PIN — Teman Pulih" },
+      { property: "og:title", content: "Pengaturan Akun & PIN — batinpulih.id" },
       { property: "og:description", content: "Kelola akun dan kunci privasi jurnalmu." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -50,7 +50,7 @@ function PengaturanPage() {
           if ((updatedTx as any).item_type === "consultation_1on1") {
             notifyPaymentSuccessOnce(
               (updatedTx as any).id || txId,
-              "✅ Pembayaran Konsultasi Privat berhasil! Tim Teman Pulih akan menghubungi kamu via WhatsApp."
+              "✅ Pembayaran Konsultasi Privat berhasil! Tim Batin Pulih akan menghubungi kamu via WhatsApp."
             );
           } else {
             notifyPaymentSuccessOnce(

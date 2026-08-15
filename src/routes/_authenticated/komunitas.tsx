@@ -32,9 +32,9 @@ export const Route = createFileRoute("/_authenticated/komunitas")({
   },
   head: () => ({
     meta: [
-      { title: "Dinding Dukungan Komunitas — Teman Pulih" },
+      { title: "Dinding Dukungan Komunitas — batinpulih.id" },
       { name: "description", content: "Ruang berbagi anonim antar perempuan yang sedang pulih. Saling menguatkan tanpa dihakimi." },
-      { property: "og:title", content: "Dinding Dukungan Komunitas — Teman Pulih" },
+      { property: "og:title", content: "Dinding Dukungan Komunitas — batinpulih.id" },
       { property: "og:description", content: "Ruang berbagi anonim yang saling menguatkan." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -268,7 +268,7 @@ export function KomunitasPage() {
               <Sparkles className="h-4 w-4 text-primary" /> Notifikasi Tanggapan Konselor
             </h3>
             <p className="mt-0.5 text-muted-foreground leading-relaxed">
-              {unrepliedAdminPosts.length} cerita kamu telah mendapatkan tanggapan hangat & arahan dari Tim Teman Pulih. Lihat tanggapan langsung pada kartu postingan di bawah.
+              {unrepliedAdminPosts.length} cerita kamu telah mendapatkan tanggapan hangat & arahan dari Tim Batin Pulih. Lihat tanggapan langsung pada kartu postingan di bawah.
             </p>
           </div>
         </div>
@@ -329,7 +329,7 @@ export function KomunitasPage() {
                 <div className="mt-4 rounded-2xl border border-primary/30 bg-primary/10 p-4 shadow-sm">
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground shadow-xs">
-                      <ShieldCheck className="h-4 w-4" /> Tanggapan Tim Teman Pulih
+                      <ShieldCheck className="h-4 w-4" /> Tanggapan Tim Batin Pulih
                     </span>
                     <span className="text-[11px] text-muted-foreground font-medium">
                       Konselor & Tim Admin
@@ -412,11 +412,11 @@ export function KomunitasPage() {
                           <div className="flex items-center justify-between gap-2 mb-1">
                             {comment.is_admin_reply ? (
                               <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-[10px] font-bold text-primary-foreground">
-                                <ShieldCheck className="h-3 w-3" /> Tim Teman Pulih
+                                <ShieldCheck className="h-3 w-3" /> Tim Batin Pulih
                               </span>
                             ) : (
                               <span className="text-[11px] font-semibold text-muted-foreground">
-                                🌸 Teman Pulih (Anonim)
+                                🌸 Batin Pulih (Anonim)
                               </span>
                             )}
                             <span className="text-[10px] text-muted-foreground">

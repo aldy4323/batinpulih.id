@@ -30,7 +30,7 @@ const DEFAULT_PLANS: PlanItem[] = [
       "Akses Trial Live Chat AI Unlimited 7 Hari",
       "Akses Modul Pemulihan Dasar",
       "SOS Breathing 4-7-8 & Jurnal Mood Tracker",
-      "Akses Komunitas Teman Pulih",
+      "Akses Komunitas Batin Pulih",
     ],
   },
   {
@@ -44,7 +44,7 @@ const DEFAULT_PLANS: PlanItem[] = [
       "Akses Live Chat AI Unlimited 14 Hari",
       "Semua Modul Audio First Aid",
       "Modul Pemulihan & Jurnal R.A.S.A",
-      "Komunitas Privat Teman Pulih",
+      "Komunitas Privat Batin Pulih",
     ],
   },
   {
@@ -58,7 +58,7 @@ const DEFAULT_PLANS: PlanItem[] = [
       "Akses Unlimited Penuh Selama 1 Bulan",
       "Prioritas Pendampingan Life Coach AI",
       "Seluruh Fitur & Modul Audio Premium",
-      "Komunitas Exclusive Teman Pulih",
+      "Komunitas Exclusive Batin Pulih",
     ],
   },
 ];

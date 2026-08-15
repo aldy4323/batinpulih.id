@@ -14,8 +14,8 @@ export const Route = createFileRoute("/reset-password")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Atur Ulang Kata Sandi — Teman Pulih" },
-      { name: "description", content: "Buat kata sandi baru untuk akun Teman Pulih kamu." },
+      { title: "Atur Ulang Kata Sandi — batinpulih.id" },
+      { name: "description", content: "Buat kata sandi baru untuk akun batinpulih.id kamu." },
     ],
   }),
   component: ResetPasswordPage,
@@ -98,7 +98,7 @@ function ResetPasswordPage() {
           <span className="grid h-10 w-10 place-items-center rounded-2xl bg-primary text-primary-foreground">
             <Heart className="h-5 w-5" />
           </span>
-          <span className="font-display text-lg font-bold">Teman Pulih</span>
+          <span className="font-display text-lg font-bold">batinpulih.id</span>
         </Link>
 
         <div className="mt-6 rounded-3xl border border-border/70 bg-card p-6 shadow-[var(--shadow-soft)]">
@@ -108,7 +108,7 @@ function ResetPasswordPage() {
             </span>
             <h1 className="mt-4 font-display text-2xl font-bold">Buat Kata Sandi Baru</h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              Masukkan kata sandi baru yang mudah kamu ingat untuk akun Teman Pulih kamu.
+              Masukkan kata sandi baru yang mudah kamu ingat untuk akun batinpulih.id kamu.
             </p>
           </div>
 

@@ -47,7 +47,7 @@ export function ConsultationBookingNotificationSection() {
       .subscribe();
 
     return () => {
-      window.removeEventListener("teman_pulih_user_history_updated", handleRefresh);
+      window.removeEventListener("batin_pulih_user_history_updated", handleRefresh);
       window.removeEventListener("storage", handleRefresh);
       supabase.removeChannel(channel);
     };
@@ -116,7 +116,7 @@ export function ConsultationBookingNotificationSection() {
               <div className="space-y-1 flex-1 min-w-0">
                 <h3 className="font-display font-bold text-sm sm:text-base leading-snug">
                   {isContactedWa ? (
-                    <>🗓️ Tim Teman Pulih Sudah Menghubungi Kamu!</>
+                    <>🗓️ Tim Batin Pulih Sudah Menghubungi Kamu!</>
                   ) : (
                     <>✅ Private Konsultasi "{programTitle}" Sudah Dibayar!</>
                   )}
@@ -124,7 +124,7 @@ export function ConsultationBookingNotificationSection() {
                 <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                   {isContactedWa
                     ? "Pastikan kamu sudah mendapatkan konfirmasi jadwal sesi konsultasinya. Bersiaplah untuk sesi pemulihan yang bermakna! 💚"
-                    : "Kami pihak dari Teman Pulih akan menghubungi kamu lewat WhatsApp. Pastikan nomor WhatsApp kamu aktif namun jika ada kendala bisa langsung hubungi WhatsApp: 0878-5808-7062."}
+                    : "Kami pihak dari Batin Pulih akan menghubungi kamu lewat WhatsApp. Pastikan nomor WhatsApp kamu aktif namun jika ada kendala bisa langsung hubungi WhatsApp: 0878-5808-7062."}
                 </p>
               </div>
             </div>

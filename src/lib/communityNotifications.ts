@@ -106,7 +106,7 @@ export async function fetchUserCommunityNotifications(
       const isUnread = !readIds.has(notifId);
 
       const type: CommunityNotificationType = c.is_admin_reply ? "admin_reply" : "comment";
-      const actorName = c.is_admin_reply ? "Tim Teman Pulih (Konselor)" : "Seseorang di Komunitas";
+      const actorName = c.is_admin_reply ? "Tim Batin Pulih (Konselor)" : "Seseorang di Komunitas";
       const contentSnippet = c.content.length > 60 ? c.content.slice(0, 60) + "..." : c.content;
 
       items.push({

@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
   HeartHandshake,
@@ -55,14 +55,13 @@ import {
   subscribeToRealtimeAIChats,
   type SessionWithProfile,
 } from "@/lib/ai-session-store";
-import { MembershipPricingModal } from "@/components/app/MembershipPricingModal";
 
 export const Route = createFileRoute("/_authenticated/konsultasi-ai")({
   head: () => ({
     meta: [
-      { title: "Konsultasi Life Coach & Psikolog AI — Teman Pulih" },
-      { name: "description", content: "Ruang sesi konsultasi emosional 24/7 berbasis Framework Empati R.A.S.A." },
-      { property: "og:title", content: "Konsultasi Life Coach & Psikolog AI — Teman Pulih" },
+      { title: "Konsultasi Life Coach & Psikolog AI — batinpulih.id" },
+      { name: "description", content: "Sesi konseling interaktif 24/7 dengan pendekatan R.A.S.A." },
+      { property: "og:title", content: "Konsultasi Life Coach & Psikolog AI — batinpulih.id" },
       { property: "og:description", content: "Pendampingan emosional privat dan profesional 24/7." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -79,18 +78,56 @@ const QUICK_PROMPTS = [
   "🌸 Saya butuh ruang tenang untuk merawat emosi",
 ];
 
+function FormattedMessageContent({ content }: { content: string }) {
+  if (!content) return null;
+  const parts: React.ReactNode[] = [];
+  const regex = /(\*\*[\s\S]+?\*\*|\*[\s\S]+?\*)/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = regex.exec(content)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(content.substring(lastIndex, match.index));
+    }
+
+    const matchedStr = match[0];
+    if (matchedStr.startsWith("**") && matchedStr.endsWith("**") && matchedStr.length >= 4) {
+      parts.push(
+        <strong key={match.index} className="font-semibold text-foreground dark:text-foreground">
+          {matchedStr.slice(2, -2)}
+        </strong>
+      );
+    } else if (matchedStr.startsWith("*") && matchedStr.endsWith("*") && matchedStr.length >= 2) {
+      parts.push(
+        <em key={match.index} className="italic">
+          {matchedStr.slice(1, -1)}
+        </em>
+      );
+    } else {
+      parts.push(matchedStr);
+    }
+
+    lastIndex = regex.lastIndex;
+  }
+
+  if (lastIndex < content.length) {
+    parts.push(content.substring(lastIndex));
+  }
+
+  return <>{parts}</>;
+}
+
 function buildWelcomeMessage(tier: string, sessionNumber: number, totalSessions: number): ChatMessage {
   const duration = getSessionDurationMinutes(tier);
   const tierLabel = tier === "free" ? "Gratis" : tier.charAt(0).toUpperCase() + tier.slice(1);
   const sessionInfo = totalSessions > 0
     ? `**Sesi ${sessionNumber} dari ${totalSessions}** (${tierLabel})`
-    : `Paket ${tierLabel}`;
+    : `Paket **${tierLabel}**`;
 
   return {
     id: "welcome-" + Date.now(),
     sender: "assistant",
-    content: `Halo Sahabat, aku **Teman Pulih AI** 🌿
-Hadir 24/7 untuk mendampingi & mendengarkan keluh kesahmu di ruang aman dan privat.
+    content: `Halo Sahabat, aku **Batin Pulih AI** 🌿
 
 📌 ${sessionInfo} • Durasi **${duration} menit**
 
@@ -125,6 +162,7 @@ function getTierBadgeColor(tier: string) {
 }
 
 function KonsultasiAIPage() {
+  const navigate = useNavigate();
   const { user, profile, tierPlan, refresh } = useAuth();
 
   // Determine effective tier from profile (handles expiry)
@@ -159,7 +197,6 @@ function KonsultasiAIPage() {
   }, [isResetNeeded, user?.id, refresh]);
 
   // Modals
-  const [pricingModalOpen, setPricingModalOpen] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
   const [sessionOpeningModal, setSessionOpeningModal] = useState(false);
@@ -213,9 +250,9 @@ function KonsultasiAIPage() {
     const handleMembershipUpdate = () => {
       void refresh();
     };
-    window.addEventListener("teman_pulih_membership_updated", handleMembershipUpdate);
+    window.addEventListener("batin_pulih_membership_updated", handleMembershipUpdate);
     return () => {
-      window.removeEventListener("teman_pulih_membership_updated", handleMembershipUpdate);
+      window.removeEventListener("batin_pulih_membership_updated", handleMembershipUpdate);
     };
   }, [refresh]);
 
@@ -433,7 +470,19 @@ function KonsultasiAIPage() {
     }
 
     if (isQuotaExhausted) {
-      setPricingModalOpen(true);
+      toast.error(
+        effectiveTier === "free"
+          ? "Kuota sesi harian kamu telah habis. Silakan upgrade membership untuk sesi tambahan."
+          : "Kuota sesi harian kamu telah habis. Silakan tunggu reset sesi jam 00:01 WIB.",
+        effectiveTier === "free"
+          ? {
+              action: {
+                label: "Upgrade",
+                onClick: () => void navigate({ to: "/upgrade" }),
+              },
+            }
+          : undefined
+      );
       return;
     }
 
@@ -517,7 +566,19 @@ function KonsultasiAIPage() {
       setMessages((prev) => prev.filter((m) => m.id !== userMsgPlaceholder.id && m.id !== assistantTempId));
       const errorMessage = err instanceof Error ? err.message : "";
       if (errorMessage === "CHAT_LIMIT_EXHAUSTED") {
-        setPricingModalOpen(true);
+        toast.error(
+          effectiveTier === "free"
+            ? "Kuota sesi harian kamu telah habis. Silakan upgrade membership untuk sesi tambahan."
+            : "Kuota sesi harian kamu telah habis. Silakan tunggu reset sesi jam 00:01 WIB.",
+          effectiveTier === "free"
+            ? {
+                action: {
+                  label: "Upgrade",
+                  onClick: () => void navigate({ to: "/upgrade" }),
+                },
+              }
+            : undefined
+        );
       } else {
         toast.error("Gagal mengirim pesan. Silakan coba beberapa saat lagi.");
       }
@@ -844,7 +905,7 @@ function KonsultasiAIPage() {
                     )}
 
                     <div>
-                      {m.content}
+                      <FormattedMessageContent content={m.content} />
                       {m.sender === "assistant" && m.id.startsWith("a-temp-") && (
                         <span className="inline-block ml-1 h-3.5 w-1.5 bg-primary animate-pulse rounded-xs align-middle" />
                       )}
@@ -936,15 +997,17 @@ function KonsultasiAIPage() {
               </div>
 
               {/* Upgrade Membership CTA */}
-              <div className="pt-2 flex items-center justify-center max-w-md mx-auto">
-                <Link to="/upgrade">
-                  <Button
-                    className="w-full sm:w-auto rounded-full font-bold bg-amber-500 hover:bg-amber-600 text-white gap-2 shadow-sm text-xs h-9 px-5 cursor-pointer"
-                  >
-                    <Crown className="h-4 w-4" /> Upgrade Membership Sekarang
-                  </Button>
-                </Link>
-              </div>
+              {effectiveTier === "free" && (
+                <div className="pt-2 flex items-center justify-center max-w-md mx-auto">
+                  <Link to="/upgrade">
+                    <Button
+                      className="w-full sm:w-auto rounded-full font-bold bg-amber-500 hover:bg-amber-600 text-white gap-2 shadow-sm text-xs h-9 px-5 cursor-pointer"
+                    >
+                      <Crown className="h-4 w-4" /> Upgrade Membership Sekarang
+                    </Button>
+                  </Link>
+                </div>
+              )}
             </div>
           ) : sessionEnded ? (
             <div className="rounded-2xl bg-amber-500/10 border border-amber-500/30 p-4 text-center space-y-3">
@@ -967,12 +1030,14 @@ function KonsultasiAIPage() {
                   <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
                   Mulai Sesi Baru
                 </Button>
-                <Button
-                  onClick={() => setPricingModalOpen(true)}
-                  className="w-full sm:w-auto rounded-full text-xs font-bold h-9 px-4 bg-amber-500 hover:bg-amber-600 text-white gap-1.5 shadow-xs cursor-pointer"
-                >
-                  <Crown className="h-3.5 w-3.5" /> Upgrade Membership
-                </Button>
+                {effectiveTier === "free" && (
+                  <Button
+                    onClick={() => void navigate({ to: "/upgrade" })}
+                    className="w-full sm:w-auto rounded-full text-xs font-bold h-9 px-4 bg-amber-500 hover:bg-amber-600 text-white gap-1.5 shadow-xs cursor-pointer"
+                  >
+                    <Crown className="h-3.5 w-3.5" /> Upgrade Membership
+                  </Button>
+                )}
               </div>
             </div>
           ) : (
@@ -1046,7 +1111,7 @@ function KonsultasiAIPage() {
                 Framework Konsultasi Empati R.A.S.A 🌿
               </DialogTitle>
               <p className="text-[11px] text-muted-foreground">
-                Pendekatan Konsultasi & Life Coaching Teman Pulih AI
+                Pendekatan Konsultasi & Life Coaching Batin Pulih AI
               </p>
             </div>
           </div>
@@ -1151,7 +1216,7 @@ function KonsultasiAIPage() {
                   Butuh Pendampingan Langsung Bersama Konselor Manusia?
                 </h4>
                 <p className="text-[11px] sm:text-xs text-muted-foreground mt-1 leading-relaxed">
-                  Jadwalkan sesi Private 1-on-1 bersama Certified Coach Teman Pulih.
+                  Jadwalkan sesi Private 1-on-1 bersama Certified Coach Batin Pulih.
                 </p>
                 <Link to="/mentoring" onClick={() => setSessionClosingModal(false)}>
                   <Button size="sm" className="mt-3 w-full rounded-full text-xs font-semibold gap-1.5 shadow-xs">
@@ -1171,12 +1236,12 @@ function KonsultasiAIPage() {
           </div>
 
           <div className="mt-4 flex flex-col gap-2">
-            {effectiveTier !== "premium" && (
+            {effectiveTier === "free" && (
               <Button
                 className="w-full rounded-full font-bold text-xs bg-amber-500 hover:bg-amber-600 text-white gap-1.5 shadow-xs py-2.5 cursor-pointer"
                 onClick={() => {
                   setSessionClosingModal(false);
-                  setPricingModalOpen(true);
+                  void navigate({ to: "/upgrade" });
                 }}
               >
                 <Crown className="h-4 w-4 text-white" /> Upgrade Membership (Durasi & Sesi Lebih Banyak)
@@ -1335,9 +1400,6 @@ function KonsultasiAIPage() {
           </div>
         </DialogContent>
       </Dialog>
-
-      {/* Membership Pricing Upsell Modal */}
-      <MembershipPricingModal open={pricingModalOpen} onOpenChange={setPricingModalOpen} />
     </div>
   );
 }

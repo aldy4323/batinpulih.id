@@ -66,14 +66,14 @@ export function BookingListTable() {
           .order("created_at", { ascending: false });
 
         if (!error && data) {
-          localStorage.setItem("teman_pulih_consultation_bookings", JSON.stringify(data));
+          localStorage.setItem("batin_pulih_consultation_bookings", JSON.stringify(data));
           return data as unknown as BookingRow[];
         }
       } catch (err) {
         console.warn("Supabase bookings fetch failed:", err);
       }
 
-      const localStr = localStorage.getItem("teman_pulih_consultation_bookings");
+      const localStr = localStorage.getItem("batin_pulih_consultation_bookings");
       if (localStr) {
         try {
           return JSON.parse(localStr) as BookingRow[];
@@ -137,7 +137,7 @@ export function BookingListTable() {
     const formattedPhone = cleanPhone.startsWith("0") ? "62" + cleanPhone.slice(1) : cleanPhone;
 
     const message = encodeURIComponent(
-      `Halo Kak ${clientName}, salam hangat dari Tim Pendamping Teman Pulih 🌿\n\n` +
+      `Halo Kak ${clientName}, salam hangat dari Tim Pendamping Batin Pulih 🌿\n\n` +
         `Kami menerima konfirmasi booking untuk sesi *${programTitle}*.\n` +
         `• Tanggal Sesi: *${booking.preferred_date}*\n` +
         `• Jam Sesi: *${booking.preferred_time_slot}*\n` +

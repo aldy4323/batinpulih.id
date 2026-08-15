@@ -21,7 +21,7 @@ export function AdminHeader({ title }: { title: string }) {
         </span>
         <div>
           <h1 className="font-display text-lg font-bold text-foreground sm:text-xl">{title}</h1>
-          <p className="hidden text-xs text-muted-foreground sm:block">Back-Office Dashboard · Teman Pulih</p>
+          <p className="hidden text-xs text-muted-foreground sm:block">Back-Office Dashboard · batinpulih.id</p>
         </div>
       </div>
 

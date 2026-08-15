@@ -21,26 +21,26 @@ import { Testimonials } from "@/components/landing/Testimonials";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Teman Pulih — Ruang Aman Pemulihan Emosional untuk Perempuan" },
+      { title: "batinpulih.id — Ruang Aman Pemulihan Emosional untuk Perempuan" },
       {
         name: "description",
         content:
           "Jurnal emosi terstruktur, SOS pertolongan pertama panik 24/7, dan 7-Day Healing Path. Aman, privat, dan terenkripsi.",
       },
-      { property: "og:title", content: "Teman Pulih — Ruang Aman Pemulihan Emosional untuk Perempuan" },
+      { property: "og:title", content: "batinpulih.id — Ruang Aman Pemulihan Emosional untuk Perempuan" },
       {
         property: "og:description",
         content:
           "Jurnal emosi terstruktur, SOS pertolongan pertama panik 24/7, dan 7-Day Healing Path. Aman, privat, dan terenkripsi.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:image", content: "https://temanpulih-six.vercel.app/og-image.png" },
-      { property: "og:image:secure_url", content: "https://temanpulih-six.vercel.app/og-image.png" },
+      { property: "og:image", content: "https://batinpulih.id/og-image.png" },
+      { property: "og:image:secure_url", content: "https://batinpulih.id/og-image.png" },
       { property: "og:image:type", content: "image/png" },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:image", content: "https://temanpulih-six.vercel.app/og-image.png" },
+      { name: "twitter:image", content: "https://batinpulih.id/og-image.png" },
     ],
   }),
   component: Landing,
@@ -54,7 +54,7 @@ function Nav() {
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground">
             <Leaf className="h-5 w-5" />
           </span>
-          <span className="text-base">Teman Pulih</span>
+          <span className="text-base font-bold">batinpulih.id</span>
         </a>
         <nav className="hidden items-center gap-7 text-sm font-medium text-muted-foreground md:flex">
           <a href="#fitur" className="hover:text-foreground">Fitur</a>
@@ -283,7 +283,7 @@ function MentoringSection() {
               Sesi konsultasi privat langsung bersama Professional Life Coach & Certified Clinical Hypnotherapist. Untuk kamu yang siap menyelam lebih dalam.
             </p>
             <a
-              href="https://wa.me/6281234567890?text=Halo%20Teman%20Pulih%2C%20saya%20ingin%20menjadwalkan%20konsultasi%20privat."
+              href="https://wa.me/6281234567890?text=Halo%20Batin%20Pulih%2C%20saya%20ingin%20menjadwalkan%20konsultasi%20privat."
               target="_blank"
               rel="noreferrer"
               className="mt-8 inline-flex items-center gap-2 rounded-full bg-background px-6 py-3.5 text-sm font-semibold text-primary shadow-lg transition hover:scale-[1.02] sm:text-base"
@@ -376,10 +376,10 @@ function Footer() {
               <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground">
                 <Leaf className="h-5 w-5" />
               </span>
-              Teman Pulih
+              batinpulih.id
             </div>
             <p className="mt-4 max-w-md text-sm text-muted-foreground">
-              Teman digital untuk perempuan yang sedang menavigasi trauma, cemas, dan luka batin.
+              Pendamping digital untuk perempuan yang sedang menavigasi trauma, cemas, dan luka batin.
             </p>
             <div className="mt-5 inline-flex items-center gap-3 rounded-2xl border border-primary/20 bg-primary-soft/50 px-4 py-3">
               <div className="grid h-10 w-10 place-items-center rounded-full bg-primary text-primary-foreground">
@@ -412,7 +412,7 @@ function Footer() {
           </div>
         </div>
         <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} Teman Pulih. Dibuat dengan hati untuk perempuan Indonesia.</p>
+          <p>© {new Date().getFullYear()} batinpulih.id (Batin Pulih). Dibuat dengan hati untuk perempuan Indonesia.</p>
           <p className="italic">
             *Aplikasi ini bukan pengganti layanan medis darurat. Jika kamu dalam bahaya, hubungi 119 ext. 8.
           </p>

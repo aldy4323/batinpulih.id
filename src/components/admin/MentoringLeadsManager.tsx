@@ -49,7 +49,7 @@ export function MentoringLeadsManager() {
     const userName = lead.profiles?.full_name || "Klien";
     const noteSnippet = lead.note ? lead.note.slice(0, 150) : "";
     const waText = encodeURIComponent(
-      `Halo Kak ${userName},\nSaya Pendamping/Coach dari Teman Pulih terkait pengajuan konsultasi privat 1-on-1 Kakak.\n\n` +
+      `Halo Kak ${userName},\nSaya Pendamping/Coach dari Batin Pulih terkait pengajuan konsultasi privat 1-on-1 Kakak.\n\n` +
         `Rincian Pengajuan: ${noteSnippet}\n\n` +
         `Kapan waktu yang paling nyaman bagi Kakak untuk kita jadwalkan sesinya?`,
     );

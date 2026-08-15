@@ -27,9 +27,9 @@ import {
 export const Route = createFileRoute("/_authenticated/upgrade")({
   head: () => ({
     meta: [
-      { title: "Upgrade Membership Premium — Teman Pulih" },
+      { title: "Upgrade Membership Premium — batinpulih.id" },
       { name: "description", content: "Pilih paket pemulihan emosional terbaik untuk akses konsultasi AI 24/7 tanpa batas, modul audio First Aid, dan komunitas privat." },
-      { property: "og:title", content: "Upgrade Membership Premium — Teman Pulih" },
+      { property: "og:title", content: "Upgrade Membership Premium — batinpulih.id" },
       { property: "og:description", content: "Buka akses penuh fitur pemulihan emosional dan pendampingan AI tanpa batas." },
     ],
   }),
@@ -108,7 +108,7 @@ const FAQS = [
   },
   {
     q: "Apakah Konsultasi AI benar-benar 24/7 tanpa batas?",
-    a: "Ya! Member Premium mendapatkan akses percakapan penuh dengan Teman Pulih AI (Life Coach & Psikolog) 24 jam nonstop tanpa batasan kuota reset 5 sesi.",
+    a: "Ya! Member Premium mendapatkan akses percakapan penuh dengan Batin Pulih AI (Life Coach & Psikolog) 24 jam nonstop tanpa batasan kuota reset 5 sesi.",
   },
   {
     q: "Metode pembayaran apa saja yang didukung?",
@@ -149,7 +149,7 @@ function UpgradePage() {
         if (data) return data;
 
         // Fallback local storage
-        const localTxStr = localStorage.getItem("teman_pulih_transactions");
+        const localTxStr = localStorage.getItem("batin_pulih_transactions");
         if (localTxStr) {
           const parsed = JSON.parse(localTxStr);
           const found = parsed.find(
@@ -189,7 +189,7 @@ function UpgradePage() {
           badge: p.badge || (p.is_popular ? "Paling Populer" : p.is_free_trial ? "Free Trial" : undefined),
           popular: Boolean(p.is_popular),
           icon: iconMap[p.id.toLowerCase()] || Sparkles,
-          description: `Pendampingan penuh Teman Pulih masa aktif ${p.duration_days} hari.`,
+          description: `Pendampingan penuh Batin Pulih masa aktif ${p.duration_days} hari.`,
           benefits: p.benefits || [],
           notIncluded: [],
         };
@@ -338,7 +338,7 @@ function UpgradePage() {
           </div>
 
           <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight text-white drop-shadow-md">
-            Pulihkan Diri dengan Akses VIP Teman Pulih
+            Pulihkan Diri dengan Akses VIP Batin Pulih
           </h1>
 
           <p className="text-sm sm:text-base text-emerald-50/95 leading-relaxed font-normal drop-shadow-xs">
@@ -574,7 +574,7 @@ function UpgradePage() {
       {/* Need Help Footer Banner */}
       <div className="rounded-3xl bg-muted/60 p-6 text-center space-y-2">
         <p className="text-xs text-muted-foreground">
-          Butuh bantuan mengenai transaksi atau punya pertanyaan? Hubungi tim support Teman Pulih kapan saja.
+          Butuh bantuan mengenai transaksi atau punya pertanyaan? Hubungi tim support Batin Pulih kapan saja.
         </p>
         <Link to="/app" className="inline-block text-xs font-bold text-primary hover:underline">
           Kembali ke Beranda →

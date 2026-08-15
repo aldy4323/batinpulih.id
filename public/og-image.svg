@@ -33,7 +33,7 @@
       <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
     </g>
     <!-- Brand Title -->
-    <text x="135" y="70" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif" font-size="54" font-weight="800" fill="#0F172A" letter-spacing="-1">Teman Pulih</text>
+    <text x="135" y="70" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif" font-size="52" font-weight="800" fill="#0F172A" letter-spacing="-1">batinpulih.id</text>
   </g>
 
   <!-- Divider line -->
@@ -65,5 +65,5 @@
   </g>
 
   <!-- Website URL badge bottom right -->
-  <text x="1020" y="500" text-anchor="end" font-family="'Plus Jakarta Sans', 'Inter', sans-serif" font-size="18" font-weight="600" fill="#64748B">temanpulih-six.vercel.app</text>
+  <text x="1020" y="500" text-anchor="end" font-family="'Plus Jakarta Sans', 'Inter', sans-serif" font-size="18" font-weight="600" fill="#64748B">batinpulih.id</text>
 </svg>

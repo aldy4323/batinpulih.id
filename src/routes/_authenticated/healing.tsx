@@ -11,9 +11,9 @@ import { parseAudioUrl } from "@/lib/audioUtils";
 export const Route = createFileRoute("/_authenticated/healing")({
   head: () => ({
     meta: [
-      { title: "7-Day Healing Path — Teman Pulih" },
-      { name: "description", content: "Modul pemulihan terstruktur tujuh hari untuk melepaskan luka dan menata diri." },
-      { property: "og:title", content: "7-Day Healing Path — Teman Pulih" },
+      { title: "7-Day Healing Path — batinpulih.id" },
+      { name: "description", content: "Program 7 hari pemulihan luka batin & regulasi emosi." },
+      { property: "og:title", content: "7-Day Healing Path — batinpulih.id" },
       { property: "og:description", content: "Modul pemulihan terstruktur tujuh hari." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

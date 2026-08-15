@@ -49,8 +49,8 @@ export async function fetchCommunityComments(): Promise<CommunityCommentItem[]> 
     for (const comment of allComments) {
       if (comment.is_admin_reply) {
         comment.profiles = {
-          full_name: "Tim Teman Pulih (Admin)",
-          email: "admin@temanpulih.com",
+          full_name: "Tim Batin Pulih (Admin)",
+          email: "admin@batinpulih.id",
         };
       } else {
         comment.profiles = profileMap.get(comment.user_id) || null;

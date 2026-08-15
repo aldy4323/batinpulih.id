@@ -9,9 +9,9 @@ import { AudioPlayer } from "@/components/common/AudioPlayer";
 export const Route = createFileRoute("/_authenticated/sos")({
   head: () => ({
     meta: [
-      { title: "SOS Penenangan Panik — Teman Pulih" },
-      { name: "description", content: "Pertolongan pertama panik: panduan nafas 4-7-8 dan audio penenang 24/7." },
-      { property: "og:title", content: "SOS Penenangan Panik — Teman Pulih" },
+      { title: "SOS Penenangan Panik — batinpulih.id" },
+      { name: "description", content: "Teknik 4-7-8 interaktif & grounding audio saat serangan panik." },
+      { property: "og:title", content: "SOS Penenangan Panik — batinpulih.id" },
       { property: "og:description", content: "Panduan nafas 4-7-8 dan audio penenang kapan pun kamu butuh." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

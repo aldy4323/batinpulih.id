@@ -330,8 +330,8 @@ export async function sendAIChatMessage({
       if (!existingProf) {
         await supabase.from("profiles").upsert({
           id: validUserId,
-          full_name: userName || "Pengguna Teman Pulih",
-          email: userEmail || "user@temanpulih.id",
+          full_name: userName || "Pengguna Batin Pulih",
+          email: userEmail || "user@batinpulih.id",
           tier_plan: "free",
         });
       }
@@ -394,7 +394,7 @@ export async function sendAIChatMessage({
 
   // 4. Fetch User Profile Summary & Knowledge Base for Context
   let clientName = userName || (isRealUser ? "Teman" : "Sahabat");
-  let clientEmail = userEmail || "user@temanpulih.id";
+  let clientEmail = userEmail || "user@batinpulih.id";
   let clientSummary: string | null = null;
   let kbContext = "";
 
@@ -754,7 +754,7 @@ ${kbContext ? `Pengetahuan Tambahan:\n${kbContext}` : ""}`;
     console.warn("VITE_GEMINI_API_KEY is not defined.");
   }
 
-  const fallbackText = "Maaf, layanan AI Teman Pulih sedang tidak dapat dijangkau saat ini. Mohon pastikan API Key sudah terpasang dengan benar atau coba beberapa saat lagi.";
+  const fallbackText = "Maaf, layanan AI Batin Pulih sedang tidak dapat dijangkau saat ini. Mohon pastikan API Key sudah terpasang dengan benar atau coba beberapa saat lagi.";
   if (onChunk) onChunk(fallbackText, fallbackText);
   return fallbackText;
 }

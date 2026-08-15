@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { validateAndCompleteMayarTransaction, syncLatestUserMembership, notifyPaymentSuccessOnce } from "@/lib/mayar";
-import { MembershipPricingModal } from "@/components/app/MembershipPricingModal";
 import { setActiveSessionId } from "@/lib/ai-session-store";
 import { CommunityNotificationsSection } from "@/components/app/CommunityNotificationsSection";
 import { ConsultationBookingNotificationSection } from "@/components/app/ConsultationBookingNotificationSection";
@@ -15,9 +14,9 @@ import { getNotifyThresholdDays } from "@/lib/membershipPlans";
 export const Route = createFileRoute("/_authenticated/app")({
   head: () => ({
     meta: [
-      { title: "Beranda Pemulihan — Teman Pulih" },
+      { title: "Beranda Pemulihan — batinpulih.id" },
       { name: "description", content: "Dashboard harian: SOS penenangan, jurnal emosi, dan progres pemulihanmu." },
-      { property: "og:title", content: "Beranda Pemulihan — Teman Pulih" },
+      { property: "og:title", content: "Beranda Pemulihan — batinpulih.id" },
       { property: "og:description", content: "Dashboard harian pemulihan emosional kamu." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -29,7 +28,6 @@ export const Route = createFileRoute("/_authenticated/app")({
 function Dashboard() {
   const navigate = useNavigate();
   const { user, profile, isPremium, tierPlan, refresh } = useAuth();
-  const [pricingModalOpen, setPricingModalOpen] = useState(false);
   const [justUpgraded, setJustUpgraded] = useState<string | null>(null);
 
   // Auto-validate payment redirect & sync membership tier from Mayar gateway
@@ -47,7 +45,7 @@ function Dashboard() {
             // Booking konsultasi privat 1-on-1 berhasil dibayar
             notifyPaymentSuccessOnce(
               updatedTx.id || txId,
-              "✅ Pembayaran Konsultasi Privat berhasil! Tim Teman Pulih akan menghubungi kamu via WhatsApp."
+              "✅ Pembayaran Konsultasi Privat berhasil! Tim Batin Pulih akan menghubungi kamu via WhatsApp."
             );
           } else {
             // Membership upgrade
@@ -81,7 +79,7 @@ function Dashboard() {
     },
   });
 
-  const nama = profile?.full_name || "Teman";
+  const nama = profile?.full_name || "Sahabat";
 
   // Calculate membership expiration date & remaining days
   const expiresAt = profile?.tier_expires_at || profile?.membership_expires_at;

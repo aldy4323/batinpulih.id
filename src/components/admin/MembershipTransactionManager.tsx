@@ -230,7 +230,7 @@ export function MembershipTransactionManager() {
       );
 
       toast.success(`✅ Transaksi LUNAS! Tier ${t.reference_id?.toUpperCase()} telah diaktifkan untuk user ${t.profiles?.full_name || t.user_id}.`);
-      window.dispatchEvent(new Event("teman_pulih_user_history_updated"));
+      window.dispatchEvent(new Event("batin_pulih_user_history_updated"));
       qc.invalidateQueries({ queryKey: ["admin-transactions"] });
       qc.invalidateQueries({ queryKey: ["user-combined-history"] });
       qc.invalidateQueries({ queryKey: ["admin-user-directory"] });
@@ -260,14 +260,14 @@ export function MembershipTransactionManager() {
         .eq("id", t.id);
 
       try {
-        const localTxStr = localStorage.getItem("teman_pulih_transactions");
+        const localTxStr = localStorage.getItem("batin_pulih_transactions");
         if (localTxStr) {
           const parsed = JSON.parse(localTxStr);
           if (Array.isArray(parsed)) {
             const updated = parsed.map((item: any) =>
               item.id === t.id ? { ...item, status: "expired" } : item
             );
-            localStorage.setItem("teman_pulih_transactions", JSON.stringify(updated));
+            localStorage.setItem("batin_pulih_transactions", JSON.stringify(updated));
           }
         }
       } catch (e) {
@@ -275,7 +275,7 @@ export function MembershipTransactionManager() {
       }
 
       toast.success("Status transaksi berhasil diubah menjadi DIBATALKAN.");
-      window.dispatchEvent(new Event("teman_pulih_user_history_updated"));
+      window.dispatchEvent(new Event("batin_pulih_user_history_updated"));
       qc.invalidateQueries({ queryKey: ["admin-transactions"] });
       qc.invalidateQueries({ queryKey: ["user-combined-history"] });
     } catch (err: any) {
@@ -363,7 +363,7 @@ export function MembershipTransactionManager() {
   // Helper to save current plans array to localStorage
   const updateLocalPlansStorage = (updatedPlans: PlanRow[]) => {
     try {
-      localStorage.setItem("teman_pulih_membership_plans", JSON.stringify(updatedPlans));
+      localStorage.setItem("batin_pulih_membership_plans", JSON.stringify(updatedPlans));
     } catch (e) {
       console.error("Failed saving to localStorage:", e);
     }
@@ -534,7 +534,7 @@ export function MembershipTransactionManager() {
       // 2. Save to localStorage to guarantee 100% availability immediately
       updateLocalPlansStorage(defaultPlans);
 
-      toast.success("Berhasil memuat 3 paket standar Teman Pulih!");
+      toast.success("Berhasil memuat 3 paket standar Batin Pulih!");
       setActiveTab("plans");
       dispatchMembershipPlansUpdated();
       qc.invalidateQueries({ queryKey: ["admin-membership-plans"] });
@@ -695,7 +695,7 @@ export function MembershipTransactionManager() {
                     filteredTransactions.map((t) => (
                       <tr key={t.id} className="hover:bg-muted/30 transition">
                         <td className="p-3.5">
-                          <p className="font-bold text-foreground">{t.profiles?.full_name || "User Teman Pulih"}</p>
+                          <p className="font-bold text-foreground">{t.profiles?.full_name || "User Batin Pulih"}</p>
                           <p className="text-[11px] text-muted-foreground">{t.profiles?.email || "-"}</p>
                           {t.profiles?.tier_plan && t.profiles.tier_plan !== "free" && (
                             <p className="text-[10px] font-semibold mt-0.5">
@@ -858,7 +858,7 @@ export function MembershipTransactionManager() {
               <div className="col-span-3 rounded-2xl border border-dashed p-8 text-center space-y-3">
                 <p className="text-sm font-semibold text-muted-foreground">Belum ada paket membership di database.</p>
                 <Button onClick={handleSeedDefaultPlans} size="sm" className="rounded-full">
-                  Muat Paket Standar Teman Pulih
+                  Muat Paket Standar Batin Pulih
                 </Button>
               </div>
             ) : (

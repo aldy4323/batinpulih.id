@@ -22,13 +22,13 @@ export const Route = createFileRoute("/auth")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Masuk atau Daftar — Teman Pulih" },
+      { title: "Masuk atau Daftar — batinpulih.id" },
       {
         name: "description",
         content:
-          "Masuk ke ruang aman Teman Pulih untuk jurnal emosi, SOS panik, dan Healing Path. Aman, privat, terenkripsi.",
+          "Masuk ke ruang aman batinpulih.id untuk jurnal emosi, SOS panik, dan Healing Path. Aman, privat, terenkripsi.",
       },
-      { property: "og:title", content: "Masuk atau Daftar — Teman Pulih" },
+      { property: "og:title", content: "Masuk atau Daftar — batinpulih.id" },
       {
         property: "og:description",
         content: "Ruang aman pemulihan emosional untuk perempuan. Jurnal, SOS panik, dan Healing Path.",
@@ -201,7 +201,7 @@ function AuthPage() {
       }
 
       if (resData.session) {
-        toast.success("Akun berhasil dibuat! Selamat datang di Teman Pulih.");
+        toast.success("Akun berhasil dibuat! Selamat datang di batinpulih.id.");
         navigate({ to: "/app", replace: true });
       } else {
         // Auto sign in immediately so user never has to verify email
@@ -214,7 +214,7 @@ function AuthPage() {
           toast.error("Akun berhasil dibuat. Silakan klik 'Masuk' dengan kata sandimu.");
           return;
         }
-        toast.success("Akun berhasil dibuat! Selamat datang di Teman Pulih.");
+        toast.success("Akun berhasil dibuat! Selamat datang di batinpulih.id.");
         navigate({ to: "/app", replace: true });
       }
     } catch (err: any) {
@@ -232,7 +232,7 @@ function AuthPage() {
           <span className="grid h-10 w-10 place-items-center rounded-2xl bg-primary text-primary-foreground">
             <Heart className="h-5 w-5" />
           </span>
-          <span className="font-display text-lg font-bold">Teman Pulih</span>
+          <span className="font-display text-lg font-bold">batinpulih.id</span>
         </Link>
 
         <div className="mt-6 rounded-3xl border border-border/70 bg-card p-6 shadow-[var(--shadow-soft)]">
@@ -328,7 +328,7 @@ function AuthPage() {
           <DialogHeader>
             <DialogTitle className="font-display text-xl">Lupa Kata Sandi</DialogTitle>
             <DialogDescription className="text-sm text-muted-foreground">
-              Masukkan alamat email yang terdaftar pada akun Teman Pulih kamu. Kami akan mengirimkan tautan untuk mengatur ulang kata sandimu.
+              Masukkan alamat email yang terdaftar pada akun batinpulih.id kamu. Kami akan mengirimkan tautan untuk mengatur ulang kata sandimu.
             </DialogDescription>
           </DialogHeader>
 

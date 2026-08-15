@@ -11,9 +11,9 @@ import { Textarea } from "@/components/ui/textarea";
 export const Route = createFileRoute("/_authenticated/jurnal")({
   head: () => ({
     meta: [
-      { title: "Jurnal Emosi R.A.S.A — Teman Pulih" },
-      { name: "description", content: "Tulis emosimu dengan panduan R.A.S.A: Rasakan, Akui, Selami, Alihkan." },
-      { property: "og:title", content: "Jurnal Emosi R.A.S.A — Teman Pulih" },
+      { title: "Jurnal Emosi R.A.S.A — batinpulih.id" },
+      { name: "description", content: "Metode terstruktur untuk mengenali, menerima, dan melepaskan emosi." },
+      { property: "og:title", content: "Jurnal Emosi R.A.S.A — batinpulih.id" },
       { property: "og:description", content: "Panduan menulis emosi empat langkah yang menenangkan." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

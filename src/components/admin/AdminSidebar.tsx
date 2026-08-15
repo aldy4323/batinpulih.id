@@ -42,7 +42,7 @@ export function AdminSidebar({ activeTab, setActiveTab, counts }: AdminSidebarPr
           <Leaf className="h-5 w-5" />
         </span>
         <div>
-          <p className="font-display font-bold text-foreground">Teman Pulih</p>
+          <p className="font-display font-bold text-foreground">batinpulih.id</p>
           <p className="text-[11px] text-muted-foreground">Admin Portal v2.0</p>
         </div>
       </div>

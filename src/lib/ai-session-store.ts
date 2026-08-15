@@ -28,7 +28,7 @@ export type UserPresence = {
   messages?: ChatMessageRow[];
 };
 
-const LOCAL_PRESENCE_KEY = "teman_pulih_active_presences_v1";
+const LOCAL_PRESENCE_KEY = "batin_pulih_active_presences_v1";
 const PRESENCE_TTL_MS = 30_000; // 30 seconds
 const REALTIME_PRESENCE_CHANNEL = "ai-consultation-presence";
 const ADMIN_PRESENCE_KEY = "__admin_monitor__";
@@ -117,7 +117,7 @@ export function trackConsultationPresence(data: {
   // 1. Write to localStorage immediately (same-browser fast path)
   writeLocalPresence(data);
   if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent("teman_pulih_presence_updated"));
+    window.dispatchEvent(new CustomEvent("batin_pulih_presence_updated"));
   }
 
   // 2. Join Supabase Realtime Presence channel (zero DB write, WebSocket in-memory)
@@ -145,7 +145,7 @@ export function trackConsultationPresence(data: {
     writeLocalPresence(data);       // localStorage heartbeat (same-browser)
     doTrack();                      // Realtime heartbeat (in-memory WebSocket)
     if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("teman_pulih_presence_updated"));
+      window.dispatchEvent(new CustomEvent("batin_pulih_presence_updated"));
     }
   }, 10_000);
 
@@ -394,14 +394,14 @@ const LOCAL_MESSAGES_KEY = "teman_pulih_ai_messages_store_v2";
 let broadcastChannel: BroadcastChannel | null = null;
 if (typeof window !== "undefined" && "BroadcastChannel" in window) {
   try {
-    broadcastChannel = new BroadcastChannel("teman_pulih_ai_channel");
+    broadcastChannel = new BroadcastChannel("batin_pulih_ai_channel");
     broadcastChannel.onmessage = (event) => {
       if (typeof window === "undefined") return;
       if (event.data?.type === "chat_updated") {
-        window.dispatchEvent(new CustomEvent("teman_pulih_ai_chat_updated"));
+        window.dispatchEvent(new CustomEvent("batin_pulih_ai_chat_updated"));
       }
       if (event.data?.type === "presence_update") {
-        window.dispatchEvent(new CustomEvent("teman_pulih_presence_updated"));
+        window.dispatchEvent(new CustomEvent("batin_pulih_presence_updated"));
       }
     };
   } catch (e) {
@@ -581,7 +581,7 @@ function saveLocalMessages(messages: ChatMessageRow[]) {
   }
 }
 
-const ACTIVE_SESSION_KEY = "teman_pulih_active_chat_session_id";
+const ACTIVE_SESSION_KEY = "batin_pulih_active_chat_session_id";
 
 export function getActiveSessionId(userId?: string): string | null {
   if (typeof window === "undefined") return null;
@@ -1122,7 +1122,7 @@ export async function fetchAIMessagesForSession(
         session_id: sessionId,
         sender: "assistant",
         content:
-          "Halo Sahabat, aku Teman Pulih AI — representasi digital dari Aldi Wonk Aksan (Professional Life Coach & Certified Clinical Hypnotherapist). Aku hadir 24/7 untuk mendampingi dan mendengarkan keluh kesahmu di ruang aman yang tenang tanpa penghakiman ini. 🌿\n\nBagaimana kondisi batin dan pikiranmu hari ini? Silakan ceritakan apa saja yang sedang membuat dadamu terasa berat atau sesak...",
+          "Halo Sahabat, aku **Batin Pulih AI**. Aku hadir 24/7 untuk mendampingi dan mendengarkan keluh kesahmu di ruang aman yang tenang. 🌿\n\nBagaimana kondisi batin dan pikiranmu hari ini? Silakan ceritakan apa saja yang sedang membuat dadamu terasa berat atau sesak...",
         created_at: new Date().toISOString(),
       },
     ];

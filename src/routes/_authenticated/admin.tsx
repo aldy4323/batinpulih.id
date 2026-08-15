@@ -20,13 +20,13 @@ import { getActivePresences } from "@/lib/ai-session-store";
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
     meta: [
-      { title: "Panel Admin (Back-Office) — Teman Pulih" },
+      { title: "Panel Admin (Back-Office) — batinpulih.id" },
       {
         name: "description",
-        content: "Panel kelola konten, direktori pengguna, leads konseling privat, dan moderasi komunitas Teman Pulih.",
+        content: "Panel kelola konten, direktori pengguna, leads konseling privat, dan moderasi komunitas batinpulih.id.",
       },
-      { property: "og:title", content: "Panel Admin (Back-Office) — Teman Pulih" },
-      { property: "og:description", content: "Back-office pengelola & coach Teman Pulih." },
+      { property: "og:title", content: "Panel Admin (Back-Office) — batinpulih.id" },
+      { property: "og:description", content: "Back-office pengelola & coach batinpulih.id." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -46,10 +46,10 @@ function AdminPage() {
     update();
     const id = setInterval(update, 5_000);
     const handler = () => update();
-    window.addEventListener("teman_pulih_presence_updated", handler);
+    window.addEventListener("batin_pulih_presence_updated", handler);
     return () => {
       clearInterval(id);
-      window.removeEventListener("teman_pulih_presence_updated", handler);
+      window.removeEventListener("batin_pulih_presence_updated", handler);
     };
   }, []);
 

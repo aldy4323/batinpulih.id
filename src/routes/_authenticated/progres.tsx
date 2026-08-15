@@ -7,9 +7,9 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/_authenticated/progres")({
   head: () => ({
     meta: [
-      { title: "Progres Pemulihan — Teman Pulih" },
-      { name: "description", content: "Lihat tren intensitas emosimu 30 hari terakhir dan rayakan kemajuan kecil." },
-      { property: "og:title", content: "Progres Pemulihan — Teman Pulih" },
+      { title: "Progres Pemulihan — batinpulih.id" },
+      { name: "description", content: "Grafik mood 30 hari dan perbandingan skor emosi." },
+      { property: "og:title", content: "Progres Pemulihan — batinpulih.id" },
       { property: "og:description", content: "Grafik tren emosi 30 hari terakhir." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

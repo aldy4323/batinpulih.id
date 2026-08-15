@@ -434,7 +434,7 @@ export function DashboardOverview() {
               Distribusi Emosi Pengguna Dashboard
             </h2>
             <p className="text-xs text-muted-foreground">
-              Rincian kategori emosi yang dialami pengguna Teman Pulih
+              Rincian kategori emosi yang dialami pengguna Batin Pulih
             </p>
           </div>
           <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[10px] font-bold text-primary">

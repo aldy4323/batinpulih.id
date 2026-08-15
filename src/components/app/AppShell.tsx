@@ -123,7 +123,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <h2 className="font-display text-xl font-bold text-foreground">Akun Dinonaktifkan</h2>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            Akun Anda (<strong>{profile?.email}</strong>) saat ini ditangguhkan / diblokir oleh administrator Teman Pulih.
+            Akun Anda (<strong>{profile?.email}</strong>) saat ini ditangguhkan / diblokir oleh administrator batinpulih.id.
             Anda tidak memiliki akses ke fitur aplikasi.
           </p>
           <button
@@ -160,7 +160,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-xl bg-primary text-primary-foreground">
                 <Heart className="h-4 w-4" />
               </span>
-              <span className="font-display text-sm sm:text-base font-bold text-foreground truncate">Teman Pulih</span>
+              <span className="font-display text-sm sm:text-base font-bold text-foreground truncate">batinpulih.id</span>
             </Link>
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <Link
@@ -240,7 +240,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-xl bg-primary text-primary-foreground">
               <Heart className="h-4 w-4" />
             </span>
-            <span className="font-display text-sm sm:text-base font-bold text-foreground truncate">Teman Pulih</span>
+            <span className="font-display text-sm sm:text-base font-bold text-foreground truncate">batinpulih.id</span>
           </Link>
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <Link

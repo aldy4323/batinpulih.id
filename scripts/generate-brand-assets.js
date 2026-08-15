@@ -16,7 +16,7 @@ const faviconSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="
   </g>
 </svg>`;
 
-// 2. Full Brand Logo SVG (Icon + "Teman Pulih" text)
+// 2. Full Brand Logo SVG (Icon + "batinpulih.id" text)
 const logoSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="240" viewBox="0 0 800 240">
   <!-- Teal Circle Icon -->
   <circle cx="120" cy="120" r="100" fill="#0D9488" />
@@ -25,7 +25,7 @@ const logoSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="240
     <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
   </g>
   <!-- Text -->
-  <text x="260" y="145" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif" font-size="76" font-weight="800" fill="#0F172A">Teman Pulih</text>
+  <text x="260" y="145" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif" font-size="70" font-weight="800" fill="#0F172A">batinpulih.id</text>
 </svg>`;
 
 // 3. Open Graph Social Preview Image SVG (1200 x 630)
@@ -64,7 +64,7 @@ const ogImageSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height=
       <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
     </g>
     <!-- Brand Title -->
-    <text x="135" y="70" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif" font-size="54" font-weight="800" fill="#0F172A" letter-spacing="-1">Teman Pulih</text>
+    <text x="135" y="70" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif" font-size="52" font-weight="800" fill="#0F172A" letter-spacing="-1">batinpulih.id</text>
   </g>
 
   <!-- Divider line -->
@@ -96,7 +96,7 @@ const ogImageSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height=
   </g>
 
   <!-- Website URL badge bottom right -->
-  <text x="1020" y="500" text-anchor="end" font-family="'Plus Jakarta Sans', 'Inter', sans-serif" font-size="18" font-weight="600" fill="#64748B">temanpulih-six.vercel.app</text>
+  <text x="1020" y="500" text-anchor="end" font-family="'Plus Jakarta Sans', 'Inter', sans-serif" font-size="18" font-weight="600" fill="#64748B">batinpulih.id</text>
 </svg>`;
 
 console.log('Writing SVGs to public directory...');

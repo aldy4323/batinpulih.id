@@ -10,7 +10,7 @@ import { toast } from "sonner";
 export function notifyPaymentSuccessOnce(txId: string, customMessage?: string): boolean {
   if (!txId) return false;
   try {
-    const STORAGE_KEY = "teman_pulih_notified_tx_ids";
+    const STORAGE_KEY = "batin_pulih_notified_tx_ids";
     const raw = typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEY) : null;
     const notifiedIds: string[] = raw ? JSON.parse(raw) : [];
 
@@ -130,8 +130,8 @@ export const createMayarPaymentLinkServerFn = createServerFn({ method: "POST" })
     const uniqueCode = Date.now().toString().slice(-4);
     const baseDescription =
       data.itemType === "membership"
-        ? `Upgrade Membership Teman Pulih (${data.referenceId.toUpperCase()})`
-        : `Private 1-on-1 Konsultasi Teman Pulih (${data.referenceId})`;
+        ? `Upgrade Membership Batin Pulih (${data.referenceId.toUpperCase()})`
+        : `Private 1-on-1 Konsultasi Batin Pulih (${data.referenceId})`;
     
     const description = data.isRetry ? `${baseDescription} #${uniqueCode}` : baseDescription;
     const tempTxnId = `tx_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
@@ -139,7 +139,7 @@ export const createMayarPaymentLinkServerFn = createServerFn({ method: "POST" })
     const redirectUrl = `${origin}/app?payment=success&txId=${tempTxnId}`;
 
     const requestPayload = {
-      name: data.customerName || "Pelanggan Teman Pulih",
+      name: data.customerName || "Pelanggan Batin Pulih",
       email: data.customerEmail || "",
       mobile: data.customerPhone || "081234567890",
       amount: data.amount,
@@ -330,8 +330,15 @@ export async function createMayarTransaction(params: CreatePaymentParams) {
 
   // Save to local storage cache
   try {
-    const localTxStr = localStorage.getItem("teman_pulih_transactions");
-    const localList = localTxStr ? JSON.parse(localTxStr) : [];
+    let localList: any[] = [];
+    const localTxStr = localStorage.getItem("batin_pulih_transactions");
+    if (localTxStr) {
+      try {
+        localList = JSON.parse(localTxStr);
+      } catch (e) {
+        console.warn("Failed to parse local transactions:", e);
+      }
+    }
     const newTxRecord = {
       id: finalTxnId,
       user_id: params.userId,
@@ -344,13 +351,13 @@ export async function createMayarTransaction(params: CreatePaymentParams) {
       status: "pending",
       created_at: new Date().toISOString(),
     };
-    localStorage.setItem("teman_pulih_transactions", JSON.stringify([newTxRecord, ...localList]));
+    localStorage.setItem("batin_pulih_transactions", JSON.stringify([newTxRecord, ...localList]));
   } catch (e) {
     console.error(e);
   }
 
   if (typeof window !== "undefined") {
-    window.dispatchEvent(new Event("teman_pulih_user_history_updated"));
+    window.dispatchEvent(new Event("batin_pulih_user_history_updated"));
   }
 
   return {
@@ -407,7 +414,7 @@ export async function checkAndExpireUserMembership(userId: string): Promise<bool
         .eq("id", userId);
 
       if (!error && typeof window !== "undefined") {
-        window.dispatchEvent(new Event("teman_pulih_membership_updated"));
+        window.dispatchEvent(new Event("batin_pulih_membership_updated"));
       }
       return !error;
     }
@@ -434,7 +441,7 @@ export async function checkAndExpireUserMembership(userId: string): Promise<bool
     }
 
     if (typeof window !== "undefined") {
-      window.dispatchEvent(new Event("teman_pulih_membership_updated"));
+      window.dispatchEvent(new Event("batin_pulih_membership_updated"));
     }
     return true;
   } catch (e) {
@@ -557,8 +564,8 @@ export async function activateUserTierAndMembership(
     }
 
     if (typeof window !== "undefined") {
-      window.dispatchEvent(new Event("teman_pulih_membership_updated"));
-      window.dispatchEvent(new Event("teman_pulih_user_history_updated"));
+      window.dispatchEvent(new Event("batin_pulih_membership_updated"));
+      window.dispatchEvent(new Event("batin_pulih_user_history_updated"));
     }
   } else if (txn.item_type === "consultation_1on1" && txn.reference_id) {
     await supabase
@@ -567,14 +574,14 @@ export async function activateUserTierAndMembership(
       .eq("id", txn.reference_id);
 
     try {
-      const localStr = localStorage.getItem("teman_pulih_consultation_bookings");
+      const localStr = localStorage.getItem("batin_pulih_consultation_bookings");
       if (localStr) {
         const parsed = JSON.parse(localStr);
         if (Array.isArray(parsed)) {
           const updated = parsed.map((b: any) =>
             b.id === txn.reference_id || b.id === `bk_${txn.reference_id}` ? { ...b, payment_status: "paid" } : b
           );
-          localStorage.setItem("teman_pulih_consultation_bookings", JSON.stringify(updated));
+          localStorage.setItem("batin_pulih_consultation_bookings", JSON.stringify(updated));
         }
       }
     } catch (e) {
@@ -582,7 +589,7 @@ export async function activateUserTierAndMembership(
     }
 
     if (typeof window !== "undefined") {
-      window.dispatchEvent(new Event("teman_pulih_user_history_updated"));
+      window.dispatchEvent(new Event("batin_pulih_user_history_updated"));
     }
   }
 }
@@ -619,7 +626,7 @@ export async function syncLatestUserMembership(userId: string): Promise<boolean>
     }
 
     try {
-      const localTxStr = typeof window !== "undefined" ? localStorage.getItem("teman_pulih_transactions") : null;
+      const localTxStr = typeof window !== "undefined" ? localStorage.getItem("batin_pulih_transactions") : null;
       if (localTxStr) {
         const parsed = JSON.parse(localTxStr);
         if (Array.isArray(parsed)) {
@@ -668,14 +675,14 @@ export async function syncLatestUserMembership(userId: string): Promise<boolean>
           .eq("id", matchingPending.id);
 
         try {
-          const localTxStr = typeof window !== "undefined" ? localStorage.getItem("teman_pulih_transactions") : null;
+          const localTxStr = typeof window !== "undefined" ? localStorage.getItem("batin_pulih_transactions") : null;
           if (localTxStr) {
             const parsed = JSON.parse(localTxStr);
             if (Array.isArray(parsed)) {
               const updated = parsed.map((t: any) =>
                 t.id === matchingPending.id ? { ...t, status: "paid", paid_at: paidAt } : t
               );
-              localStorage.setItem("teman_pulih_transactions", JSON.stringify(updated));
+              localStorage.setItem("batin_pulih_transactions", JSON.stringify(updated));
             }
           }
         } catch {}
@@ -804,7 +811,7 @@ export async function validateAndCompleteMayarTransaction(
     // Fallback: check localStorage
     if (!txn) {
       try {
-        const localTxStr = typeof window !== "undefined" ? localStorage.getItem("teman_pulih_transactions") : null;
+        const localTxStr = typeof window !== "undefined" ? localStorage.getItem("batin_pulih_transactions") : null;
         if (localTxStr) {
           const parsed = JSON.parse(localTxStr);
           txn = parsed.find(
@@ -921,7 +928,7 @@ export async function validateAndCompleteMayarTransaction(
     const txIdentifier = txn.id || targetMayarPaymentId || txId;
     if (txIdentifier) {
       const msg = txn.item_type === "consultation_1on1"
-        ? "✅ Pembayaran Konsultasi Privat berhasil! Tim Teman Pulih akan menghubungi kamu via WhatsApp."
+        ? "✅ Pembayaran Konsultasi Privat berhasil! Tim Batin Pulih akan menghubungi kamu via WhatsApp."
         : "🎉 Pembayaran Berhasil Terkonfirmasi! Status membership kamu telah aktif.";
       notifyPaymentSuccessOnce(txIdentifier, msg);
     }
@@ -929,7 +936,7 @@ export async function validateAndCompleteMayarTransaction(
 
     // 5. Update local storage transaction cache
     try {
-      const localTxStr = typeof window !== "undefined" ? localStorage.getItem("teman_pulih_transactions") : null;
+      const localTxStr = typeof window !== "undefined" ? localStorage.getItem("batin_pulih_transactions") : null;
       if (localTxStr) {
         const parsed = JSON.parse(localTxStr);
         if (Array.isArray(parsed)) {
@@ -938,7 +945,7 @@ export async function validateAndCompleteMayarTransaction(
               ? { ...t, status: "paid", paid_at: paidAt }
               : t
           );
-          localStorage.setItem("teman_pulih_transactions", JSON.stringify(updated));
+          localStorage.setItem("batin_pulih_transactions", JSON.stringify(updated));
         }
       }
     } catch (e) {
@@ -946,8 +953,8 @@ export async function validateAndCompleteMayarTransaction(
     }
 
     if (typeof window !== "undefined") {
-      window.dispatchEvent(new Event("teman_pulih_user_history_updated"));
-      window.dispatchEvent(new Event("teman_pulih_membership_updated"));
+      window.dispatchEvent(new Event("batin_pulih_user_history_updated"));
+      window.dispatchEvent(new Event("batin_pulih_membership_updated"));
     }
 
     return txn;

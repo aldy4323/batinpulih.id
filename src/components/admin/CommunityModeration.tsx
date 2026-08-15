@@ -270,7 +270,7 @@ export function CommunityModeration() {
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 pb-3">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-xs text-foreground">
-                      {post.profiles?.full_name || "Pengguna Teman Pulih"}
+                      {post.profiles?.full_name || "Pengguna Batin Pulih"}
                     </span>
                     <span className="text-[11px] text-muted-foreground">
                       ({post.profiles?.email || "No Email"})
@@ -390,7 +390,7 @@ export function CommunityModeration() {
                       </label>
                       <Textarea
                         rows={3}
-                        placeholder="Tulis pesan penguatan atau tanggapan resmi dari Admin Teman Pulih…"
+                        placeholder="Tulis pesan penguatan atau tanggapan resmi dari Admin Batin Pulih…"
                         value={replyTextMap[post.id] || ""}
                         onChange={(e) =>
                           setReplyTextMap((prev) => ({ ...prev, [post.id]: e.target.value }))

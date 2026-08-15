@@ -70,7 +70,7 @@ export function UserTransactionHistory() {
       qc.invalidateQueries({ queryKey: ["user-combined-history", user.id] });
     };
 
-    window.addEventListener("teman_pulih_user_history_updated", handleRefresh);
+    window.addEventListener("batin_pulih_user_history_updated", handleRefresh);
     window.addEventListener("storage", handleRefresh);
 
     // Supabase Realtime Subscriptions
@@ -103,7 +103,7 @@ export function UserTransactionHistory() {
       .subscribe();
 
     return () => {
-      window.removeEventListener("teman_pulih_user_history_updated", handleRefresh);
+      window.removeEventListener("batin_pulih_user_history_updated", handleRefresh);
       window.removeEventListener("storage", handleRefresh);
       supabase.removeChannel(txChannel);
       supabase.removeChannel(bkChannel);
@@ -251,7 +251,7 @@ export function UserTransactionHistory() {
 
       // 3. Fallback / Merge with Local Storage
       try {
-        const localTxStr = localStorage.getItem("teman_pulih_transactions");
+        const localTxStr = localStorage.getItem("batin_pulih_transactions");
         if (localTxStr) {
           const parsed = JSON.parse(localTxStr);
           if (Array.isArray(parsed)) {
@@ -302,7 +302,7 @@ export function UserTransactionHistory() {
         if (itemType === "consultation_1on1") {
           notifyPaymentSuccessOnce(
             updated.id || txId,
-            "✅ Pembayaran Konsultasi LUNAS! Tim Teman Pulih akan segera menghubungi kamu via WhatsApp."
+            "✅ Pembayaran Konsultasi LUNAS! Tim Batin Pulih akan segera menghubungi kamu via WhatsApp."
           );
         } else {
           notifyPaymentSuccessOnce(
@@ -360,7 +360,7 @@ export function UserTransactionHistory() {
         itemType: item.itemType,
         referenceId: refId,
         amount: item.amount,
-        customerName: profile?.full_name || user.email || "Pelanggan Teman Pulih",
+        customerName: profile?.full_name || user.email || "Pelanggan Batin Pulih",
         customerEmail: user.email || "",
         customerPhone: item.phone || "081234567890",
         isRetry: true,
@@ -397,14 +397,14 @@ export function UserTransactionHistory() {
         }
 
         try {
-          const localTxStr = localStorage.getItem("teman_pulih_transactions");
+          const localTxStr = localStorage.getItem("batin_pulih_transactions");
           if (localTxStr) {
             const parsed = JSON.parse(localTxStr);
             if (Array.isArray(parsed)) {
               const updated = parsed.map((t: any) =>
                 t.id === item.id ? { ...t, status: "cancelled" } : t
               );
-              localStorage.setItem("teman_pulih_transactions", JSON.stringify(updated));
+              localStorage.setItem("batin_pulih_transactions", JSON.stringify(updated));
             }
           }
         } catch (e) {
@@ -423,7 +423,7 @@ export function UserTransactionHistory() {
       }
 
       toast.success("Pesanan berhasil dibatalkan.");
-      window.dispatchEvent(new Event("teman_pulih_user_history_updated"));
+      window.dispatchEvent(new Event("batin_pulih_user_history_updated"));
       qc.invalidateQueries({ queryKey: ["user-combined-history", user?.id] });
       qc.invalidateQueries({ queryKey: ["admin-transactions"] });
     } catch (err: any) {
@@ -702,7 +702,7 @@ export function UserTransactionHistory() {
                               }`}
                             >
                               {isContactedWa
-                                ? `🗓️ Tim Teman Pulih Sudah Menghubungi Kamu!`
+                                ? `🗓️ Tim Batin Pulih Sudah Menghubungi Kamu!`
                                 : `✅ Pembayaran "${item.title}" Sudah Diterima!`}
                             </p>
                             <p
@@ -714,7 +714,7 @@ export function UserTransactionHistory() {
                             >
                               {isContactedWa
                                 ? "Pastikan kamu sudah mendapatkan konfirmasi jadwal sesi konsultasinya. Bersiaplah untuk sesi pemulihan yang bermakna! 💚"
-                                : "Kami pihak dari Teman Pulih akan menghubungi kamu lewat WhatsApp. Pastikan nomor WhatsApp kamu aktif dan dapat dihubungi."}
+                                : "Kami pihak dari Batin Pulih akan menghubungi kamu lewat WhatsApp. Pastikan nomor WhatsApp kamu aktif dan dapat dihubungi."}
                             </p>
                           </div>
                         </div>

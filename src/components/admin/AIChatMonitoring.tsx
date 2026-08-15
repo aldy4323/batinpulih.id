@@ -172,8 +172,8 @@ export function AIChatMonitoring() {
   // Re-fetch messages immediately on realtime update event
   useEffect(() => {
     const handleUpdate = () => void refetchMessages();
-    window.addEventListener("teman_pulih_ai_chat_updated", handleUpdate);
-    return () => window.removeEventListener("teman_pulih_ai_chat_updated", handleUpdate);
+    window.addEventListener("batin_pulih_ai_chat_updated", handleUpdate);
+    return () => window.removeEventListener("batin_pulih_ai_chat_updated", handleUpdate);
   }, [refetchMessages]);
 
   return (

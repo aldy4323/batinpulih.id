@@ -41,12 +41,9 @@ import {
 export const Route = createFileRoute("/_authenticated/discovery")({
   head: () => ({
     meta: [
-      { title: "Penemuan Materi & Panduan Healing — Teman Pulih" },
-      {
-        name: "description",
-        content: "Temukan materi pemulihan, panduan emosional, audio penenangan, dan jawaban krisis rumah tangga dengan cepat.",
-      },
-      { property: "og:title", content: "Penemuan Materi & Panduan Healing — Teman Pulih" },
+      { title: "Penemuan Materi & Panduan Healing — batinpulih.id" },
+      { name: "description", content: "Pilih dari 3 cara praktis menemukan artikel & panduan emosional." },
+      { property: "og:title", content: "Penemuan Materi & Panduan Healing — batinpulih.id" },
       { property: "og:description", content: "Temukan jawaban & langkah pemulihan emosional Anda secara intuitif." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -473,7 +470,7 @@ function ContentDiscoveryPage() {
               {/* Popular Question Cards */}
               <div className="space-y-3">
                 <h3 className="font-display text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  Pertanyaan Populer Pengguna Teman Pulih
+                  Pertanyaan Populer Pengguna Batin Pulih
                 </h3>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -521,7 +518,7 @@ function ContentDiscoveryPage() {
                       Memuat materi jawaban...
                     </div>
                   ) : !questionMaterialsQuery.data?.length ? (
-                    <EmptyState message="Belum ada jawaban artikel khusus untuk pertanyaan ini. Anda dapat berkonsultasi langsung dengan Konselor AI Teman Pulih." />
+                    <EmptyState message="Belum ada jawaban artikel khusus untuk pertanyaan ini. Anda dapat berkonsultasi langsung dengan Konselor AI Batin Pulih." />
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                       {questionMaterialsQuery.data.map((mat) => (
@@ -599,7 +596,7 @@ function ContentDiscoveryPage() {
 
             <div className="pt-4 border-t border-border/60 flex items-center justify-between">
               <span className="text-[11px] text-muted-foreground flex items-center gap-1">
-                <ShieldCheck className="h-3.5 w-3.5 text-primary" /> Terenkripsi & Didukung oleh Teman Pulih
+                <ShieldCheck className="h-3.5 w-3.5 text-primary" /> Terenkripsi & Didukung oleh batinpulih.id
               </span>
               <Button size="sm" onClick={() => setActiveMaterial(null)} className="rounded-2xl text-xs font-bold">
                 Tutup Panduan

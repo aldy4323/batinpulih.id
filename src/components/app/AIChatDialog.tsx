@@ -14,10 +14,49 @@ interface AIChatDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
+function FormattedMessageContent({ content }: { content: string }) {
+  if (!content) return null;
+  const parts: React.ReactNode[] = [];
+  const regex = /(\*\*[\s\S]+?\*\*|\*[\s\S]+?\*)/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = regex.exec(content)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(content.substring(lastIndex, match.index));
+    }
+
+    const matchedStr = match[0];
+    if (matchedStr.startsWith("**") && matchedStr.endsWith("**") && matchedStr.length >= 4) {
+      parts.push(
+        <strong key={match.index} className="font-semibold text-foreground dark:text-foreground">
+          {matchedStr.slice(2, -2)}
+        </strong>
+      );
+    } else if (matchedStr.startsWith("*") && matchedStr.endsWith("*") && matchedStr.length >= 2) {
+      parts.push(
+        <em key={match.index} className="italic">
+          {matchedStr.slice(1, -1)}
+        </em>
+      );
+    } else {
+      parts.push(matchedStr);
+    }
+
+    lastIndex = regex.lastIndex;
+  }
+
+  if (lastIndex < content.length) {
+    parts.push(content.substring(lastIndex));
+  }
+
+  return <>{parts}</>;
+}
+
 const DEFAULT_WELCOME_MESSAGE: ChatMessage = {
   id: "welcome",
   sender: "assistant",
-  content: "Halo Sahabat, aku Teman Pulih AI — representasi digital dari Aldi Wonk Aksan (Professional Life Coach & Certified Clinical Hypnotherapist). Aku hadir 24/7 untuk mendampingi dan mendengarkan keluh kesahmu di ruang aman yang tenang tanpa penghakiman ini. 🌿\n\nBagaimana kondisi batin dan pikiranmu hari ini? Silakan ceritakan apa saja yang sedang membuat dadamu terasa berat atau sesak...",
+  content: "Halo Sahabat, aku **Batin Pulih AI**. Aku hadir 24/7 untuk mendampingi dan mendengarkan keluh kesahmu di ruang aman yang tenang. 🌿\n\nBagaimana kondisi batin dan pikiranmu hari ini? Silakan ceritakan apa saja yang sedang membuat dadamu terasa berat atau sesak...",
   created_at: new Date().toISOString(),
 };
 
@@ -271,7 +310,7 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
               >
                 <Trash2 className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Hapus</span>
               </Button>
-              {effectiveTier !== "premium" && (
+              {effectiveTier === "free" && (
                 <Button
                   variant="outline"
                   size="sm"
@@ -313,7 +352,7 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
                         : "bg-card border border-border/70 text-foreground rounded-tl-none shadow-sm"
                     }`}
                   >
-                    {m.content}
+                    <FormattedMessageContent content={m.content} />
                     {m.sender === "assistant" && m.id.startsWith("a-temp-") && (
                       <span className="inline-block ml-1 h-3.5 w-1.5 bg-primary animate-pulse rounded-xs align-middle" />
                     )}
@@ -341,7 +380,7 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
                 <p className="text-[11px] text-muted-foreground">
                   Sesi baru terbuka otomatis pada pukul <strong>00:01 WIB</strong> (dalam {resetInfo.formatted}).
                 </p>
-                {effectiveTier !== "premium" && (
+                {effectiveTier === "free" && (
                   <Button
                     size="sm"
                     onClick={() => {
@@ -397,7 +436,7 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
             Sesi baru akan otomatis terbuka kembali pada pukul <strong>00:01 WIB</strong> (dalam <strong>{resetInfo.formatted}</strong>).
           </DialogDescription>
           <div className="mt-6 flex flex-col gap-2">
-            {effectiveTier !== "premium" && (
+            {effectiveTier === "free" && (
               <Button
                 onClick={() => {
                   setLimitModalOpen(false);

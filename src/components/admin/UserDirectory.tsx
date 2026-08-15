@@ -196,8 +196,8 @@ export function UserDirectory() {
     }
 
     toast.success(`Status keanggotaan ${user.email || user.full_name || "pengguna"} diubah ke ${nextTier.toUpperCase()}${nextExpiry ? ` (aktif ${durationDays} hari)` : ""}`);
-    window.dispatchEvent(new Event("teman_pulih_user_history_updated"));
-    window.dispatchEvent(new Event("teman_pulih_membership_updated"));
+    window.dispatchEvent(new Event("batin_pulih_user_history_updated"));
+    window.dispatchEvent(new Event("batin_pulih_membership_updated"));
     qc.invalidateQueries({ queryKey: ["admin-user-directory"] });
     qc.invalidateQueries({ queryKey: ["admin-transactions"] });
     qc.invalidateQueries({ queryKey: ["user-combined-history"] });
