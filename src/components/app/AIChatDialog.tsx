@@ -145,7 +145,7 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
     const activeEmail = user?.email || profile?.email || undefined;
     const activeName = profile?.full_name || user?.user_metadata?.full_name || (user?.email ? user.email.split("@")[0] : undefined);
 
-    if (currentDailyCount >= sessionLimit) {
+    if (currentDailyCount >= sessionLimit && !isSessionRunning) {
       setLimitModalOpen(true);
       return;
     }

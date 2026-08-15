@@ -157,27 +157,6 @@ export async function checkAndIncrementDailyChatLimit(userId: string): Promise<{
     let currentCount = profile.daily_chat_count || 0;
     let lastResetIso = profile.last_chat_reset || "";
 
-    // Reset if new day in WIB
-    if (isNewDayWIB(lastResetIso)) {
-      currentCount = 0;
-      lastResetIso = nowIso;
-      await supabase
-        .from("profiles")
-        .update({ daily_chat_count: 0, last_chat_reset: nowIso, session_started_at: null })
-        .eq("id", userId);
-    }
-
-    const limit = getSessionLimit(currentTier);
-
-    // If session_started_at is set, ensure daily_chat_count in DB is at least 1 for this active session
-    if (profile.session_started_at && currentCount === 0) {
-      currentCount = 1;
-      await supabase
-        .from("profiles")
-        .update({ daily_chat_count: 1 })
-        .eq("id", userId);
-    }
-
     // Check if user currently has an unexpired active session running
     let isSessionActive = false;
     if (profile.session_started_at) {
@@ -185,13 +164,31 @@ export async function checkAndIncrementDailyChatLimit(userId: string): Promise<{
       if (remainingSecs > 0) {
         isSessionActive = true;
       } else {
-        // Session expired, clear session_started_at
+        // Session expired, clear session_started_at and increment completed session count
+        currentCount = currentCount + 1;
         await supabase
           .from("profiles")
-          .update({ session_started_at: null })
+          .update({ session_started_at: null, daily_chat_count: currentCount })
           .eq("id", userId);
       }
     }
+
+    // Reset if new day in WIB
+    if (isNewDayWIB(lastResetIso)) {
+      currentCount = 0;
+      lastResetIso = nowIso;
+      // If a session is currently active, preserve session_started_at so live chat isn't cut short
+      await supabase
+        .from("profiles")
+        .update({
+          daily_chat_count: 0,
+          last_chat_reset: nowIso,
+          ...(isSessionActive ? {} : { session_started_at: null }),
+        })
+        .eq("id", userId);
+    }
+
+    const limit = getSessionLimit(currentTier);
 
     // If an active session is currently running, allowed = true
     if (isSessionActive) {
@@ -236,7 +233,7 @@ export async function startConsultationSession(userId: string): Promise<void> {
   try {
     const { data: profile } = await supabase
       .from("profiles")
-      .select("daily_chat_count, last_chat_reset, session_started_at")
+      .select("daily_chat_count, last_chat_reset")
       .eq("id", userId)
       .single();
 
@@ -247,14 +244,11 @@ export async function startConsultationSession(userId: string): Promise<void> {
       currentCount = 0;
     }
 
-    // Ensure count increases if not already counted for this session
-    const nextCount = profile?.session_started_at ? Math.max(1, currentCount) : currentCount + 1;
-
     await supabase
       .from("profiles")
       .update({
         session_started_at: new Date().toISOString(),
-        daily_chat_count: nextCount,
+        daily_chat_count: currentCount,
         last_chat_reset: new Date().toISOString(),
       })
       .eq("id", userId);
@@ -263,13 +257,36 @@ export async function startConsultationSession(userId: string): Promise<void> {
   }
 }
 
-/** End session — clear session_started_at */
-export async function endConsultationSession(userId: string, _currentCount?: number): Promise<void> {
+/** End session — clear session_started_at and increment completed session count */
+export async function endConsultationSession(userId: string, currentCount?: number): Promise<void> {
   try {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("daily_chat_count, last_chat_reset, session_started_at")
+      .eq("id", userId)
+      .single();
+
+    let nextCount = 0;
+    const sessionStart = profile?.session_started_at;
+    const threshold = getMostRecentResetThresholdWIB().getTime();
+
+    // If session was started before today's 00:01 WIB reset (i.e. yesterday),
+    // it belongs to yesterday, so today's daily count resets to 0 (fresh start for today).
+    const isStartedBeforeTodayReset = sessionStart ? new Date(sessionStart).getTime() < threshold : false;
+
+    if (isStartedBeforeTodayReset) {
+      nextCount = 0;
+    } else {
+      const dbCount = profile?.daily_chat_count || 0;
+      nextCount = Math.max(dbCount + 1, (currentCount || 0) + 1);
+    }
+
     await supabase
       .from("profiles")
       .update({
         session_started_at: null,
+        daily_chat_count: nextCount,
+        last_chat_reset: new Date().toISOString(),
       })
       .eq("id", userId);
   } catch (err) {

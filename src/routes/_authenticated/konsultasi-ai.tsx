@@ -41,6 +41,7 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   sendAIChatMessage,
   getRemainingResetTime,
+  getMostRecentResetThresholdWIB,
   isNewDayWIB,
   getSessionLimit,
   getSessionDurationMinutes,
@@ -184,22 +185,68 @@ function KonsultasiAIPage() {
   const [sessionSecondsLeft, setSessionSecondsLeft] = useState<number>(sessionDurationMin * 60);
   const [sessionEnded, setSessionEnded] = useState(false);          // time expired flag
 
+  const remainingSessionSecs = profile?.session_started_at
+    ? getSessionSecondsRemaining(profile.session_started_at, effectiveTier)
+    : 0;
+  const isSessionStillActiveInDb = remainingSessionSecs > 0;
   const isResetNeeded = isNewDayWIB(profile?.last_chat_reset);
-  const dbDailyCount = isResetNeeded ? 0 : (profile?.daily_chat_count || 0);
-  const effectiveSessionStartedAt = isResetNeeded ? null : profile?.session_started_at;
-  // If user has session_started_at set, current session counts as 1 used session today
-  const currentDailyCount = effectiveSessionStartedAt ? Math.max(1, dbDailyCount) : dbDailyCount;
-  const remainingSessions = Math.max(0, sessionLimit - currentDailyCount);
-  const isSessionRunning = sessionActive && !sessionEnded;
-  const isQuotaExhausted = remainingSessions <= 0 && !sessionActive;
+
+  const dbDailyCount = isResetNeeded && !isSessionStillActiveInDb ? 0 : (profile?.daily_chat_count || 0);
+  const currentDailyCount = dbDailyCount;
+  const effectiveSessionStartedAt = isSessionStillActiveInDb
+    ? profile?.session_started_at
+    : (isResetNeeded ? null : profile?.session_started_at);
+
+  // Detect whether profile has an unexpired active session running in DB
+  const isDbSessionActive = Boolean(
+    effectiveSessionStartedAt &&
+    getSessionSecondsRemaining(effectiveSessionStartedAt, effectiveTier) > 0
+  );
+
+  // Session is running if state indicates active OR DB session is running, and not ended
+  const isSessionRunning = (sessionActive || isDbSessionActive) && !sessionEnded;
+
+  // The current session number being conducted or started
+  const currentSessionNumber = useMemo(() => {
+    return Math.min(dbDailyCount + 1, sessionLimit);
+  }, [dbDailyCount, sessionLimit]);
+
+  // Remaining new sessions available today
+  const remainingSessions = Math.max(0, sessionLimit - dbDailyCount);
+
+  // Quota is exhausted ONLY if user completed their daily limit AND no session is running!
+  const isQuotaExhausted = dbDailyCount >= sessionLimit && !isSessionRunning;
 
   const resetInfo = getRemainingResetTime(profile?.last_chat_reset);
 
   useEffect(() => {
-    if (isResetNeeded && user?.id) {
+    if (isResetNeeded && !isSessionStillActiveInDb && user?.id) {
       void refresh();
     }
-  }, [isResetNeeded, user?.id, refresh]);
+  }, [isResetNeeded, isSessionStillActiveInDb, user?.id, refresh]);
+
+  // Midnight (00:01 WIB) reset notification & background sync listener
+  const resetNotifiedRef = useRef<string | null>(null);
+  useEffect(() => {
+    const checkMidnightWIB = setInterval(() => {
+      if (!profile?.last_chat_reset) return;
+      const needsReset = isNewDayWIB(profile.last_chat_reset);
+      const thresholdIso = getMostRecentResetThresholdWIB().toISOString();
+
+      if (needsReset && resetNotifiedRef.current !== thresholdIso) {
+        resetNotifiedRef.current = thresholdIso;
+        toast.info(
+          "✨ Hari baru telah tiba (00:01 WIB)! Kuota harian Anda telah diperbarui. Sesi live chat saat ini tetap berlanjut hingga durasi selesai.",
+          { duration: 8000 }
+        );
+        if (user?.id) {
+          void refresh();
+        }
+      }
+    }, 10000);
+
+    return () => clearInterval(checkMidnightWIB);
+  }, [profile?.last_chat_reset, user?.id, refresh]);
 
   // Modals
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -248,9 +295,9 @@ function KonsultasiAIPage() {
   const isSendingRef = useRef(false);
   const hasWarned5MinRef = useRef(false);
 
-  // Initialize welcome message (without session counter until profile loads)
+  // Initialize welcome message
   useEffect(() => {
-    const welcome = buildWelcomeMessage(effectiveTier, currentDailyCount + 1, sessionLimit);
+    const welcome = buildWelcomeMessage(effectiveTier, currentSessionNumber, sessionLimit);
     setMessages([welcome]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [effectiveTier, sessionLimit]);
@@ -349,9 +396,12 @@ function KonsultasiAIPage() {
           setSessionActive(false);
           setActiveSessionId(null, user.id);
         } else if (!storedMsgs || storedMsgs.length === 0) {
-          setSessionActive(false);
-          setSessionEnded(false);
-          const welcome = buildWelcomeMessage(effectiveTier, currentDailyCount + 1, sessionLimit);
+          if (!isRunning) {
+            setSessionActive(false);
+            setSessionEnded(false);
+          }
+          const sessionNum = isRunning ? Math.min(Math.max(1, dbDailyCount), sessionLimit) : Math.min(dbDailyCount + 1, sessionLimit);
+          const welcome = buildWelcomeMessage(effectiveTier, sessionNum, sessionLimit);
           setMessages([welcome]);
         }
       } catch (e) {
@@ -369,10 +419,11 @@ function KonsultasiAIPage() {
       setSessionActive(false);
       setSessionEnded(false);
       hasWarned5MinRef.current = false;
-      const welcome = buildWelcomeMessage(effectiveTier, currentDailyCount + 1, sessionLimit);
+      const sessionNum = Math.min(dbDailyCount + 1, sessionLimit);
+      const welcome = buildWelcomeMessage(effectiveTier, sessionNum, sessionLimit);
       setMessages([welcome]);
     }
-  }, [user?.id, profile?.session_started_at, effectiveTier, currentDailyCount, sessionLimit]);
+  }, [user?.id, profile?.session_started_at, effectiveTier, dbDailyCount, sessionLimit]);
 
   useEffect(() => {
     void loadActiveSession();
@@ -627,7 +678,7 @@ function KonsultasiAIPage() {
     setSessionSecondsLeft(sessionDurationMin * 60);
     sessionEndedRef.current = false;
     hasWarned5MinRef.current = false;
-    const welcome = buildWelcomeMessage(effectiveTier, currentDailyCount + 1, sessionLimit);
+    const welcome = buildWelcomeMessage(effectiveTier, currentSessionNumber, sessionLimit);
     setMessages([welcome]);
     setSessionOpeningModal(true);
   };
@@ -643,10 +694,10 @@ function KonsultasiAIPage() {
     sessionEndedRef.current = false;
     hasWarned5MinRef.current = false;
     if (user?.id) {
-      await endConsultationSession(user.id, currentDailyCount);
+      await endConsultationSession(user.id, dbDailyCount);
       await refresh();
     }
-    const welcome = buildWelcomeMessage(effectiveTier, currentDailyCount + 1, sessionLimit);
+    const welcome = buildWelcomeMessage(effectiveTier, currentSessionNumber, sessionLimit);
     setMessages([welcome]);
     setDeleteModalOpen(false);
     toast.success("Percakapan sesi ini berhasil dihapus.");
@@ -700,7 +751,7 @@ function KonsultasiAIPage() {
     if (sessionId === targetSessionId) {
       setActiveSessionId(null, user?.id);
       setSessionId(undefined);
-      const welcome = buildWelcomeMessage(effectiveTier, currentDailyCount + 1, sessionLimit);
+      const welcome = buildWelcomeMessage(effectiveTier, currentSessionNumber, sessionLimit);
       setMessages([welcome]);
     }
     setDeletingSessionId(null);
@@ -883,16 +934,24 @@ function KonsultasiAIPage() {
 
         {/* Workspace Secondary Status Strip (Quota, Timer & Plan) */}
         <div className="px-2.5 sm:px-4 py-1 sm:py-1.5 bg-muted/30 border-b border-border/50 backdrop-blur flex items-center justify-between gap-1.5 shrink-0 text-[11px] sm:text-xs text-muted-foreground overflow-hidden">
-          {/* Quota Badge */}
+          {/* Quota & Session Badge */}
           <div className="flex items-center gap-1 min-w-0">
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-background/90 border border-border/70 text-[10px] sm:text-[11px] font-medium text-foreground shadow-2xs truncate">
               <Clock className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-primary shrink-0" />
               <span className="truncate">
-                <span className="hidden sm:inline">Sisa Sesi Hari Ini: </span>
-                <span className="sm:hidden">Sisa: </span>
-                <strong className={isQuotaExhausted ? "text-rose-600" : "text-primary"}>
-                  {remainingSessions}/{sessionLimit}
-                </strong>
+                {isSessionRunning ? (
+                  <span>
+                    Sesi <strong className="text-primary">{currentSessionNumber}/{sessionLimit}</strong> Aktif
+                  </span>
+                ) : (
+                  <span>
+                    <span className="hidden sm:inline">Sisa Sesi Hari Ini: </span>
+                    <span className="sm:hidden">Sisa: </span>
+                    <strong className={isQuotaExhausted ? "text-rose-600" : "text-primary"}>
+                      {remainingSessions}/{sessionLimit}
+                    </strong>
+                  </span>
+                )}
               </span>
             </span>
           </div>
