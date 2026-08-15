@@ -12,6 +12,7 @@ export const Route = createFileRoute("/_authenticated/mentoring")({
     meta: [
       { title: "Private 1-on-1 Konsultasi — batinpulih.id" },
       { name: "description", content: "Pendampingan privat 1-on-1 bersama Certified Coach & Clinical Hypnotherapist Batin Pulih." },
+      { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "Private 1-on-1 Konsultasi — batinpulih.id" },
       { property: "og:description", content: "Pendampingan privat untuk pemulihan yang lebih dalam." },
       { property: "og:type", content: "website" },

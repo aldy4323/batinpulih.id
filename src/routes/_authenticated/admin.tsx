@@ -25,6 +25,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
         name: "description",
         content: "Panel kelola konten, direktori pengguna, leads konseling privat, dan moderasi komunitas batinpulih.id.",
       },
+      { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "Panel Admin (Back-Office) — batinpulih.id" },
       { property: "og:description", content: "Back-office pengelola & coach batinpulih.id." },
       { property: "og:type", content: "website" },

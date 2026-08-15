@@ -1,8 +1,26 @@
+# robots.txt for batinpulih.id
+
+User-agent: *
+Allow: /
+Allow: /auth
+Disallow: /api/
+Disallow: /_authenticated/
+Disallow: /admin/
+Disallow: /pengaturan/
+
 User-agent: Googlebot
 Allow: /
+Disallow: /api/
+Disallow: /_authenticated/
+Disallow: /admin/
+Disallow: /pengaturan/
 
 User-agent: Bingbot
 Allow: /
+Disallow: /api/
+Disallow: /_authenticated/
+Disallow: /admin/
+Disallow: /pengaturan/
 
 User-agent: Twitterbot
 Allow: /
@@ -10,5 +28,5 @@ Allow: /
 User-agent: facebookexternalhit
 Allow: /
 
-User-agent: *
-Allow: /
+# Sitemap Reference
+Sitemap: https://batinpulih.id/sitemap.xml

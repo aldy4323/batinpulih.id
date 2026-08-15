@@ -100,6 +100,7 @@ export const Route = createFileRoute("/_authenticated/booking-konsultasi")({
         content:
           "Isi formulir booking konsultasi privat 1-on-1 bersama batinpulih.id.",
       },
+      { name: "robots", content: "noindex, nofollow" },
       {
         property: "og:title",
         content: "Booking Konsultasi — batinpulih.id",

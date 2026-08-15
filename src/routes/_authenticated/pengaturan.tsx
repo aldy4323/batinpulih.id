@@ -18,6 +18,7 @@ export const Route = createFileRoute("/_authenticated/pengaturan")({
     meta: [
       { title: "Pengaturan Akun & PIN — batinpulih.id" },
       { name: "description", content: "Atur nama panggilan, kata sandi, dan PIN 4-digit yang mengunci jurnal emosimu." },
+      { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "Pengaturan Akun & PIN — batinpulih.id" },
       { property: "og:description", content: "Kelola akun dan kunci privasi jurnalmu." },
       { property: "og:type", content: "website" },

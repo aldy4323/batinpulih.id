@@ -89,10 +89,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content" },
       { title: "batinpulih.id — Ruang Aman Pemulihan Emosional untuk Perempuan" },
       { name: "description", content: "Jurnal emosi terstruktur, SOS pertolongan pertama panik 24/7, dan 7-Day Healing Path. Aman, privat, dan terenkripsi." },
+      { name: "keywords", content: "kesehatan mental perempuan, jurnal emosi terstruktur, sos panik 24/7, pemulihan luka batin, konseling ai, healing path, batin pulih, pertolongan pertama cemas" },
       { name: "author", content: "batinpulih.id" },
+      { name: "theme-color", content: "#0d9488" },
       { property: "og:title", content: "batinpulih.id — Ruang Aman Pemulihan Emosional untuk Perempuan" },
       { property: "og:description", content: "Jurnal emosi terstruktur, SOS pertolongan pertama panik 24/7, dan 7-Day Healing Path. Aman, privat, dan terenkripsi." },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://batinpulih.id/" },
+      { property: "og:site_name", content: "batinpulih.id" },
+      { property: "og:locale", content: "id_ID" },
       { property: "og:image", content: "https://batinpulih.id/og-image.png" },
       { property: "og:image:secure_url", content: "https://batinpulih.id/og-image.png" },
       { property: "og:image:type", content: "image/png" },
@@ -105,6 +110,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:image", content: "https://batinpulih.id/og-image.png" },
     ],
     links: [
+      { rel: "canonical", href: "https://batinpulih.id/" },
       {
         rel: "stylesheet",
         href: appCss,
@@ -125,7 +131,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="id">
       <head>
         <HeadContent />
       </head>

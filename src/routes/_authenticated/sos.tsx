@@ -11,6 +11,7 @@ export const Route = createFileRoute("/_authenticated/sos")({
     meta: [
       { title: "SOS Penenangan Panik — batinpulih.id" },
       { name: "description", content: "Teknik 4-7-8 interaktif & grounding audio saat serangan panik." },
+      { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "SOS Penenangan Panik — batinpulih.id" },
       { property: "og:description", content: "Panduan nafas 4-7-8 dan audio penenang kapan pun kamu butuh." },
       { property: "og:type", content: "website" },

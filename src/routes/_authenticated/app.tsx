@@ -16,6 +16,7 @@ export const Route = createFileRoute("/_authenticated/app")({
     meta: [
       { title: "Beranda Pemulihan — batinpulih.id" },
       { name: "description", content: "Dashboard harian: SOS penenangan, jurnal emosi, dan progres pemulihanmu." },
+      { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "Beranda Pemulihan — batinpulih.id" },
       { property: "og:description", content: "Dashboard harian pemulihan emosional kamu." },
       { property: "og:type", content: "website" },

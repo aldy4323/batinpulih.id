@@ -16,6 +16,10 @@ export const Route = createFileRoute("/reset-password")({
     meta: [
       { title: "Atur Ulang Kata Sandi — batinpulih.id" },
       { name: "description", content: "Buat kata sandi baru untuk akun batinpulih.id kamu." },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+    links: [
+      { rel: "canonical", href: "https://batinpulih.id/reset-password" },
     ],
   }),
   component: ResetPasswordPage,

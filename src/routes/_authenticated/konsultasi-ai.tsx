@@ -67,6 +67,7 @@ export const Route = createFileRoute("/_authenticated/konsultasi-ai")({
     meta: [
       { title: "Konsultasi Life Coach & Psikolog AI — batinpulih.id" },
       { name: "description", content: "Sesi konseling interaktif 24/7 dengan pendekatan R.A.S.A." },
+      { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "Konsultasi Life Coach & Psikolog AI — batinpulih.id" },
       { property: "og:description", content: "Pendampingan emosional privat dan profesional 24/7." },
       { property: "og:type", content: "website" },

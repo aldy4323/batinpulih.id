@@ -29,6 +29,7 @@ export const Route = createFileRoute("/_authenticated/upgrade")({
     meta: [
       { title: "Upgrade Membership Premium — batinpulih.id" },
       { name: "description", content: "Pilih paket pemulihan emosional terbaik untuk akses konsultasi AI 24/7 tanpa batas, modul audio First Aid, dan komunitas privat." },
+      { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "Upgrade Membership Premium — batinpulih.id" },
       { property: "og:description", content: "Buka akses penuh fitur pemulihan emosional dan pendampingan AI tanpa batas." },
     ],

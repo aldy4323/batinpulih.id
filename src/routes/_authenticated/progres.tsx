@@ -9,6 +9,7 @@ export const Route = createFileRoute("/_authenticated/progres")({
     meta: [
       { title: "Progres Pemulihan — batinpulih.id" },
       { name: "description", content: "Grafik mood 30 hari dan perbandingan skor emosi." },
+      { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "Progres Pemulihan — batinpulih.id" },
       { property: "og:description", content: "Grafik tren emosi 30 hari terakhir." },
       { property: "og:type", content: "website" },

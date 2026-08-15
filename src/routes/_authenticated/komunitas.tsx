@@ -34,6 +34,7 @@ export const Route = createFileRoute("/_authenticated/komunitas")({
     meta: [
       { title: "Dinding Dukungan Komunitas — batinpulih.id" },
       { name: "description", content: "Ruang berbagi anonim antar perempuan yang sedang pulih. Saling menguatkan tanpa dihakimi." },
+      { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "Dinding Dukungan Komunitas — batinpulih.id" },
       { property: "og:description", content: "Ruang berbagi anonim yang saling menguatkan." },
       { property: "og:type", content: "website" },

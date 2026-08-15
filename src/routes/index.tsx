@@ -27,6 +27,8 @@ export const Route = createFileRoute("/")({
         content:
           "Jurnal emosi terstruktur, SOS pertolongan pertama panik 24/7, dan 7-Day Healing Path. Aman, privat, dan terenkripsi.",
       },
+      { name: "keywords", content: "kesehatan mental perempuan, jurnal emosi terstruktur, sos panik 24/7, pemulihan luka batin, konseling ai, healing path, batin pulih, pertolongan pertama cemas" },
+      { name: "robots", content: "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" },
       { property: "og:title", content: "batinpulih.id — Ruang Aman Pemulihan Emosional untuk Perempuan" },
       {
         property: "og:description",
@@ -34,13 +36,88 @@ export const Route = createFileRoute("/")({
           "Jurnal emosi terstruktur, SOS pertolongan pertama panik 24/7, dan 7-Day Healing Path. Aman, privat, dan terenkripsi.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://batinpulih.id/" },
+      { property: "og:site_name", content: "batinpulih.id" },
+      { property: "og:locale", content: "id_ID" },
       { property: "og:image", content: "https://batinpulih.id/og-image.png" },
       { property: "og:image:secure_url", content: "https://batinpulih.id/og-image.png" },
       { property: "og:image:type", content: "image/png" },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "batinpulih.id — Ruang Aman Pemulihan Emosional untuk Perempuan" },
+      { name: "twitter:description", content: "Jurnal emosi terstruktur, SOS pertolongan pertama panik 24/7, dan 7-Day Healing Path. Aman, privat, dan terenkripsi." },
       { name: "twitter:image", content: "https://batinpulih.id/og-image.png" },
+    ],
+    links: [
+      { rel: "canonical", href: "https://batinpulih.id/" },
+    ],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Organization",
+          "name": "batinpulih.id",
+          "alternateName": "Batin Pulih",
+          "url": "https://batinpulih.id",
+          "logo": "https://batinpulih.id/logo.png",
+          "description": "Ruang aman pemulihan emosional untuk perempuan dengan jurnal emosi terstruktur, pertolongan pertama SOS panik 24/7, dan 7-Day Healing Path.",
+          "sameAs": [
+            "https://batinpulih.id"
+          ]
+        }),
+      },
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "WebApplication",
+          "name": "batinpulih.id — Ruang Aman Pemulihan Emosional untuk Perempuan",
+          "url": "https://batinpulih.id",
+          "applicationCategory": "HealthApplication",
+          "operatingSystem": "All",
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "IDR"
+          },
+          "description": "Aplikasi pemulihan emosional privat dan terenkripsi untuk perempuan. Fitur jurnal emosi, konselor AI 24/7, SOS panik, dan path pemulihan 7 hari."
+        }),
+      },
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "Apa itu batinpulih.id?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "batinpulih.id adalah ruang aman pemulihan emosional khusus perempuan yang menyediakan jurnal emosi terstruktur (R.A.S.A), pertolongan pertama penenangan panik/cemas (SOS 24/7), modul pemulihan 7 hari, dan konseling AI pendamping."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Apakah data jurnal emosi dan privasi saya aman?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Sangat aman. Seluruh data jurnal dan percakapan dilindungi dengan enkripsi privat, opsi proteksi PIN 4-digit, serta otentikasi biometrik."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Apakah batinpulih.id dapat diakses secara gratis?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Ya, batinpulih.id menyediakan akses gratis untuk fitur dasar jurnal emosi, penenangan cepat SOS panik, dan penelusuran modul pemulihan."
+              }
+            }
+          ]
+        }),
+      },
     ],
   }),
   component: Landing,

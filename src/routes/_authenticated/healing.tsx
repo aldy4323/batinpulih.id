@@ -13,6 +13,7 @@ export const Route = createFileRoute("/_authenticated/healing")({
     meta: [
       { title: "7-Day Healing Path — batinpulih.id" },
       { name: "description", content: "Program 7 hari pemulihan luka batin & regulasi emosi." },
+      { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "7-Day Healing Path — batinpulih.id" },
       { property: "og:description", content: "Modul pemulihan terstruktur tujuh hari." },
       { property: "og:type", content: "website" },

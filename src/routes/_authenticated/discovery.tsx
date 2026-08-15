@@ -43,6 +43,7 @@ export const Route = createFileRoute("/_authenticated/discovery")({
     meta: [
       { title: "Penemuan Materi & Panduan Healing — batinpulih.id" },
       { name: "description", content: "Pilih dari 3 cara praktis menemukan artikel & panduan emosional." },
+      { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "Penemuan Materi & Panduan Healing — batinpulih.id" },
       { property: "og:description", content: "Temukan jawaban & langkah pemulihan emosional Anda secara intuitif." },
       { property: "og:type", content: "website" },

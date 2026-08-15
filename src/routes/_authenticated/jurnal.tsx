@@ -13,6 +13,7 @@ export const Route = createFileRoute("/_authenticated/jurnal")({
     meta: [
       { title: "Jurnal Emosi R.A.S.A — batinpulih.id" },
       { name: "description", content: "Metode terstruktur untuk mengenali, menerima, dan melepaskan emosi." },
+      { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "Jurnal Emosi R.A.S.A — batinpulih.id" },
       { property: "og:description", content: "Panduan menulis emosi empat langkah yang menenangkan." },
       { property: "og:type", content: "website" },

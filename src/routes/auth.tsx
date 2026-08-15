@@ -28,13 +28,19 @@ export const Route = createFileRoute("/auth")({
         content:
           "Masuk ke ruang aman batinpulih.id untuk jurnal emosi, SOS panik, dan Healing Path. Aman, privat, terenkripsi.",
       },
+      { name: "robots", content: "index, follow" },
       { property: "og:title", content: "Masuk atau Daftar — batinpulih.id" },
       {
         property: "og:description",
         content: "Ruang aman pemulihan emosional untuk perempuan. Jurnal, SOS panik, dan Healing Path.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://batinpulih.id/auth" },
+      { property: "og:site_name", content: "batinpulih.id" },
       { name: "twitter:card", content: "summary_large_image" },
+    ],
+    links: [
+      { rel: "canonical", href: "https://batinpulih.id/auth" },
     ],
   }),
   component: AuthPage,
