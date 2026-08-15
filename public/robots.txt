@@ -7,6 +7,7 @@ Disallow: /api/
 Disallow: /_authenticated/
 Disallow: /admin/
 Disallow: /pengaturan/
+Disallow: /reset-password
 
 User-agent: Googlebot
 Allow: /
@@ -14,6 +15,7 @@ Disallow: /api/
 Disallow: /_authenticated/
 Disallow: /admin/
 Disallow: /pengaturan/
+Disallow: /reset-password
 
 User-agent: Bingbot
 Allow: /
@@ -21,11 +23,22 @@ Disallow: /api/
 Disallow: /_authenticated/
 Disallow: /admin/
 Disallow: /pengaturan/
+Disallow: /reset-password
 
+# Allow social media bots to fetch OpenGraph cards & meta tags
 User-agent: Twitterbot
 Allow: /
 
 User-agent: facebookexternalhit
+Allow: /
+
+User-agent: LinkedInBot
+Allow: /
+
+User-agent: WhatsApp
+Allow: /
+
+User-agent: TelegramBot
 Allow: /
 
 # Sitemap Reference

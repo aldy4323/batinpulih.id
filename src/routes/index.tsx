@@ -44,10 +44,12 @@ export const Route = createFileRoute("/")({
       { property: "og:image:type", content: "image/png" },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
+      { property: "og:image:alt", content: "batinpulih.id — Ruang Aman Pemulihan Emosional untuk Perempuan" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "batinpulih.id — Ruang Aman Pemulihan Emosional untuk Perempuan" },
       { name: "twitter:description", content: "Jurnal emosi terstruktur, SOS pertolongan pertama panik 24/7, dan 7-Day Healing Path. Aman, privat, dan terenkripsi." },
       { name: "twitter:image", content: "https://batinpulih.id/og-image.png" },
+      { name: "twitter:image:alt", content: "batinpulih.id — Ruang Aman Pemulihan Emosional untuk Perempuan" },
     ],
     links: [
       { rel: "canonical", href: "https://batinpulih.id/" },
@@ -114,6 +116,21 @@ export const Route = createFileRoute("/")({
                 "@type": "Answer",
                 "text": "Ya, batinpulih.id menyediakan akses gratis untuk fitur dasar jurnal emosi, penenangan cepat SOS panik, dan penelusuran modul pemulihan."
               }
+            }
+          ]
+        }),
+      },
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Beranda",
+              "item": "https://batinpulih.id"
             }
           ]
         }),

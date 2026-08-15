@@ -92,6 +92,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "keywords", content: "kesehatan mental perempuan, jurnal emosi terstruktur, sos panik 24/7, pemulihan luka batin, konseling ai, healing path, batin pulih, pertolongan pertama cemas" },
       { name: "author", content: "batinpulih.id" },
       { name: "theme-color", content: "#0d9488" },
+      { name: "apple-mobile-web-app-title", content: "batinpulih.id" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
       { property: "og:title", content: "batinpulih.id — Ruang Aman Pemulihan Emosional untuk Perempuan" },
       { property: "og:description", content: "Jurnal emosi terstruktur, SOS pertolongan pertama panik 24/7, dan 7-Day Healing Path. Aman, privat, dan terenkripsi." },
       { property: "og:type", content: "website" },
@@ -108,6 +111,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:title", content: "batinpulih.id — Ruang Aman Pemulihan Emosional untuk Perempuan" },
       { name: "twitter:description", content: "Jurnal emosi terstruktur, SOS pertolongan pertama panik 24/7, dan 7-Day Healing Path. Aman, privat, dan terenkripsi." },
       { name: "twitter:image", content: "https://batinpulih.id/og-image.png" },
+      { name: "twitter:image:alt", content: "batinpulih.id — Ruang Aman Pemulihan Emosional untuk Perempuan" },
     ],
     links: [
       { rel: "canonical", href: "https://batinpulih.id/" },
