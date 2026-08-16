@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { KeyRound, Mail, Loader2, CheckCircle2, ShieldAlert, Eye, EyeOff } from "lucide-react";
+import { KeyRound, Mail, Loader2, CheckCircle2, ShieldAlert, Eye, EyeOff, MailCheck } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,17 +11,32 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp
 interface ResetPinModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  initialStep?: "request" | "sent" | "set_new_pin";
   onSuccess?: () => void;
 }
 
-export function ResetPinModal({ open, onOpenChange, onSuccess }: ResetPinModalProps) {
+export function ResetPinModal({
+  open,
+  onOpenChange,
+  initialStep = "request",
+  onSuccess,
+}: ResetPinModalProps) {
   const { user, refresh } = useAuth();
-  const [step, setStep] = useState<"request" | "set_new_pin">("request");
+  const [step, setStep] = useState<"request" | "sent" | "set_new_pin">(initialStep);
   const [newPin, setNewPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
   const [showPin, setShowPin] = useState(false);
   const [busy, setBusy] = useState(false);
   const [resendCountdown, setResendCountdown] = useState(0);
+
+  useEffect(() => {
+    if (open) {
+      setStep(initialStep);
+      setNewPin("");
+      setConfirmPin("");
+      setBusy(false);
+    }
+  }, [open, initialStep]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setInterval>;
@@ -34,7 +49,7 @@ export function ResetPinModal({ open, onOpenChange, onSuccess }: ResetPinModalPr
   }, [resendCountdown]);
 
   const resetState = () => {
-    setStep("request");
+    setStep(initialStep);
     setNewPin("");
     setConfirmPin("");
     setBusy(false);
@@ -67,7 +82,7 @@ export function ResetPinModal({ open, onOpenChange, onSuccess }: ResetPinModalPr
       if (error) throw error;
 
       toast.success(`Magic Link reset PIN telah dikirim ke ${user.email}`);
-      setStep("set_new_pin");
+      setStep("sent");
       setResendCountdown(60);
     } catch (err: any) {
       console.error("[Send Magic Link Error]", err);
@@ -122,27 +137,42 @@ export function ResetPinModal({ open, onOpenChange, onSuccess }: ResetPinModalPr
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-w-md rounded-3xl p-6 text-center">
         <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-primary/10 text-primary">
-          <KeyRound className="h-7 w-7" />
+          {step === "sent" ? (
+            <MailCheck className="h-7 w-7 text-emerald-600 dark:text-emerald-400" />
+          ) : (
+            <KeyRound className="h-7 w-7" />
+          )}
         </div>
 
         <DialogTitle className="mt-4 font-display text-lg font-bold text-foreground">
-          {step === "request" ? "Reset PIN 4-Digit via Magic Link" : "Buat PIN 4-Digit Baru"}
+          {step === "request"
+            ? "Reset PIN 4-Digit via Magic Link"
+            : step === "sent"
+            ? "Cek Email Kamu!"
+            : "Buat PIN 4-Digit Baru"}
         </DialogTitle>
 
         <DialogDescription className="mt-1 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-          {step === "request" ? (
+          {step === "request" && (
             <>
               Kami akan mengirimkan <strong className="text-foreground">Magic Link Reset PIN</strong> ke email terdaftar kamu.
             </>
-          ) : (
+          )}
+          {step === "sent" && (
             <>
-              Magic link telah dikirimkan ke email <strong className="text-foreground">{user?.email}</strong>.<br />
+              Magic Link telah dikirimkan ke <strong className="text-foreground">{user?.email}</strong>.<br />
+              Silakan buka email kamu dan <strong className="text-foreground">klik Magic Link</strong> di dalamnya untuk melanjutkan reset PIN.
+            </>
+          )}
+          {step === "set_new_pin" && (
+            <>
+              Email kamu berhasil terverifikasi via Magic Link.<br />
               Sekarang, silakan buat dan konfirmasi <strong className="text-foreground">PIN 4-digit baru</strong> kamu di bawah ini.
             </>
           )}
         </DialogDescription>
 
-        {step === "request" ? (
+        {step === "request" && (
           <div className="mt-5 space-y-4">
             <div className="flex items-center gap-3 rounded-2xl border border-border/80 bg-muted/40 p-3.5 text-left text-xs text-foreground">
               <Mail className="h-4 w-4 shrink-0 text-primary" />
@@ -168,7 +198,50 @@ export function ResetPinModal({ open, onOpenChange, onSuccess }: ResetPinModalPr
               )}
             </Button>
           </div>
-        ) : (
+        )}
+
+        {step === "sent" && (
+          <div className="mt-5 space-y-4">
+            <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-left text-xs text-foreground leading-relaxed">
+              <p className="font-semibold text-emerald-700 dark:text-emerald-300">
+                💡 Langkah Selanjutnya:
+              </p>
+              <ol className="mt-1.5 space-y-1 list-decimal list-inside text-muted-foreground">
+                <li>Buka aplikasi email kamu.</li>
+                <li>Cari email dari <strong>batinpulih.id</strong>.</li>
+                <li>Klik tombol / link <strong>Magic Link</strong> di email tersebut.</li>
+                <li>Form pembuatan PIN 4-digit baru akan otomatis terbuka.</li>
+              </ol>
+            </div>
+
+            <Button
+              variant="outline"
+              onClick={() => handleOpenChange(false)}
+              className="w-full rounded-full font-bold"
+            >
+              Saya Mengerti / Tutup
+            </Button>
+
+            <div className="pt-1 text-xs text-muted-foreground flex items-center justify-center">
+              {resendCountdown > 0 ? (
+                <span className="text-muted-foreground">
+                  Belum terima email? Kirim ulang dalam <strong>{resendCountdown}s</strong>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void handleSendMagicLink()}
+                  disabled={busy}
+                  className="text-xs font-medium text-primary hover:underline underline-offset-4 cursor-pointer"
+                >
+                  {busy ? "Mengirim ulang…" : "Kirim ulang Magic Link"}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {step === "set_new_pin" && (
           <div className="mt-5 space-y-4 text-left">
             <div>
               <div className="flex items-center justify-between mb-1.5">
@@ -235,16 +308,6 @@ export function ResetPinModal({ open, onOpenChange, onSuccess }: ResetPinModalPr
                 </>
               )}
             </Button>
-
-            <div className="pt-2 text-xs text-muted-foreground flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => setStep("request")}
-                className="text-xs font-medium text-muted-foreground hover:text-foreground underline underline-offset-4"
-              >
-                Kirim ulang Magic Link
-              </button>
-            </div>
           </div>
         )}
 
@@ -254,10 +317,11 @@ export function ResetPinModal({ open, onOpenChange, onSuccess }: ResetPinModalPr
             <span>Alur Reset PIN:</span>
           </div>
           <p className="text-[11px] leading-relaxed text-muted-foreground">
-            Setelah tombol <strong>Simpan &amp; Terapkan PIN Baru</strong> diklik, PIN baru kamu akan langsung aktif dan kamu bisa mencoba memasukkannya untuk menguji kunci ruang aman.
+            Magic link dikirim ke email kamu. Setelah link diklik dari email, masukkan PIN baru dan klik <strong>Simpan &amp; Terapkan PIN Baru</strong>.
           </p>
         </div>
       </DialogContent>
     </Dialog>
   );
 }
+

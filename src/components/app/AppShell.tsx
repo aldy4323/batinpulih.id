@@ -155,7 +155,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             isKeyboardOpen ? "hidden sm:block" : "block"
           }`}
         >
-          <div className="mx-auto flex max-w-4xl items-center justify-between px-3 sm:px-4 py-2 sm:py-2.5 transition-all duration-300 gap-2 min-w-0">
+          <div className="mx-auto flex max-w-4xl items-center justify-between px-3 sm:px-4 py-2 sm:py-2.5 gap-2 min-w-0">
             <Link to="/app" className="flex items-center gap-2 shrink-0">
               <span className="grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-xl bg-primary text-primary-foreground">
                 <Heart className="h-4 w-4" />
@@ -219,7 +219,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <MembershipExpiryBanner />
 
-        <main className="flex-1 min-h-0 flex flex-col overflow-hidden mx-auto max-w-4xl w-full px-0 sm:px-4 py-0 sm:py-1.5 transition-all duration-300">
+        <main className="flex-1 min-h-0 flex flex-col overflow-hidden mx-auto max-w-4xl w-full px-0 sm:px-4 py-0 sm:py-1.5">
           <p className="sr-only">{profile?.email}</p>
           {children}
         </main>
@@ -235,7 +235,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-background pb-24 overflow-x-hidden w-full max-w-full">
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur overflow-x-hidden w-full">
-        <div className={`mx-auto flex ${containerClass} items-center justify-between px-3 sm:px-4 py-2 sm:py-3 transition-all duration-300 gap-2 min-w-0`}>
+        <div className={`mx-auto flex ${containerClass} items-center justify-between px-3 sm:px-4 py-2 sm:py-3 gap-2 min-w-0`}>
           <Link to="/app" className="flex items-center gap-2 shrink-0">
             <span className="grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-xl bg-primary text-primary-foreground">
               <Heart className="h-4 w-4" />
@@ -301,7 +301,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Membership Expiry Notification Banner */}
       <MembershipExpiryBanner />
 
-      <main className={`mx-auto ${containerClass} px-4 py-5 transition-all duration-300`}>
+      <main className={`mx-auto ${containerClass} px-4 py-5`}>
         <p className="sr-only">{profile?.email}</p>
         {children}
       </main>

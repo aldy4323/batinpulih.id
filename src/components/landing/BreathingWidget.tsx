@@ -164,16 +164,16 @@ export function BreathingWidget() {
           <div className="relative grid h-56 w-56 place-items-center sm:h-64 sm:w-64">
             {/* Soft Glowing Aura */}
             <div
-              className="absolute inset-0 rounded-full blur-2xl transition-all ease-in-out"
+              className="absolute inset-0 rounded-full opacity-60 transition-transform ease-in-out will-change-transform pointer-events-none"
               style={{
-                background: phase.glowColor,
-                transform: `scale(${scale * 1.15})`,
+                background: `radial-gradient(circle, ${phase.glowColor} 0%, transparent 70%)`,
+                transform: `scale(${scale * 1.25})`,
                 transitionDuration: `${phase.seconds}s`,
               }}
             />
             {/* Main Interactive Circle */}
             <div
-              className="relative grid h-48 w-48 place-items-center rounded-full text-white shadow-xl transition-all ease-in-out sm:h-56 sm:w-56"
+              className="relative grid h-48 w-48 place-items-center rounded-full text-white shadow-xl transition-transform ease-in-out will-change-transform sm:h-56 sm:w-56"
               style={{
                 background: phase.bgGradient,
                 transform: `scale(${scale})`,
@@ -199,7 +199,7 @@ export function BreathingWidget() {
           </div>
         </div>
 
-        <p className="mt-3 text-center text-xs font-medium text-muted-foreground transition-all">
+        <p className="mt-3 text-center text-xs font-medium text-muted-foreground">
           {phase.desc}
         </p>
 

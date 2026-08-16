@@ -37,6 +37,7 @@ function PengaturanPage() {
   const [showPinInput, setShowPinInput] = useState(false);
   const [busy, setBusy] = useState(false);
   const [resetModalOpen, setResetModalOpen] = useState(false);
+  const [resetModalStep, setResetModalStep] = useState<"request" | "sent" | "set_new_pin">("request");
 
   // Auto-validate payment redirect from Mayar gateway
   useEffect(() => {
@@ -210,11 +211,14 @@ function PengaturanPage() {
           )}
           <Button
             type="button"
-            onClick={() => setResetModalOpen(true)}
+            onClick={() => {
+              setResetModalStep("request");
+              setResetModalOpen(true);
+            }}
             variant="ghost"
             className="rounded-full text-xs gap-1.5 text-primary hover:bg-primary-soft/40"
           >
-            <KeyRound className="h-3.5 w-3.5" /> Reset PIN via Email OTP
+            <KeyRound className="h-3.5 w-3.5" /> Reset PIN via Email Magic Link
           </Button>
         </div>
       </section>
@@ -241,7 +245,11 @@ function PengaturanPage() {
 
       <ResetPinModal
         open={resetModalOpen}
-        onOpenChange={setResetModalOpen}
+        onOpenChange={(open) => {
+          setResetModalOpen(open);
+          if (!open) setResetModalStep("request");
+        }}
+        initialStep={resetModalStep}
         onSuccess={() => {
           setPin("");
         }}

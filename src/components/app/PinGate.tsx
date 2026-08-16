@@ -14,6 +14,7 @@ export function PinGate({ children }: { children: ReactNode }) {
   const [showPin, setShowPin] = useState(false);
   const [busy, setBusy] = useState(false);
   const [resetModalOpen, setResetModalOpen] = useState(false);
+  const [resetModalStep, setResetModalStep] = useState<"request" | "sent" | "set_new_pin">("request");
   const [unlocked, setUnlocked] = useState(() => {
     if (typeof window === "undefined") return false;
     try {
@@ -26,8 +27,27 @@ export function PinGate({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const urlParams = new URLSearchParams(window.location.search);
-      if (urlParams.get("reset_pin") === "true") {
+      const searchParams = new URLSearchParams(window.location.search);
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+
+      const errorCode = searchParams.get("error_code") || hashParams.get("error_code");
+      const errorDesc = searchParams.get("error_description") || hashParams.get("error_description");
+
+      if (errorCode || errorDesc) {
+        if (errorCode === "otp_expired" || errorDesc?.toLowerCase().includes("expired") || errorDesc?.toLowerCase().includes("invalid")) {
+          toast.error("Tautan Magic Link telah kadaluarsa atau sudah digunakan. Silakan minta tautan baru.", {
+            duration: 6000,
+          });
+          setResetModalStep("request");
+          setResetModalOpen(true);
+        }
+        const newUrl = window.location.pathname;
+        window.history.replaceState({}, "", newUrl);
+        return;
+      }
+
+      if (searchParams.get("reset_pin") === "true" || hashParams.get("reset_pin") === "true") {
+        setResetModalStep("set_new_pin");
         setResetModalOpen(true);
         // Clean query param from URL without page reload
         const newUrl = window.location.pathname;
@@ -135,7 +155,10 @@ export function PinGate({ children }: { children: ReactNode }) {
         ) : (
           <button
             type="button"
-            onClick={() => setResetModalOpen(true)}
+            onClick={() => {
+              setResetModalStep("request");
+              setResetModalOpen(true);
+            }}
             className="mt-4 flex items-center justify-center gap-1.5 text-xs font-semibold text-primary hover:underline mx-auto cursor-pointer"
           >
             <KeyRound className="h-3.5 w-3.5" /> Lupa PIN 4-Digit? Reset via Magic Link
@@ -145,7 +168,11 @@ export function PinGate({ children }: { children: ReactNode }) {
 
       <ResetPinModal
         open={resetModalOpen}
-        onOpenChange={setResetModalOpen}
+        onOpenChange={(open) => {
+          setResetModalOpen(open);
+          if (!open) setResetModalStep("request");
+        }}
+        initialStep={resetModalStep}
         onSuccess={() => {
           setPin("");
           sessionStorage.removeItem(PIN_SESSION_KEY);

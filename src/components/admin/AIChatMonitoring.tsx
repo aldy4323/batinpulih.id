@@ -67,27 +67,13 @@ export function AIChatMonitoring() {
     // Initial load
     syncPresences();
 
-    // Fast 1s poll of localStorage for instant same-browser feedback
-    const localPollInterval = setInterval(() => {
-      const local = getActivePresences();
-      if (local.length > 0) {
-        setPresences((prev) => {
-          const merged = new Map(prev.map((p) => [p.userId, p]));
-          for (const p of local) {
-            if (p.userId) merged.set(p.userId, p);
-          }
-          return Array.from(merged.values());
-        });
-      }
-    }, 1_000);
-
+    // Event-driven sync for local and storage updates
     const handleUpdate = () => syncPresences();
     window.addEventListener("teman_pulih_presence_updated", handleUpdate);
     window.addEventListener("storage", handleUpdate);
 
     return () => {
       unsubscribeRealtime();
-      clearInterval(localPollInterval);
       window.removeEventListener("teman_pulih_presence_updated", handleUpdate);
       window.removeEventListener("storage", handleUpdate);
     };
@@ -102,7 +88,7 @@ export function AIChatMonitoring() {
     isFetching,
   } = useQuery({
     queryKey: ["admin-ai-sessions"],
-    refetchInterval: 3000,
+    refetchInterval: 15000, // Background fallback; Realtime pushes active changes
     queryFn: async () => (await fetchAllAISessions()) as SessionWithProfile[],
   });
 
