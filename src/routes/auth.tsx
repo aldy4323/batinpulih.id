@@ -68,7 +68,7 @@ const schema = z.object({
 
 function AuthPage() {
   const navigate = useNavigate();
-  const { session, loading } = useAuth();
+  const { session, loading, isAdmin } = useAuth();
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
   const [activeTab, setActiveTab] = useState<"masuk" | "daftar">(() => {
@@ -117,8 +117,14 @@ function AuthPage() {
   };
 
   useEffect(() => {
-    if (!loading && session) navigate({ to: "/app", replace: true });
-  }, [loading, session, navigate]);
+    if (!loading && session) {
+      if (isAdmin) {
+        navigate({ to: "/admin", replace: true });
+      } else {
+        navigate({ to: "/app", replace: true });
+      }
+    }
+  }, [loading, session, isAdmin, navigate]);
 
   const validate = (withName: boolean) => {
     const parsed = schema.safeParse({
@@ -156,7 +162,7 @@ function AuthPage() {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/app`,
+          redirectTo: `${window.location.origin}/auth`,
         },
       });
       if (error) {
@@ -214,6 +220,21 @@ function AuthPage() {
           toast.error("Akun Anda telah dihapus atau diblokir oleh Admin dan tidak dapat digunakan lagi.");
           return;
         }
+
+        // Check if user is admin
+        const { data: roles } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", userRes.user.id);
+        const isAdminUser = Boolean(roles?.some((r) => r.role === "admin"));
+
+        toast.success("Selamat datang kembali.");
+        if (isAdminUser) {
+          navigate({ to: "/admin", replace: true });
+        } else {
+          navigate({ to: "/app", replace: true });
+        }
+        return;
       }
 
       toast.success("Selamat datang kembali. Kamu aman di sini.");
@@ -249,8 +270,14 @@ function AuthPage() {
       }
 
       if (resData.session) {
+        const { data: roles } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", resData.session.user.id);
+        const isAdminUser = Boolean(roles?.some((r) => r.role === "admin"));
+
         toast.success("Akun berhasil dibuat! Selamat datang di batinpulih.id.");
-        navigate({ to: "/app", replace: true });
+        navigate({ to: isAdminUser ? "/admin" : "/app", replace: true });
       } else {
         // Auto sign in immediately so user never has to verify email
         const { error: signInErr } = await supabase.auth.signInWithPassword({
