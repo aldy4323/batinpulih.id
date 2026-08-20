@@ -35,7 +35,13 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -69,7 +75,10 @@ export const Route = createFileRoute("/_authenticated/konsultasi-ai")({
       { name: "description", content: "Sesi konseling interaktif 24/7 dengan pendekatan R.A.S.A." },
       { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "Konsultasi Life Coach & Psikolog AI — batinpulih.id" },
-      { property: "og:description", content: "Pendampingan emosional privat dan profesional 24/7." },
+      {
+        property: "og:description",
+        content: "Pendampingan emosional privat dan profesional 24/7.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -102,13 +111,13 @@ function FormattedMessageContent({ content }: { content: string }) {
       parts.push(
         <strong key={match.index} className="font-semibold text-foreground dark:text-foreground">
           {matchedStr.slice(2, -2)}
-        </strong>
+        </strong>,
       );
     } else if (matchedStr.startsWith("*") && matchedStr.endsWith("*") && matchedStr.length >= 2) {
       parts.push(
         <em key={match.index} className="italic">
           {matchedStr.slice(1, -1)}
-        </em>
+        </em>,
       );
     } else {
       parts.push(matchedStr);
@@ -124,12 +133,17 @@ function FormattedMessageContent({ content }: { content: string }) {
   return <>{parts}</>;
 }
 
-function buildWelcomeMessage(tier: string, sessionNumber: number, totalSessions: number): ChatMessage {
+function buildWelcomeMessage(
+  tier: string,
+  sessionNumber: number,
+  totalSessions: number,
+): ChatMessage {
   const duration = getSessionDurationMinutes(tier);
   const tierLabel = tier === "free" ? "Gratis" : tier.charAt(0).toUpperCase() + tier.slice(1);
-  const sessionInfo = totalSessions > 0
-    ? `**Sesi ${sessionNumber} dari ${totalSessions}** (${tierLabel})`
-    : `Paket **${tierLabel}**`;
+  const sessionInfo =
+    totalSessions > 0
+      ? `**Sesi ${sessionNumber} dari ${totalSessions}** (${tierLabel})`
+      : `Paket **${tierLabel}**`;
 
   return {
     id: "welcome-" + Date.now(),
@@ -150,7 +164,8 @@ function formatSecondsToMMSS(seconds: number): string {
 }
 
 function formatMessageTime(isoString?: string): string {
-  if (!isoString) return new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+  if (!isoString)
+    return new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
   try {
     const date = new Date(isoString);
     return date.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
@@ -161,10 +176,14 @@ function formatMessageTime(isoString?: string): string {
 
 function getTierBadgeColor(tier: string) {
   switch (tier.toLowerCase()) {
-    case "starter": return "bg-amber-500/20 text-amber-700 dark:text-amber-300";
-    case "basic": return "bg-blue-500/20 text-blue-700 dark:text-blue-300";
-    case "premium": return "bg-violet-500/20 text-violet-700 dark:text-violet-300";
-    default: return "bg-muted text-muted-foreground";
+    case "starter":
+      return "bg-amber-500/20 text-amber-700 dark:text-amber-300";
+    case "basic":
+      return "bg-blue-500/20 text-blue-700 dark:text-blue-300";
+    case "premium":
+      return "bg-violet-500/20 text-violet-700 dark:text-violet-300";
+    default:
+      return "bg-muted text-muted-foreground";
   }
 }
 
@@ -182,9 +201,9 @@ function KonsultasiAIPage() {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [sessionId, setSessionId] = useState<string | undefined>();
-  const [sessionActive, setSessionActive] = useState(false);        // true once first msg sent
+  const [sessionActive, setSessionActive] = useState(false); // true once first msg sent
   const [sessionSecondsLeft, setSessionSecondsLeft] = useState<number>(sessionDurationMin * 60);
-  const [sessionEnded, setSessionEnded] = useState(false);          // time expired flag
+  const [sessionEnded, setSessionEnded] = useState(false); // time expired flag
 
   const remainingSessionSecs = profile?.session_started_at
     ? getSessionSecondsRemaining(profile.session_started_at, effectiveTier)
@@ -192,16 +211,19 @@ function KonsultasiAIPage() {
   const isSessionStillActiveInDb = remainingSessionSecs > 0;
   const isResetNeeded = isNewDayWIB(profile?.last_chat_reset);
 
-  const dbDailyCount = isResetNeeded && !isSessionStillActiveInDb ? 0 : (profile?.daily_chat_count || 0);
+  const dbDailyCount =
+    isResetNeeded && !isSessionStillActiveInDb ? 0 : profile?.daily_chat_count || 0;
   const currentDailyCount = dbDailyCount;
   const effectiveSessionStartedAt = isSessionStillActiveInDb
     ? profile?.session_started_at
-    : (isResetNeeded ? null : profile?.session_started_at);
+    : isResetNeeded
+      ? null
+      : profile?.session_started_at;
 
   // Detect whether profile has an unexpired active session running in DB
   const isDbSessionActive = Boolean(
     effectiveSessionStartedAt &&
-    getSessionSecondsRemaining(effectiveSessionStartedAt, effectiveTier) > 0
+    getSessionSecondsRemaining(effectiveSessionStartedAt, effectiveTier) > 0,
   );
 
   // Session is running if state indicates active OR DB session is running, and not ended
@@ -238,7 +260,7 @@ function KonsultasiAIPage() {
         resetNotifiedRef.current = thresholdIso;
         toast.info(
           "✨ Hari baru telah tiba (00:01 WIB)! Kuota harian Anda telah diperbarui. Sesi live chat saat ini tetap berlanjut hingga durasi selesai.",
-          { duration: 8000 }
+          { duration: 8000 },
         );
         if (user?.id) {
           void refresh();
@@ -258,10 +280,12 @@ function KonsultasiAIPage() {
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [frameworkModalOpen, setFrameworkModalOpen] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  
+
   // Enhanced history modal state
   const [historySearchQuery, setHistorySearchQuery] = useState("");
-  const [historyDateFilter, setHistoryDateFilter] = useState<"all" | "today" | "yesterday" | "week" | "month">("all");
+  const [historyDateFilter, setHistoryDateFilter] = useState<
+    "all" | "today" | "yesterday" | "week" | "month"
+  >("all");
   const [historySortOrder, setHistorySortOrder] = useState<"newest" | "oldest">("newest");
   const [deletingSessionId, setDeletingSessionId] = useState<string | null>(null);
 
@@ -300,7 +324,7 @@ function KonsultasiAIPage() {
   useEffect(() => {
     const welcome = buildWelcomeMessage(effectiveTier, currentSessionNumber, sessionLimit);
     setMessages([welcome]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [effectiveTier, sessionLimit]);
 
   // Auto-listen to membership upgrade events and unlock chat automatically
@@ -325,7 +349,7 @@ function KonsultasiAIPage() {
         sessionEndedRef.current = false;
         hasWarned5MinRef.current = false;
         toast.success(
-          `🎉 Keanggotaan Berhasil Di-upgrade ke Paket ${effectiveTier.toUpperCase()}! Live Chat Konsultasi AI kini terbuka kembali dengan ${remainingSessions} sisa sesi hari ini.`
+          `🎉 Keanggotaan Berhasil Di-upgrade ke Paket ${effectiveTier.toUpperCase()}! Live Chat Konsultasi AI kini terbuka kembali dengan ${remainingSessions} sisa sesi hari ini.`,
         );
       }
       prevTierRef.current = effectiveTier;
@@ -360,7 +384,11 @@ function KonsultasiAIPage() {
 
     if (targetSessionId) {
       try {
-        let storedMsgs = await fetchAIMessagesForSession(targetSessionId, [user.id, `profile-session-${user.id}`], user.id);
+        let storedMsgs = await fetchAIMessagesForSession(
+          targetSessionId,
+          [user.id, `profile-session-${user.id}`],
+          user.id,
+        );
 
         if (!storedMsgs || storedMsgs.length === 0) {
           const dbActiveSession = await fetchUserActiveSession(user.id);
@@ -381,7 +409,7 @@ function KonsultasiAIPage() {
               sender: m.sender,
               content: m.content,
               created_at: m.created_at,
-            }))
+            })),
           );
         }
 
@@ -401,7 +429,9 @@ function KonsultasiAIPage() {
             setSessionActive(false);
             setSessionEnded(false);
           }
-          const sessionNum = isRunning ? Math.min(Math.max(1, dbDailyCount), sessionLimit) : Math.min(dbDailyCount + 1, sessionLimit);
+          const sessionNum = isRunning
+            ? Math.min(Math.max(1, dbDailyCount), sessionLimit)
+            : Math.min(dbDailyCount + 1, sessionLimit);
           const welcome = buildWelcomeMessage(effectiveTier, sessionNum, sessionLimit);
           setMessages([welcome]);
         }
@@ -470,7 +500,7 @@ function KonsultasiAIPage() {
         hasWarned5MinRef.current = true;
         toast.warning(
           "⏰ Perhatian: Sesi konsultasi tersisa 5 menit lagi! Sampaikan poin-poin penting curahan hatimu sebelum waktu habis.",
-          { duration: 8000 }
+          { duration: 8000 },
         );
       }
     }
@@ -519,8 +549,10 @@ function KonsultasiAIPage() {
           created_at: m.created_at,
         })),
     });
-    return () => { untrack(); };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => {
+      untrack();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, sessionId, profile?.full_name, profile?.email]);
 
   const handleSend = async (textToSend?: string) => {
@@ -544,7 +576,7 @@ function KonsultasiAIPage() {
                 onClick: () => void navigate({ to: "/upgrade" }),
               },
             }
-          : undefined
+          : undefined,
       );
       return;
     }
@@ -552,7 +584,10 @@ function KonsultasiAIPage() {
     isSendingRef.current = true;
     const activeUserId = user?.id || "guest-user";
     const activeEmail = user?.email || profile?.email || undefined;
-    const activeName = profile?.full_name || user?.user_metadata?.full_name || (user?.email ? user.email.split("@")[0] : undefined);
+    const activeName =
+      profile?.full_name ||
+      user?.user_metadata?.full_name ||
+      (user?.email ? user.email.split("@")[0] : undefined);
 
     // If starting first message in session, mark session active & set timer
     if (!sessionActive) {
@@ -589,9 +624,7 @@ function KonsultasiAIPage() {
         history: messages.filter((m) => m.id !== assistantTempId),
         onChunk: (accumulatedText) => {
           setMessages((prev) =>
-            prev.map((m) =>
-              m.id === assistantTempId ? { ...m, content: accumulatedText } : m
-            )
+            prev.map((m) => (m.id === assistantTempId ? { ...m, content: accumulatedText } : m)),
           );
         },
       });
@@ -604,14 +637,18 @@ function KonsultasiAIPage() {
           (m) =>
             m.id !== userMsgPlaceholder.id &&
             m.id !== assistantTempId &&
-            !(m.sender === "user" && m.content.trim() === res.userMessage.content.trim())
+            !(m.sender === "user" && m.content.trim() === res.userMessage.content.trim()),
         );
 
         const hasUserMsg = filtered.some(
-          (m) => m.id === res.userMessage.id || (m.sender === "user" && m.content.trim() === res.userMessage.content.trim())
+          (m) =>
+            m.id === res.userMessage.id ||
+            (m.sender === "user" && m.content.trim() === res.userMessage.content.trim()),
         );
         const hasAssistantMsg = filtered.some(
-          (m) => m.id === res.assistantMessage.id || (m.sender === "assistant" && m.content.trim() === res.assistantMessage.content.trim())
+          (m) =>
+            m.id === res.assistantMessage.id ||
+            (m.sender === "assistant" && m.content.trim() === res.assistantMessage.content.trim()),
         );
 
         const nextMsgs = [...filtered];
@@ -626,7 +663,9 @@ function KonsultasiAIPage() {
 
       void refresh();
     } catch (err: unknown) {
-      setMessages((prev) => prev.filter((m) => m.id !== userMsgPlaceholder.id && m.id !== assistantTempId));
+      setMessages((prev) =>
+        prev.filter((m) => m.id !== userMsgPlaceholder.id && m.id !== assistantTempId),
+      );
       const errorMessage = err instanceof Error ? err.message : "";
       if (errorMessage === "CHAT_LIMIT_EXHAUSTED") {
         toast.error(
@@ -640,7 +679,7 @@ function KonsultasiAIPage() {
                   onClick: () => void navigate({ to: "/upgrade" }),
                 },
               }
-            : undefined
+            : undefined,
         );
       } else {
         toast.error("Gagal mengirim pesan. Silakan coba beberapa saat lagi.");
@@ -667,7 +706,9 @@ function KonsultasiAIPage() {
 
   const handleCreateNewSession = () => {
     if (sessionActive && !sessionEnded) {
-      toast.error("Sesi konsultasi sedang berlangsung. Selesaikan sesi ini terlebih dahulu sebelum memulai sesi baru.");
+      toast.error(
+        "Sesi konsultasi sedang berlangsung. Selesaikan sesi ini terlebih dahulu sebelum memulai sesi baru.",
+      );
       return;
     }
     // Clear timer
@@ -729,7 +770,7 @@ function KonsultasiAIPage() {
             sender: m.sender,
             content: m.content,
             created_at: m.created_at,
-          }))
+          })),
         );
         setHistoryModalOpen(false);
         toast.success("Sesi konsultasi dimuat.");
@@ -766,10 +807,11 @@ function KonsultasiAIPage() {
     // Apply search filter
     if (historySearchQuery.trim()) {
       const query = historySearchQuery.toLowerCase();
-      filtered = filtered.filter((s) =>
-        s.title.toLowerCase().includes(query) ||
-        s.profiles?.full_name?.toLowerCase().includes(query) ||
-        s.profiles?.email?.toLowerCase().includes(query)
+      filtered = filtered.filter(
+        (s) =>
+          s.title.toLowerCase().includes(query) ||
+          s.profiles?.full_name?.toLowerCase().includes(query) ||
+          s.profiles?.email?.toLowerCase().includes(query),
       );
     }
 
@@ -830,7 +872,7 @@ function KonsultasiAIPage() {
           <span className="hidden sm:inline">Kembali ke Beranda</span>
           <span className="sm:hidden">Kembali</span>
         </Link>
-        
+
         <button
           onClick={() => setFrameworkModalOpen(true)}
           className="inline-flex items-center gap-1.5 font-semibold text-muted-foreground hover:text-foreground bg-muted/60 hover:bg-muted px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full border border-border/60 transition cursor-pointer text-[11px] sm:text-xs"
@@ -854,8 +896,8 @@ function KonsultasiAIPage() {
                   sessionActive && !sessionEnded
                     ? "bg-emerald-500 animate-pulse"
                     : isQuotaExhausted
-                    ? "bg-rose-500"
-                    : "bg-emerald-500"
+                      ? "bg-rose-500"
+                      : "bg-emerald-500"
                 }`}
                 title={sessionActive && !sessionEnded ? "Sesi Aktif" : "Siap Konsultasi"}
               />
@@ -868,7 +910,7 @@ function KonsultasiAIPage() {
                 </h1>
                 <span
                   className={`rounded-full px-1.5 py-0.2 text-[9px] sm:text-[10px] font-bold shrink-0 ${getTierBadgeColor(
-                    effectiveTier
+                    effectiveTier,
                   )}`}
                 >
                   {effectiveTier === "free"
@@ -942,7 +984,11 @@ function KonsultasiAIPage() {
               <span className="truncate">
                 {isSessionRunning ? (
                   <span>
-                    Sesi <strong className="text-primary">{currentSessionNumber}/{sessionLimit}</strong> Aktif
+                    Sesi{" "}
+                    <strong className="text-primary">
+                      {currentSessionNumber}/{sessionLimit}
+                    </strong>{" "}
+                    Aktif
                   </span>
                 ) : (
                   <span>
@@ -978,7 +1024,10 @@ function KonsultasiAIPage() {
 
             {effectiveTier === "free" && (
               <Link to="/upgrade" className="inline-block shrink-0">
-                <Button size="sm" className="h-5 sm:h-6 rounded-full text-[9px] sm:text-[10px] font-bold gap-0.5 sm:gap-1 px-2 sm:px-2.5 shadow-2xs bg-amber-500 hover:bg-amber-600 text-white border-0">
+                <Button
+                  size="sm"
+                  className="h-5 sm:h-6 rounded-full text-[9px] sm:text-[10px] font-bold gap-0.5 sm:gap-1 px-2 sm:px-2.5 shadow-2xs bg-amber-500 hover:bg-amber-600 text-white border-0"
+                >
                   <Zap className="h-2.5 w-2.5 sm:h-3 sm:w-3 fill-current" /> Upgrade
                 </Button>
               </Link>
@@ -991,7 +1040,10 @@ function KonsultasiAIPage() {
           <div className="bg-amber-500/15 border-b border-amber-500/30 px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-amber-800 dark:text-amber-200 flex items-center justify-between animate-pulse shrink-0">
             <span className="flex items-center gap-1.5 truncate">
               <AlertCircle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
-              <span className="truncate">⏰ Sesi tersisa <strong>5 menit lagi</strong> ({formatSecondsToMMSS(sessionSecondsLeft)}).</span>
+              <span className="truncate">
+                ⏰ Sesi tersisa <strong>5 menit lagi</strong> (
+                {formatSecondsToMMSS(sessionSecondsLeft)}).
+              </span>
             </span>
           </div>
         )}
@@ -1113,24 +1165,28 @@ function KonsultasiAIPage() {
                 </h3>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   Kamu telah menggunakan limit sesi konsultasi harian untuk paket{" "}
-                  <strong className="text-foreground capitalize">{effectiveTier === "free" ? "Gratis" : effectiveTier}</strong> ({currentDailyCount}/{sessionLimit} sesi). 
-                  Sesi baru akan terbuka secara otomatis pada pukul <strong className="text-foreground">00:01 WIB</strong>.
+                  <strong className="text-foreground capitalize">
+                    {effectiveTier === "free" ? "Gratis" : effectiveTier}
+                  </strong>{" "}
+                  ({currentDailyCount}/{sessionLimit} sesi). Sesi baru akan terbuka secara otomatis
+                  pada pukul <strong className="text-foreground">00:01 WIB</strong>.
                 </p>
               </div>
 
               {/* Reset Countdown Pill */}
               <div className="inline-flex items-center justify-center gap-2 rounded-2xl bg-card border border-border/80 px-3.5 py-2 text-xs font-semibold text-foreground shadow-2xs">
                 <Clock className="h-3.5 w-3.5 text-primary animate-pulse" />
-                <span>Menunggu Reset Sesi Jam 00:01 WIB (dalam <strong className="text-primary">{resetInfo.formatted}</strong>)</span>
+                <span>
+                  Menunggu Reset Sesi Jam 00:01 WIB (dalam{" "}
+                  <strong className="text-primary">{resetInfo.formatted}</strong>)
+                </span>
               </div>
 
               {/* Upgrade Membership CTA */}
               {effectiveTier === "free" && (
                 <div className="pt-2 flex items-center justify-center max-w-md mx-auto">
                   <Link to="/upgrade">
-                    <Button
-                      className="w-full sm:w-auto rounded-full font-bold bg-amber-500 hover:bg-amber-600 text-white gap-2 shadow-sm text-xs h-9 px-5 cursor-pointer"
-                    >
+                    <Button className="w-full sm:w-auto rounded-full font-bold bg-amber-500 hover:bg-amber-600 text-white gap-2 shadow-sm text-xs h-9 px-5 cursor-pointer">
                       <Crown className="h-4 w-4" /> Upgrade Membership Sekarang
                     </Button>
                   </Link>
@@ -1147,7 +1203,8 @@ function KonsultasiAIPage() {
               </div>
               <p className="text-xs text-muted-foreground">
                 Sesi konsultasi ini telah selesai. Kamu masih memiliki{" "}
-                <strong className="text-foreground">{remainingSessions} sesi</strong> tersisa hari ini.
+                <strong className="text-foreground">{remainingSessions} sesi</strong> tersisa hari
+                ini.
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-2 pt-1">
                 <Button
@@ -1211,7 +1268,6 @@ function KonsultasiAIPage() {
         </div>
       </section>
 
-
       {/* ── Modals ─────────────────────────────────────────────────────────── */}
 
       {/* Framework R.A.S.A Info Modal */}
@@ -1233,7 +1289,8 @@ function KonsultasiAIPage() {
 
           <div className="mt-4 space-y-2.5 text-xs text-muted-foreground leading-relaxed">
             <p className="bg-muted/50 p-3 rounded-2xl border border-border/60 text-foreground">
-              Konsultasi AI ini dirancang khusus dengan metodologi psikologi R.A.S.A untuk ruang aman berefleksi:
+              Konsultasi AI ini dirancang khusus dengan metodologi psikologi R.A.S.A untuk ruang
+              aman berefleksi:
             </p>
             <ul className="space-y-2 pt-1">
               <li className="flex items-start gap-2">
@@ -1246,18 +1303,27 @@ function KonsultasiAIPage() {
               </li>
               <li className="flex items-start gap-2">
                 <span className="font-bold text-primary shrink-0">S — Summarize:</span>
-                <span>Membantu merangkum & memetakan akar masalah batin yang sedang kamu rasakan.</span>
+                <span>
+                  Membantu merangkum & memetakan akar masalah batin yang sedang kamu rasakan.
+                </span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="font-bold text-primary shrink-0">A — Ask:</span>
-                <span>Mengajukan pertanyaan reflektif untuk membantumu menemukan kedamaian & solusi mandiri.</span>
+                <span>
+                  Mengajukan pertanyaan reflektif untuk membantumu menemukan kedamaian & solusi
+                  mandiri.
+                </span>
               </li>
             </ul>
           </div>
 
           <div className="mt-5 pt-3 border-t border-border/60 flex items-center justify-between text-xs">
             <span className="text-muted-foreground">🔒 Terenkripsi & 100% Privat</span>
-            <Button size="sm" className="rounded-full text-xs font-semibold" onClick={() => setFrameworkModalOpen(false)}>
+            <Button
+              size="sm"
+              className="rounded-full text-xs font-semibold"
+              onClick={() => setFrameworkModalOpen(false)}
+            >
               Paham & Lanjutkan
             </Button>
           </div>
@@ -1275,13 +1341,18 @@ function KonsultasiAIPage() {
           </DialogTitle>
           <DialogDescription className="mt-2 text-xs sm:text-sm leading-relaxed text-muted-foreground">
             <span className="block font-semibold text-foreground mb-2">
-              {effectiveTier === "free" ? "Paket Gratis" : `Paket ${effectiveTier.charAt(0).toUpperCase() + effectiveTier.slice(1)}`}
-              {" "}— {sessionDurationMin} menit / sesi · {sessionLimit} sesi / hari
+              {effectiveTier === "free"
+                ? "Paket Gratis"
+                : `Paket ${effectiveTier.charAt(0).toUpperCase() + effectiveTier.slice(1)}`}{" "}
+              — {sessionDurationMin} menit / sesi · {sessionLimit} sesi / hari
             </span>
-            Timer <strong>{sessionDurationMin} menit</strong> akan berjalan sejak kamu mengirim pesan pertama.
-            Gunakan waktu ini sebaik mungkin untuk berefleksi dan bercerita dengan terbuka.
-            <br /><br />
-            Ruang ini bersifat <strong>privat, aman, dan tanpa penghakiman</strong>. Aku siap mendengarkan.
+            Timer <strong>{sessionDurationMin} menit</strong> akan berjalan sejak kamu mengirim
+            pesan pertama. Gunakan waktu ini sebaik mungkin untuk berefleksi dan bercerita dengan
+            terbuka.
+            <br />
+            <br />
+            Ruang ini bersifat <strong>privat, aman, dan tanpa penghakiman</strong>. Aku siap
+            mendengarkan.
           </DialogDescription>
           <div className="mt-5 flex flex-wrap gap-2 justify-center">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground bg-muted px-3 py-1.5 rounded-full">
@@ -1316,8 +1387,9 @@ function KonsultasiAIPage() {
             Sesi Konsultasi Telah Selesai 🌸
           </DialogTitle>
           <DialogDescription className="mt-2 text-xs sm:text-sm leading-relaxed text-muted-foreground">
-            Terima kasih sudah meluangkan <strong>{sessionDurationMin} menit</strong> untuk dirimu sendiri hari ini.
-            Setiap langkah refleksi adalah bagian penting dari perjalanan pemulihanmu.
+            Terima kasih sudah meluangkan <strong>{sessionDurationMin} menit</strong> untuk dirimu
+            sendiri hari ini. Setiap langkah refleksi adalah bagian penting dari perjalanan
+            pemulihanmu.
           </DialogDescription>
 
           {/* 1-on-1 Counselor Pop-up Promo */}
@@ -1334,7 +1406,10 @@ function KonsultasiAIPage() {
                   Jadwalkan sesi Private 1-on-1 bersama Certified Coach Batin Pulih.
                 </p>
                 <Link to="/mentoring" onClick={() => setSessionClosingModal(false)}>
-                  <Button size="sm" className="mt-3 w-full rounded-full text-xs font-semibold gap-1.5 shadow-xs">
+                  <Button
+                    size="sm"
+                    className="mt-3 w-full rounded-full text-xs font-semibold gap-1.5 shadow-xs"
+                  >
                     Lihat Sesi 1-on-1 <ArrowRight className="h-3.5 w-3.5" />
                   </Button>
                 </Link>
@@ -1344,10 +1419,8 @@ function KonsultasiAIPage() {
 
           <div className="mt-3 rounded-2xl bg-muted/50 p-3 text-xs text-muted-foreground text-center">
             Sisa sesi hari ini:{" "}
-            <strong className="text-foreground">
-              {remainingSessions} sesi
-            </strong>{" "}
-            · Reset jam <strong>00:01 WIB</strong> ({resetInfo.formatted} lagi)
+            <strong className="text-foreground">{remainingSessions} sesi</strong> · Reset jam{" "}
+            <strong>00:01 WIB</strong> ({resetInfo.formatted} lagi)
           </div>
 
           <div className="mt-4 flex flex-col gap-2">
@@ -1359,7 +1432,8 @@ function KonsultasiAIPage() {
                   void navigate({ to: "/upgrade" });
                 }}
               >
-                <Crown className="h-4 w-4 text-white" /> Upgrade Membership (Durasi & Sesi Lebih Banyak)
+                <Crown className="h-4 w-4 text-white" /> Upgrade Membership (Durasi & Sesi Lebih
+                Banyak)
               </Button>
             )}
 
@@ -1372,7 +1446,8 @@ function KonsultasiAIPage() {
                   handleCreateNewSession();
                 }}
               >
-                <RotateCcw className="mr-1.5 h-4 w-4" /> Mulai Sesi Baru ({remainingSessions} Sesi Tersisa)
+                <RotateCcw className="mr-1.5 h-4 w-4" /> Mulai Sesi Baru ({remainingSessions} Sesi
+                Tersisa)
               </Button>
             )}
 
@@ -1397,10 +1472,15 @@ function KonsultasiAIPage() {
             Hapus Percakapan Sesi Ini?
           </DialogTitle>
           <DialogDescription className="mt-2 text-xs sm:text-sm leading-relaxed text-muted-foreground">
-            Apakah kamu yakin ingin menghapus seluruh percakapan pada sesi konsultasi ini? Catatan chat ini akan dibersihkan.
+            Apakah kamu yakin ingin menghapus seluruh percakapan pada sesi konsultasi ini? Catatan
+            chat ini akan dibersihkan.
           </DialogDescription>
           <div className="mt-6 flex items-center justify-end gap-2">
-            <Button variant="outline" onClick={() => setDeleteModalOpen(false)} className="rounded-full text-xs">
+            <Button
+              variant="outline"
+              onClick={() => setDeleteModalOpen(false)}
+              className="rounded-full text-xs"
+            >
               Batal
             </Button>
             <Button
@@ -1415,15 +1495,18 @@ function KonsultasiAIPage() {
       </Dialog>
 
       {/* Session History Modal - Enhanced with Search & Filter */}
-      <Dialog open={historyModalOpen} onOpenChange={(open) => {
-        setHistoryModalOpen(open);
-        if (!open) {
-          setHistorySearchQuery("");
-          setHistoryDateFilter("all");
-          setHistorySortOrder("newest");
-          setDeletingSessionId(null);
-        }
-      }}>
+      <Dialog
+        open={historyModalOpen}
+        onOpenChange={(open) => {
+          setHistoryModalOpen(open);
+          if (!open) {
+            setHistorySearchQuery("");
+            setHistoryDateFilter("all");
+            setHistorySortOrder("newest");
+            setDeletingSessionId(null);
+          }
+        }}
+      >
         <DialogContent className="max-w-2xl rounded-3xl p-6 max-h-[85vh] flex flex-col">
           <DialogHeader className="text-left pb-3 border-b border-border/60">
             <DialogTitle className="font-display text-lg font-bold flex items-center gap-2">
@@ -1510,14 +1593,16 @@ function KonsultasiAIPage() {
                 isSessionRunning
                   ? "Sesi sedang berlangsung. Selesaikan sesi ini terlebih dahulu."
                   : isQuotaExhausted
-                  ? "Kuota harian telah habis."
-                  : "Mulai sesi baru"
+                    ? "Kuota harian telah habis."
+                    : "Mulai sesi baru"
               }
               className="w-full justify-start rounded-2xl text-xs gap-2 py-5 border-dashed border-2 border-primary/40 text-primary hover:bg-primary-soft/40 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Plus className="h-4 w-4" /> Mulai Sesi Konsultasi Baru
               {isSessionRunning ? (
-                <span className="ml-auto text-[10px] text-amber-600 dark:text-amber-400 font-semibold">(Sesi sedang berlangsung)</span>
+                <span className="ml-auto text-[10px] text-amber-600 dark:text-amber-400 font-semibold">
+                  (Sesi sedang berlangsung)
+                </span>
               ) : isQuotaExhausted ? (
                 <span className="ml-auto text-[10px] opacity-60">(kuota habis)</span>
               ) : null}
@@ -1527,7 +1612,10 @@ function KonsultasiAIPage() {
             {loadingHistory ? (
               <div className="space-y-3">
                 {[1, 2, 3].map((i) => (
-                  <div key={i} className="rounded-2xl border border-border/70 bg-card p-3.5 animate-pulse">
+                  <div
+                    key={i}
+                    className="rounded-2xl border border-border/70 bg-card p-3.5 animate-pulse"
+                  >
                     <div className="flex items-center gap-3">
                       <div className="h-8 w-8 rounded-xl bg-muted" />
                       <div className="flex-1 space-y-2">
@@ -1566,7 +1654,7 @@ function KonsultasiAIPage() {
                 return (
                   <div
                     key={s.id}
-                    className={`group relative rounded-2xl border p-3.5 text-xs transition ${ 
+                    className={`group relative rounded-2xl border p-3.5 text-xs transition ${
                       isActive
                         ? "border-primary bg-primary-soft/40 shadow-xs"
                         : "border-border/70 bg-card hover:bg-muted/60"
@@ -1599,7 +1687,9 @@ function KonsultasiAIPage() {
                         className="flex items-center justify-between cursor-pointer"
                       >
                         <div className="flex items-start gap-3 min-w-0 pr-2 flex-1">
-                          <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl ${isActive ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+                          <span
+                            className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl ${isActive ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
+                          >
                             <MessageSquare className="h-4 w-4" />
                           </span>
                           <div className="min-w-0 space-y-0.5 flex-1">

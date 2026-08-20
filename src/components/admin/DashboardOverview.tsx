@@ -113,10 +113,7 @@ export function DashboardOverview() {
   const aiMoodSessions = allMoodEntries.filter((e) => e.initial_mood === "AI_CHAT_SESSION");
 
   // AI Sessions total: combine DB sessions and mood entries AI logs
-  const totalAiSessionsCount = Math.max(
-    aiSessionsQuery.data?.length ?? 0,
-    aiMoodSessions.length
-  );
+  const totalAiSessionsCount = Math.max(aiSessionsQuery.data?.length ?? 0, aiMoodSessions.length);
 
   const totalJournalCount = journalEntries.length;
 
@@ -127,7 +124,7 @@ export function DashboardOverview() {
       ? (
           entriesWithPost.reduce(
             (acc, e) => acc + (e.initial_intensity - (e.post_intensity ?? e.initial_intensity)),
-            0
+            0,
           ) / entriesWithPost.length
         ).toFixed(1)
       : "0";
@@ -191,7 +188,8 @@ export function DashboardOverview() {
       "Jurnal Emosi": item.jurnalCount,
       "Konsultasi AI": item.aiCount,
       Awal: item.countIntensity > 0 ? Number((item.rataAwal / item.countIntensity).toFixed(1)) : 0,
-      Akhir: item.countIntensity > 0 ? Number((item.rataAkhir / item.countIntensity).toFixed(1)) : 0,
+      Akhir:
+        item.countIntensity > 0 ? Number((item.rataAkhir / item.countIntensity).toFixed(1)) : 0,
     }));
 
   // Calculate emotion distribution breakdown (aligned with User Dashboard /progres)
@@ -223,7 +221,8 @@ export function DashboardOverview() {
             </h1>
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Sinkronisasi statistik real-time sesuai modul Dashboard Pengguna (Jurnal R.A.S.A, AI Coach, Komunitas, Mentoring & VIP).
+            Sinkronisasi statistik real-time sesuai modul Dashboard Pengguna (Jurnal R.A.S.A, AI
+            Coach, Komunitas, Mentoring & VIP).
           </p>
         </div>
 
@@ -232,7 +231,9 @@ export function DashboardOverview() {
             <button
               onClick={() => setFilterDays(7)}
               className={`rounded-xl px-3 py-1 font-semibold transition cursor-pointer ${
-                filterDays === 7 ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                filterDays === 7
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               7 Hari
@@ -240,7 +241,9 @@ export function DashboardOverview() {
             <button
               onClick={() => setFilterDays(14)}
               className={`rounded-xl px-3 py-1 font-semibold transition cursor-pointer ${
-                filterDays === 14 ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                filterDays === 14
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               14 Hari
@@ -248,7 +251,9 @@ export function DashboardOverview() {
             <button
               onClick={() => setFilterDays(30)}
               className={`rounded-xl px-3 py-1 font-semibold transition cursor-pointer ${
-                filterDays === 30 ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                filterDays === 30
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               30 Hari
@@ -341,19 +346,26 @@ export function DashboardOverview() {
                 Tren Rata-rata Skala Emosi (Sebelum vs Sesudah)
               </h2>
               <p className="text-xs text-muted-foreground">
-                Perbandingan skor intensitas emosi pengguna saat awal & akhir sesi ({filterDays} Hari)
+                Perbandingan skor intensitas emosi pengguna saat awal & akhir sesi ({filterDays}{" "}
+                Hari)
               </p>
             </div>
             <Sparkles className="h-4 w-4 text-primary" />
           </div>
 
           {formattedChart.length === 0 ? (
-            <div className="py-12 text-center text-xs text-muted-foreground">Belum ada data jurnal.</div>
+            <div className="py-12 text-center text-xs text-muted-foreground">
+              Belum ada data jurnal.
+            </div>
           ) : (
             <div className="mt-5 h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={formattedChart}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border, #e2e8f0)" opacity={0.5} />
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="var(--color-border, #e2e8f0)"
+                    opacity={0.5}
+                  />
                   <XAxis dataKey="tanggal" fontSize={11} tickLine={false} axisLine={false} />
                   <YAxis domain={[0, 10]} fontSize={11} tickLine={false} axisLine={false} />
                   <Tooltip
@@ -394,18 +406,26 @@ export function DashboardOverview() {
               <h2 className="font-display text-base font-bold text-foreground">
                 Volume Aktivitas Pengguna (Jurnal vs AI)
               </h2>
-              <p className="text-xs text-muted-foreground">Perbandingan penggunaan Jurnal R.A.S.A & Konsultasi AI</p>
+              <p className="text-xs text-muted-foreground">
+                Perbandingan penggunaan Jurnal R.A.S.A & Konsultasi AI
+              </p>
             </div>
             <ArrowUpRight className="h-4 w-4 text-primary" />
           </div>
 
           {formattedChart.length === 0 ? (
-            <div className="py-12 text-center text-xs text-muted-foreground">Belum ada data jurnal.</div>
+            <div className="py-12 text-center text-xs text-muted-foreground">
+              Belum ada data jurnal.
+            </div>
           ) : (
             <div className="mt-5 h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={formattedChart}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border, #e2e8f0)" opacity={0.5} />
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="var(--color-border, #e2e8f0)"
+                    opacity={0.5}
+                  />
                   <XAxis dataKey="tanggal" fontSize={11} tickLine={false} axisLine={false} />
                   <YAxis allowDecimals={false} fontSize={11} tickLine={false} axisLine={false} />
                   <Tooltip
@@ -417,8 +437,18 @@ export function DashboardOverview() {
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "8px" }} />
-                  <Bar dataKey="Jurnal Emosi" fill="#0d9488" radius={[4, 4, 0, 0]} name="Jurnal Emosi R.A.S.A" />
-                  <Bar dataKey="Konsultasi AI" fill="#8b5cf6" radius={[4, 4, 0, 0]} name="Konsultasi AI 24/7" />
+                  <Bar
+                    dataKey="Jurnal Emosi"
+                    fill="#0d9488"
+                    radius={[4, 4, 0, 0]}
+                    name="Jurnal Emosi R.A.S.A"
+                  />
+                  <Bar
+                    dataKey="Konsultasi AI"
+                    fill="#8b5cf6"
+                    radius={[4, 4, 0, 0]}
+                    name="Konsultasi AI 24/7"
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -443,7 +473,9 @@ export function DashboardOverview() {
         </div>
 
         {Object.keys(emotionCounts).length === 0 ? (
-          <div className="py-8 text-center text-xs text-muted-foreground">Belum ada data emosi terdaftar.</div>
+          <div className="py-8 text-center text-xs text-muted-foreground">
+            Belum ada data emosi terdaftar.
+          </div>
         ) : (
           <div className="mt-4 grid gap-3 sm:grid-cols-2 md:grid-cols-3">
             {Object.entries(emotionCounts).map(([mood, count]) => {
@@ -500,7 +532,9 @@ export function DashboardOverview() {
         </div>
 
         {recentActivities.length === 0 ? (
-          <div className="py-8 text-center text-xs text-muted-foreground">Belum ada aktivitas terkini.</div>
+          <div className="py-8 text-center text-xs text-muted-foreground">
+            Belum ada aktivitas terkini.
+          </div>
         ) : (
           <ul className="mt-4 space-y-2.5">
             {recentActivities.map((entry) => {
@@ -649,4 +683,3 @@ function MiniStat({
     </div>
   );
 }
-

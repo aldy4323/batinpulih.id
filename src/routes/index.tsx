@@ -27,9 +27,19 @@ export const Route = createFileRoute("/")({
         content:
           "Jurnal emosi terstruktur, SOS pertolongan pertama panik 24/7, dan 7-Day Healing Path. Aman, privat, dan terenkripsi.",
       },
-      { name: "keywords", content: "kesehatan mental perempuan, jurnal emosi terstruktur, sos panik 24/7, pemulihan luka batin, konseling ai, healing path, batin pulih, pertolongan pertama cemas" },
-      { name: "robots", content: "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" },
-      { property: "og:title", content: "batinpulih.id — Ruang Aman Pemulihan Emosional untuk Perempuan" },
+      {
+        name: "keywords",
+        content:
+          "kesehatan mental perempuan, jurnal emosi terstruktur, sos panik 24/7, pemulihan luka batin, konseling ai, healing path, batin pulih, pertolongan pertama cemas",
+      },
+      {
+        name: "robots",
+        content: "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1",
+      },
+      {
+        property: "og:title",
+        content: "batinpulih.id — Ruang Aman Pemulihan Emosional untuk Perempuan",
+      },
       {
         property: "og:description",
         content:
@@ -44,30 +54,40 @@ export const Route = createFileRoute("/")({
       { property: "og:image:type", content: "image/png" },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
-      { property: "og:image:alt", content: "batinpulih.id — Ruang Aman Pemulihan Emosional untuk Perempuan" },
+      {
+        property: "og:image:alt",
+        content: "batinpulih.id — Ruang Aman Pemulihan Emosional untuk Perempuan",
+      },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "batinpulih.id — Ruang Aman Pemulihan Emosional untuk Perempuan" },
-      { name: "twitter:description", content: "Jurnal emosi terstruktur, SOS pertolongan pertama panik 24/7, dan 7-Day Healing Path. Aman, privat, dan terenkripsi." },
+      {
+        name: "twitter:title",
+        content: "batinpulih.id — Ruang Aman Pemulihan Emosional untuk Perempuan",
+      },
+      {
+        name: "twitter:description",
+        content:
+          "Jurnal emosi terstruktur, SOS pertolongan pertama panik 24/7, dan 7-Day Healing Path. Aman, privat, dan terenkripsi.",
+      },
       { name: "twitter:image", content: "https://batinpulih.id/og-image.png" },
-      { name: "twitter:image:alt", content: "batinpulih.id — Ruang Aman Pemulihan Emosional untuk Perempuan" },
+      {
+        name: "twitter:image:alt",
+        content: "batinpulih.id — Ruang Aman Pemulihan Emosional untuk Perempuan",
+      },
     ],
-    links: [
-      { rel: "canonical", href: "https://batinpulih.id/" },
-    ],
+    links: [{ rel: "canonical", href: "https://batinpulih.id/" }],
     scripts: [
       {
         type: "application/ld+json",
         children: JSON.stringify({
           "@context": "https://schema.org",
           "@type": "Organization",
-          "name": "batinpulih.id",
-          "alternateName": "Batin Pulih",
-          "url": "https://batinpulih.id",
-          "logo": "https://batinpulih.id/logo.png",
-          "description": "Ruang aman pemulihan emosional untuk perempuan dengan jurnal emosi terstruktur, pertolongan pertama SOS panik 24/7, dan 7-Day Healing Path.",
-          "sameAs": [
-            "https://batinpulih.id"
-          ]
+          name: "batinpulih.id",
+          alternateName: "Batin Pulih",
+          url: "https://batinpulih.id",
+          logo: "https://batinpulih.id/logo.png",
+          description:
+            "Ruang aman pemulihan emosional untuk perempuan dengan jurnal emosi terstruktur, pertolongan pertama SOS panik 24/7, dan 7-Day Healing Path.",
+          sameAs: ["https://batinpulih.id"],
         }),
       },
       {
@@ -75,16 +95,17 @@ export const Route = createFileRoute("/")({
         children: JSON.stringify({
           "@context": "https://schema.org",
           "@type": "WebApplication",
-          "name": "batinpulih.id — Ruang Aman Pemulihan Emosional untuk Perempuan",
-          "url": "https://batinpulih.id",
-          "applicationCategory": "HealthApplication",
-          "operatingSystem": "All",
-          "offers": {
+          name: "batinpulih.id — Ruang Aman Pemulihan Emosional untuk Perempuan",
+          url: "https://batinpulih.id",
+          applicationCategory: "HealthApplication",
+          operatingSystem: "All",
+          offers: {
             "@type": "Offer",
-            "price": "0",
-            "priceCurrency": "IDR"
+            price: "0",
+            priceCurrency: "IDR",
           },
-          "description": "Aplikasi pemulihan emosional privat dan terenkripsi untuk perempuan. Fitur jurnal emosi, konselor AI 24/7, SOS panik, dan path pemulihan 7 hari."
+          description:
+            "Aplikasi pemulihan emosional privat dan terenkripsi untuk perempuan. Fitur jurnal emosi, konselor AI 24/7, SOS panik, dan path pemulihan 7 hari.",
         }),
       },
       {
@@ -92,32 +113,32 @@ export const Route = createFileRoute("/")({
         children: JSON.stringify({
           "@context": "https://schema.org",
           "@type": "FAQPage",
-          "mainEntity": [
+          mainEntity: [
             {
               "@type": "Question",
-              "name": "Apa itu batinpulih.id?",
-              "acceptedAnswer": {
+              name: "Apa itu batinpulih.id?",
+              acceptedAnswer: {
                 "@type": "Answer",
-                "text": "batinpulih.id adalah ruang aman pemulihan emosional khusus perempuan yang menyediakan jurnal emosi terstruktur (R.A.S.A), pertolongan pertama penenangan panik/cemas (SOS 24/7), modul pemulihan 7 hari, dan konseling AI pendamping."
-              }
+                text: "batinpulih.id adalah ruang aman pemulihan emosional khusus perempuan yang menyediakan jurnal emosi terstruktur (R.A.S.A), pertolongan pertama penenangan panik/cemas (SOS 24/7), modul pemulihan 7 hari, dan konseling AI pendamping.",
+              },
             },
             {
               "@type": "Question",
-              "name": "Apakah data jurnal emosi dan privasi saya aman?",
-              "acceptedAnswer": {
+              name: "Apakah data jurnal emosi dan privasi saya aman?",
+              acceptedAnswer: {
                 "@type": "Answer",
-                "text": "Sangat aman. Seluruh data jurnal dan percakapan dilindungi dengan enkripsi privat, opsi proteksi PIN 4-digit, serta otentikasi biometrik."
-              }
+                text: "Sangat aman. Seluruh data jurnal dan percakapan dilindungi dengan enkripsi privat, opsi proteksi PIN 4-digit, serta otentikasi biometrik.",
+              },
             },
             {
               "@type": "Question",
-              "name": "Apakah batinpulih.id dapat diakses secara gratis?",
-              "acceptedAnswer": {
+              name: "Apakah batinpulih.id dapat diakses secara gratis?",
+              acceptedAnswer: {
                 "@type": "Answer",
-                "text": "Ya, batinpulih.id menyediakan akses gratis untuk fitur dasar jurnal emosi, penenangan cepat SOS panik, dan penelusuran modul pemulihan."
-              }
-            }
-          ]
+                text: "Ya, batinpulih.id menyediakan akses gratis untuk fitur dasar jurnal emosi, penenangan cepat SOS panik, dan penelusuran modul pemulihan.",
+              },
+            },
+          ],
         }),
       },
       {
@@ -125,14 +146,14 @@ export const Route = createFileRoute("/")({
         children: JSON.stringify({
           "@context": "https://schema.org",
           "@type": "BreadcrumbList",
-          "itemListElement": [
+          itemListElement: [
             {
               "@type": "ListItem",
-              "position": 1,
-              "name": "Beranda",
-              "item": "https://batinpulih.id"
-            }
-          ]
+              position: 1,
+              name: "Beranda",
+              item: "https://batinpulih.id",
+            },
+          ],
         }),
       },
     ],
@@ -151,10 +172,18 @@ function Nav() {
           <span className="text-base font-bold">batinpulih.id</span>
         </a>
         <nav className="hidden items-center gap-7 text-sm font-medium text-muted-foreground md:flex">
-          <a href="#fitur" className="hover:text-foreground">Fitur</a>
-          <a href="#demo" className="hover:text-foreground">Demo SOS</a>
-          <a href="#mentoring" className="hover:text-foreground">Private 1-on-1 Konsultasi</a>
-          <a href="#gratis" className="hover:text-foreground">Akses Gratis</a>
+          <a href="#fitur" className="hover:text-foreground">
+            Fitur
+          </a>
+          <a href="#demo" className="hover:text-foreground">
+            Demo SOS
+          </a>
+          <a href="#mentoring" className="hover:text-foreground">
+            Private 1-on-1 Konsultasi
+          </a>
+          <a href="#gratis" className="hover:text-foreground">
+            Akses Gratis
+          </a>
         </nav>
         <a
           href="/auth"
@@ -176,10 +205,12 @@ function Hero() {
             🌿 Ruang Aman Pemulihan Emosional & Luka Batin
           </span>
           <h1 className="mt-5 font-display text-4xl font-black leading-[1.1] tracking-tight sm:text-5xl md:text-6xl">
-            Pulihkan Luka Batin & <span className="text-gradient-teal">Ambil Alih Kendali</span> Emosimu, Kapan Pun Kamu Membutuhkannya
+            Pulihkan Luka Batin & <span className="text-gradient-teal">Ambil Alih Kendali</span>{" "}
+            Emosimu, Kapan Pun Kamu Membutuhkannya
           </h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Aplikasi jurnal emosi terstruktur, pertolongan pertama saat panik/cemas 24/7, dan modul pemulihan bertahap dalam satu tempat yang aman & privat.
+            Aplikasi jurnal emosi terstruktur, pertolongan pertama saat panik/cemas 24/7, dan modul
+            pemulihan bertahap dalam satu tempat yang aman & privat.
           </p>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -210,7 +241,8 @@ function Hero() {
               ))}
             </div>
             <p className="text-sm text-muted-foreground">
-              <span className="font-semibold text-foreground">Dipercaya oleh 1,000+ perempuan</span> dalam perjalanan pulih.
+              <span className="font-semibold text-foreground">Dipercaya oleh 1,000+ perempuan</span>{" "}
+              dalam perjalanan pulih.
             </p>
           </div>
         </div>
@@ -227,7 +259,9 @@ function ProblemSection() {
   return (
     <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
       <div className="mx-auto max-w-2xl text-center">
-        <p className="text-sm font-semibold uppercase tracking-widest text-primary">Kamu Tidak Sendiri</p>
+        <p className="text-sm font-semibold uppercase tracking-widest text-primary">
+          Kamu Tidak Sendiri
+        </p>
         <h2 className="mt-3 font-display text-3xl font-black tracking-tight sm:text-4xl">
           Pernahkah Kamu Merasakan Ini di Tengah Malam?
         </h2>
@@ -289,7 +323,10 @@ const FEATURES = [
 
 function Features() {
   return (
-    <section id="fitur" className="bg-gradient-to-b from-background via-lavender/20 to-background py-20 sm:py-28">
+    <section
+      id="fitur"
+      className="bg-gradient-to-b from-background via-lavender/20 to-background py-20 sm:py-28"
+    >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-sm font-semibold uppercase tracking-widest text-primary">Fitur Inti</p>
@@ -305,7 +342,9 @@ function Features() {
                 key={f.title}
                 className={`group relative overflow-hidden rounded-3xl border border-border bg-card p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-soft)] sm:p-7`}
               >
-                <div className={`pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-gradient-to-br ${f.color} opacity-60 blur-3xl transition group-hover:opacity-100`} />
+                <div
+                  className={`pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-gradient-to-br ${f.color} opacity-60 blur-3xl transition group-hover:opacity-100`}
+                />
                 <div className="relative">
                   <div className="inline-grid h-12 w-12 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
                     <Icon className="h-6 w-6" />
@@ -334,10 +373,12 @@ function DemoSection() {
             🆘 Coba Langsung
           </span>
           <h2 className="mt-4 font-display text-3xl font-black tracking-tight sm:text-4xl">
-            Tenangkan dirimu dalam <span className="text-gradient-teal">2 menit</span> — tanpa perlu sign up.
+            Tenangkan dirimu dalam <span className="text-gradient-teal">2 menit</span> — tanpa perlu
+            sign up.
           </h2>
           <p className="mt-4 text-muted-foreground">
-            Teknik 4-7-8 secara klinis membantu menurunkan detak jantung dan mengaktifkan sistem parasimpatik. Cocok saat:
+            Teknik 4-7-8 secara klinis membantu menurunkan detak jantung dan mengaktifkan sistem
+            parasimpatik. Cocok saat:
           </p>
           <ul className="mt-5 space-y-3 text-sm">
             {[
@@ -374,7 +415,8 @@ function MentoringSection() {
               Butuh Bimbingan Private Konsultasi 1-on-1 Lebih Dalam?
             </h2>
             <p className="mt-4 max-w-xl text-primary-foreground/85">
-              Sesi konsultasi privat langsung bersama Professional Life Coach & Certified Clinical Hypnotherapist. Untuk kamu yang siap menyelam lebih dalam.
+              Sesi konsultasi privat langsung bersama Professional Life Coach & Certified Clinical
+              Hypnotherapist. Untuk kamu yang siap menyelam lebih dalam.
             </p>
             <a
               href="https://wa.me/6281234567890?text=Halo%20Batin%20Pulih%2C%20saya%20ingin%20menjadwalkan%20konsultasi%20privat."
@@ -418,7 +460,9 @@ function TestimonialsSection() {
   return (
     <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
       <div className="mx-auto max-w-2xl text-center">
-        <p className="text-sm font-semibold uppercase tracking-widest text-primary">Kisah Komunitas</p>
+        <p className="text-sm font-semibold uppercase tracking-widest text-primary">
+          Kisah Komunitas
+        </p>
         <h2 className="mt-3 font-display text-3xl font-black tracking-tight sm:text-4xl">
           Perempuan yang lebih dulu memilih untuk pulih.
         </h2>
@@ -473,7 +517,8 @@ function Footer() {
               batinpulih.id
             </div>
             <p className="mt-4 max-w-md text-sm text-muted-foreground">
-              Pendamping digital untuk perempuan yang sedang menavigasi trauma, cemas, dan luka batin.
+              Pendamping digital untuk perempuan yang sedang menavigasi trauma, cemas, dan luka
+              batin.
             </p>
             <div className="mt-5 inline-flex items-center gap-3 rounded-2xl border border-primary/20 bg-primary-soft/50 px-4 py-3">
               <div className="grid h-10 w-10 place-items-center rounded-full bg-primary text-primary-foreground">
@@ -489,26 +534,62 @@ function Footer() {
           <div>
             <p className="text-sm font-bold">Produk</p>
             <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
-              <li><a href="#fitur" className="hover:text-foreground">Fitur</a></li>
-              <li><a href="#demo" className="hover:text-foreground">Demo SOS</a></li>
-              <li><a href="#gratis" className="hover:text-foreground">Akses Gratis</a></li>
-              <li><a href="#mentoring" className="hover:text-foreground">Mentoring 1-on-1</a></li>
+              <li>
+                <a href="#fitur" className="hover:text-foreground">
+                  Fitur
+                </a>
+              </li>
+              <li>
+                <a href="#demo" className="hover:text-foreground">
+                  Demo SOS
+                </a>
+              </li>
+              <li>
+                <a href="#gratis" className="hover:text-foreground">
+                  Akses Gratis
+                </a>
+              </li>
+              <li>
+                <a href="#mentoring" className="hover:text-foreground">
+                  Mentoring 1-on-1
+                </a>
+              </li>
             </ul>
           </div>
           <div>
             <p className="text-sm font-bold">Dukungan</p>
             <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
-              <li><a href="#" className="hover:text-foreground">Pusat Bantuan</a></li>
-              <li><a href="#" className="hover:text-foreground">Kontak Support</a></li>
-              <li><a href="#" className="hover:text-foreground">Kebijakan Privasi</a></li>
-              <li><a href="#" className="hover:text-foreground">Syarat & Ketentuan</a></li>
+              <li>
+                <a href="#" className="hover:text-foreground">
+                  Pusat Bantuan
+                </a>
+              </li>
+              <li>
+                <a href="#" className="hover:text-foreground">
+                  Kontak Support
+                </a>
+              </li>
+              <li>
+                <a href="#" className="hover:text-foreground">
+                  Kebijakan Privasi
+                </a>
+              </li>
+              <li>
+                <a href="#" className="hover:text-foreground">
+                  Syarat & Ketentuan
+                </a>
+              </li>
             </ul>
           </div>
         </div>
         <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} batinpulih.id (Batin Pulih). Dibuat dengan hati untuk perempuan Indonesia.</p>
+          <p>
+            © {new Date().getFullYear()} batinpulih.id (Batin Pulih). Dibuat dengan hati untuk
+            perempuan Indonesia.
+          </p>
           <p className="italic">
-            *Aplikasi ini bukan pengganti layanan medis darurat. Jika kamu dalam bahaya, hubungi 119 ext. 8.
+            *Aplikasi ini bukan pengganti layanan medis darurat. Jika kamu dalam bahaya, hubungi 119
+            ext. 8.
           </p>
         </div>
       </div>

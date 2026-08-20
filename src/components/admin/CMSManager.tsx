@@ -1,13 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import {
-  Headphones,
-  BookOpen,
-  HelpCircle,
-  Sparkles,
-  ExternalLink,
-  Zap,
-} from "lucide-react";
+import { Headphones, BookOpen, HelpCircle, Sparkles, ExternalLink, Zap } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AudioCMSManager } from "./cms/AudioCMSManager";
@@ -19,7 +12,9 @@ export function CMSManager() {
   const audioCountQuery = useQuery({
     queryKey: ["admin-cms-audio-count"],
     queryFn: async () => {
-      const { count, error } = await supabase.from("audio_first_aid").select("id", { count: "exact", head: true });
+      const { count, error } = await supabase
+        .from("audio_first_aid")
+        .select("id", { count: "exact", head: true });
       if (error) return 0;
       return count ?? 0;
     },
@@ -28,7 +23,9 @@ export function CMSManager() {
   const healingCountQuery = useQuery({
     queryKey: ["admin-cms-healing-count"],
     queryFn: async () => {
-      const { count, error } = await supabase.from("healing_modules").select("id", { count: "exact", head: true });
+      const { count, error } = await supabase
+        .from("healing_modules")
+        .select("id", { count: "exact", head: true });
       if (error) return 0;
       return count ?? 0;
     },
@@ -37,7 +34,9 @@ export function CMSManager() {
   const promptsCountQuery = useQuery({
     queryKey: ["admin-cms-prompts-count"],
     queryFn: async () => {
-      const { count, error } = await supabase.from("journal_prompts").select("id", { count: "exact", head: true });
+      const { count, error } = await supabase
+        .from("journal_prompts")
+        .select("id", { count: "exact", head: true });
       if (error) return 0;
       return count ?? 0;
     },
@@ -62,7 +61,8 @@ export function CMSManager() {
                 </span>
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">
-                Kelola trek Audio Penenang (SOS 24/7), Modul Terstruktur 7-Day Healing Path, dan Pertanyaan Pemandu Jurnal R.A.S.A yang tampil langsung di dashboard pengguna.
+                Kelola trek Audio Penenang (SOS 24/7), Modul Terstruktur 7-Day Healing Path, dan
+                Pertanyaan Pemandu Jurnal R.A.S.A yang tampil langsung di dashboard pengguna.
               </p>
             </div>
           </div>
@@ -103,13 +103,22 @@ export function CMSManager() {
       {/* Main CMS Sub-Tabs */}
       <Tabs defaultValue="audio" className="w-full">
         <TabsList className="grid w-full grid-cols-3 rounded-full bg-muted/70 p-1 shadow-inner">
-          <TabsTrigger value="audio" className="rounded-full text-xs font-semibold data-[state=active]:bg-card data-[state=active]:shadow-sm">
+          <TabsTrigger
+            value="audio"
+            className="rounded-full text-xs font-semibold data-[state=active]:bg-card data-[state=active]:shadow-sm"
+          >
             <Headphones className="mr-2 h-3.5 w-3.5" /> SOS Audio Penenang
           </TabsTrigger>
-          <TabsTrigger value="healing" className="rounded-full text-xs font-semibold data-[state=active]:bg-card data-[state=active]:shadow-sm">
+          <TabsTrigger
+            value="healing"
+            className="rounded-full text-xs font-semibold data-[state=active]:bg-card data-[state=active]:shadow-sm"
+          >
             <BookOpen className="mr-2 h-3.5 w-3.5" /> 7-Day Healing Path
           </TabsTrigger>
-          <TabsTrigger value="prompts" className="rounded-full text-xs font-semibold data-[state=active]:bg-card data-[state=active]:shadow-sm">
+          <TabsTrigger
+            value="prompts"
+            className="rounded-full text-xs font-semibold data-[state=active]:bg-card data-[state=active]:shadow-sm"
+          >
             <HelpCircle className="mr-2 h-3.5 w-3.5" /> Jurnal R.A.S.A Prompts
           </TabsTrigger>
         </TabsList>

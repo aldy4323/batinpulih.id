@@ -23,7 +23,9 @@ export function ConsultationBookingManager() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("consultation_bookings")
-        .select("*, profiles(full_name, email), consultation_programs(title, price, normal_price, duration_text, platform_text)")
+        .select(
+          "*, profiles(full_name, email), consultation_programs(title, price, normal_price, duration_text, platform_text)",
+        )
         .order("created_at", { ascending: false });
       if (!error && data) return data as unknown as BookingRow[];
       return [] as BookingRow[];
@@ -64,7 +66,8 @@ export function ConsultationBookingManager() {
             </h1>
           </div>
           <p className="text-xs text-muted-foreground mt-1">
-            Kelola data reservasi bimbingan privat 1-on-1 client, kirim follow-up WA, serta kelola paket program yang tampil pada dashboard users.
+            Kelola data reservasi bimbingan privat 1-on-1 client, kirim follow-up WA, serta kelola
+            paket program yang tampil pada dashboard users.
           </p>
         </div>
 
@@ -73,7 +76,9 @@ export function ConsultationBookingManager() {
             <button
               onClick={() => setActiveSubTab("bookings")}
               className={`rounded-full px-4 py-1.5 transition flex items-center gap-1.5 ${
-                activeSubTab === "bookings" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                activeSubTab === "bookings"
+                  ? "bg-card text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               <UserCheck className="h-3.5 w-3.5" />
@@ -82,7 +87,9 @@ export function ConsultationBookingManager() {
             <button
               onClick={() => setActiveSubTab("cms")}
               className={`rounded-full px-4 py-1.5 transition flex items-center gap-1.5 ${
-                activeSubTab === "cms" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                activeSubTab === "cms"
+                  ? "bg-card text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               <Layers className="h-3.5 w-3.5" />
@@ -99,7 +106,9 @@ export function ConsultationBookingManager() {
             <span className="text-xs font-semibold">Total Booking</span>
             <FileText className="h-4 w-4 text-primary" />
           </div>
-          <p className="font-display text-2xl font-bold text-foreground mt-2">{totalBookingsCount}</p>
+          <p className="font-display text-2xl font-bold text-foreground mt-2">
+            {totalBookingsCount}
+          </p>
           <p className="text-[11px] text-muted-foreground mt-0.5">Reservasi masuk all-time</p>
         </div>
 
@@ -117,8 +126,12 @@ export function ConsultationBookingManager() {
             <span className="text-xs font-semibold">Booking Lunas (Paid)</span>
             <CheckCircle2 className="h-4 w-4" />
           </div>
-          <p className="font-display text-2xl font-bold text-emerald-600 mt-2">{paidBookingsCount}</p>
-          <p className="text-[11px] text-emerald-600/80 mt-0.5">Est. {formatRupiah(estimatedPaidRevenue)}</p>
+          <p className="font-display text-2xl font-bold text-emerald-600 mt-2">
+            {paidBookingsCount}
+          </p>
+          <p className="text-[11px] text-emerald-600/80 mt-0.5">
+            Est. {formatRupiah(estimatedPaidRevenue)}
+          </p>
         </div>
 
         <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4 shadow-sm">
@@ -126,7 +139,9 @@ export function ConsultationBookingManager() {
             <span className="text-xs font-semibold">Program Live CMS</span>
             <Sparkles className="h-4 w-4" />
           </div>
-          <p className="font-display text-2xl font-bold text-primary mt-2">{programs?.filter((p) => p.is_active).length || 0}</p>
+          <p className="font-display text-2xl font-bold text-primary mt-2">
+            {programs?.filter((p) => p.is_active).length || 0}
+          </p>
           <p className="text-[11px] text-primary/80 mt-0.5">Paket aktif di client side</p>
         </div>
       </div>

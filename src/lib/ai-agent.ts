@@ -1,5 +1,9 @@
 import { supabase } from "@/integrations/supabase/client";
-import { registerSessionLocally, registerMessageLocally, broadcastRealtimeMessage } from "@/lib/ai-session-store";
+import {
+  registerSessionLocally,
+  registerMessageLocally,
+  broadcastRealtimeMessage,
+} from "@/lib/ai-session-store";
 import { checkAndExpireUserMembership } from "@/lib/mayar";
 
 export type ChatMessage = {
@@ -40,7 +44,7 @@ export function getMostRecentResetThresholdWIB(): Date {
 
   // 00:01:00 WIB today in UTC representation of wibNow
   const todayResetWib = new Date(
-    Date.UTC(wibNow.getUTCFullYear(), wibNow.getUTCMonth(), wibNow.getUTCDate(), 0, 1, 0)
+    Date.UTC(wibNow.getUTCFullYear(), wibNow.getUTCMonth(), wibNow.getUTCDate(), 0, 1, 0),
   );
 
   let thresholdWibMs = todayResetWib.getTime();
@@ -48,7 +52,7 @@ export function getMostRecentResetThresholdWIB(): Date {
     // If currently between 00:00:00 WIB and 00:00:59 WIB today,
     // the most recent 00:01 reset was yesterday's 00:01 WIB.
     const yesterdayResetWib = new Date(
-      Date.UTC(wibNow.getUTCFullYear(), wibNow.getUTCMonth(), wibNow.getUTCDate() - 1, 0, 1, 0)
+      Date.UTC(wibNow.getUTCFullYear(), wibNow.getUTCMonth(), wibNow.getUTCDate() - 1, 0, 1, 0),
     );
     thresholdWibMs = yesterdayResetWib.getTime();
   }
@@ -63,14 +67,14 @@ export function getNextMidnightWIB(): Date {
 
   // Target 00:01:00 WIB today
   const todayResetWib = new Date(
-    Date.UTC(wibNow.getUTCFullYear(), wibNow.getUTCMonth(), wibNow.getUTCDate(), 0, 1, 0)
+    Date.UTC(wibNow.getUTCFullYear(), wibNow.getUTCMonth(), wibNow.getUTCDate(), 0, 1, 0),
   );
 
   let nextResetWibMs: number;
   if (wibNow.getTime() >= todayResetWib.getTime()) {
     // Already past 00:01 WIB today, target is tomorrow's 00:01 WIB
     const tomorrowResetWib = new Date(
-      Date.UTC(wibNow.getUTCFullYear(), wibNow.getUTCMonth(), wibNow.getUTCDate() + 1, 0, 1, 0)
+      Date.UTC(wibNow.getUTCFullYear(), wibNow.getUTCMonth(), wibNow.getUTCDate() + 1, 0, 1, 0),
     );
     nextResetWibMs = tomorrowResetWib.getTime();
   } else {
@@ -90,7 +94,11 @@ export function isNewDayWIB(lastReset?: string | null): boolean {
   return lastTime < threshold;
 }
 
-export function getRemainingResetTime(_lastReset?: string | null): { hours: number; minutes: number; formatted: string } {
+export function getRemainingResetTime(_lastReset?: string | null): {
+  hours: number;
+  minutes: number;
+  formatted: string;
+} {
   const nextMidnight = getNextMidnightWIB();
   const remainingMs = Math.max(0, nextMidnight.getTime() - Date.now());
 
@@ -107,7 +115,10 @@ export function getRemainingResetTime(_lastReset?: string | null): { hours: numb
 }
 
 // ── Session time remaining ────────────────────────────────────────────────
-export function getSessionSecondsRemaining(sessionStartedAt?: string | null, tier = "free"): number {
+export function getSessionSecondsRemaining(
+  sessionStartedAt?: string | null,
+  tier = "free",
+): number {
   if (!sessionStartedAt) return getSessionDurationMinutes(tier) * 60;
   const startTime = new Date(sessionStartedAt).getTime();
   if (isNaN(startTime)) return getSessionDurationMinutes(tier) * 60;
@@ -134,12 +145,20 @@ export async function checkAndIncrementDailyChatLimit(userId: string): Promise<{
   try {
     const { data: profile, error } = await supabase
       .from("profiles")
-      .select("tier_plan, tier_expires_at, membership_expires_at, membership_status, daily_chat_count, last_chat_reset, session_started_at")
+      .select(
+        "tier_plan, tier_expires_at, membership_expires_at, membership_status, daily_chat_count, last_chat_reset, session_started_at",
+      )
       .eq("id", userId)
       .single();
 
     if (error || !profile) {
-      return { allowed: true, tierPlan: "free", dailyCount: 0, remaining: getSessionLimit("free"), lastResetIso: nowIso };
+      return {
+        allowed: true,
+        tierPlan: "free",
+        dailyCount: 0,
+        remaining: getSessionLimit("free"),
+        lastResetIso: nowIso,
+      };
     }
 
     // Check tier expiration
@@ -224,7 +243,13 @@ export async function checkAndIncrementDailyChatLimit(userId: string): Promise<{
     };
   } catch (err) {
     console.warn("Error checking daily session limit:", err);
-    return { allowed: true, tierPlan: "free", dailyCount: 0, remaining: getSessionLimit("free"), lastResetIso: nowIso };
+    return {
+      allowed: true,
+      tierPlan: "free",
+      dailyCount: 0,
+      remaining: getSessionLimit("free"),
+      lastResetIso: nowIso,
+    };
   }
 }
 
@@ -272,7 +297,9 @@ export async function endConsultationSession(userId: string, currentCount?: numb
 
     // If session was started before today's 00:01 WIB reset (i.e. yesterday),
     // it belongs to yesterday, so today's daily count resets to 0 (fresh start for today).
-    const isStartedBeforeTodayReset = sessionStart ? new Date(sessionStart).getTime() < threshold : false;
+    const isStartedBeforeTodayReset = sessionStart
+      ? new Date(sessionStart).getTime() < threshold
+      : false;
 
     if (isStartedBeforeTodayReset) {
       nextCount = 0;
@@ -322,7 +349,7 @@ export async function sendAIChatMessage({
   const validUserId = isRealUser ? userId : "00000000-0000-0000-0000-000000000000";
 
   // 1. Check daily chat limit
-  const dailyCheck = isRealUser 
+  const dailyCheck = isRealUser
     ? await checkAndIncrementDailyChatLimit(validUserId)
     : { allowed: true, tierPlan: "free", dailyCount: 0, remaining: 99, isSessionActive: true };
 
@@ -572,7 +599,9 @@ async function generateAIResponseStream({
   history?: ChatMessage[];
   onChunk?: (accumulatedText: string, chunk: string) => void;
 }): Promise<string> {
-  const geminiApiKey = import.meta.env.VITE_GEMINI_API_KEY || (import.meta.env as Record<string, string | undefined>).GEMINI_API_KEY;
+  const geminiApiKey =
+    import.meta.env.VITE_GEMINI_API_KEY ||
+    (import.meta.env as Record<string, string | undefined>).GEMINI_API_KEY;
 
   if (geminiApiKey) {
     try {
@@ -771,20 +800,28 @@ ${kbContext ? `Pengetahuan Tambahan:\n${kbContext}` : ""}`;
     console.warn("VITE_GEMINI_API_KEY is not defined.");
   }
 
-  const fallbackText = "Maaf, layanan AI Batin Pulih sedang tidak dapat dijangkau saat ini. Mohon pastikan API Key sudah terpasang dengan benar atau coba beberapa saat lagi.";
+  const fallbackText =
+    "Maaf, layanan AI Batin Pulih sedang tidak dapat dijangkau saat ini. Mohon pastikan API Key sudah terpasang dengan benar atau coba beberapa saat lagi.";
   if (onChunk) onChunk(fallbackText, fallbackText);
   return fallbackText;
 }
 
-async function updateClientProfileSummary(userId: string, latestInput: string, currentSummary?: string | null) {
+async function updateClientProfileSummary(
+  userId: string,
+  latestInput: string,
+  currentSummary?: string | null,
+) {
   try {
     const lower = latestInput.toLowerCase();
     const topics: string[] = [];
 
-    if (lower.includes("pernikahan") || lower.includes("suami") || lower.includes("istri")) topics.push("Konflik Pernikahan");
+    if (lower.includes("pernikahan") || lower.includes("suami") || lower.includes("istri"))
+      topics.push("Konflik Pernikahan");
     if (lower.includes("selingkuh")) topics.push("Pola Perselingkuhan");
-    if (lower.includes("narsistik") || lower.includes("narsis")) topics.push("Indikasi Pasangan Narsistik");
-    if (lower.includes("cemas") || lower.includes("panik") || lower.includes("overthinking")) topics.push("Kecemasan & Overthinking");
+    if (lower.includes("narsistik") || lower.includes("narsis"))
+      topics.push("Indikasi Pasangan Narsistik");
+    if (lower.includes("cemas") || lower.includes("panik") || lower.includes("overthinking"))
+      topics.push("Kecemasan & Overthinking");
 
     if (topics.length === 0) return;
 
@@ -799,4 +836,3 @@ async function updateClientProfileSummary(userId: string, latestInput: string, c
     console.warn("Could not update user profile summary:", err);
   }
 }
-

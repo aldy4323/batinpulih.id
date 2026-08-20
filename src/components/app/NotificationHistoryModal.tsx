@@ -1,7 +1,16 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, Heart, MessageSquare, ShieldCheck, CheckCheck, Sparkles, X, ChevronRight } from "lucide-react";
+import {
+  Bell,
+  Heart,
+  MessageSquare,
+  ShieldCheck,
+  CheckCheck,
+  Sparkles,
+  X,
+  ChevronRight,
+} from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import {
   fetchUserCommunityNotifications,
@@ -9,22 +18,14 @@ import {
   markAllNotifsAsRead,
   CommunityNotificationItem,
 } from "@/lib/communityNotifications";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 interface NotificationHistoryModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export function NotificationHistoryModal({
-  open,
-  onOpenChange,
-}: NotificationHistoryModalProps) {
+export function NotificationHistoryModal({ open, onOpenChange }: NotificationHistoryModalProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -61,9 +62,7 @@ export function NotificationHistoryModal({
   };
 
   const filteredNotifs =
-    activeTab === "unread"
-      ? notifications.filter((n) => n.isUnread)
-      : notifications;
+    activeTab === "unread" ? notifications.filter((n) => n.isUnread) : notifications;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -161,12 +160,15 @@ export function NotificationHistoryModal({
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-1">
-                      <span className={`font-semibold truncate ${item.isUnread ? "text-foreground font-bold" : "text-foreground/80"}`}>
+                      <span
+                        className={`font-semibold truncate ${item.isUnread ? "text-foreground font-bold" : "text-foreground/80"}`}
+                      >
                         {item.type === "like" ? (
                           <span>🫂 {item.actorName} memberikan pelukan</span>
                         ) : item.type === "admin_reply" ? (
                           <span className="text-emerald-700 font-bold flex items-center gap-1">
-                            <Sparkles className="h-3 w-3 inline text-emerald-600" /> {item.actorName}
+                            <Sparkles className="h-3 w-3 inline text-emerald-600" />{" "}
+                            {item.actorName}
                           </span>
                         ) : (
                           <span>💬 {item.actorName} mengomentari</span>

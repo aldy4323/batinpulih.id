@@ -19,7 +19,9 @@ export type MentoringLead = {
 
 export function MentoringLeadsManager() {
   const qc = useQueryClient();
-  const [filterStatus, setFilterStatus] = useState<"all" | "new" | "contacted" | "completed">("all");
+  const [filterStatus, setFilterStatus] = useState<"all" | "new" | "contacted" | "completed">(
+    "all",
+  );
   const [selectedLead, setSelectedLead] = useState<MentoringLead | null>(null);
 
   const leadsQuery = useQuery({
@@ -143,13 +145,15 @@ export function MentoringLeadsManager() {
                   <td className="px-4 py-3">
                     <select
                       value={l.status}
-                      onChange={(e) => updateStatus(l.id, e.target.value as "new" | "contacted" | "completed")}
+                      onChange={(e) =>
+                        updateStatus(l.id, e.target.value as "new" | "contacted" | "completed")
+                      }
                       className={`rounded-full px-3 py-1 text-[11px] font-bold border transition ${
                         l.status === "new"
                           ? "border-amber-400/50 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
                           : l.status === "contacted"
-                          ? "border-blue-400/50 bg-blue-50 text-blue-900 dark:bg-blue-950/40 dark:text-blue-200"
-                          : "border-emerald-400/50 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"
+                            ? "border-blue-400/50 bg-blue-50 text-blue-900 dark:bg-blue-950/40 dark:text-blue-200"
+                            : "border-emerald-400/50 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"
                       }`}
                     >
                       <option value="new">NEW (Baru)</option>
@@ -208,7 +212,9 @@ export function MentoringLeadsManager() {
             </div>
 
             <div className="mt-5 flex justify-between items-center text-xs text-muted-foreground">
-              <span>Status: <strong className="uppercase text-primary">{selectedLead.status}</strong></span>
+              <span>
+                Status: <strong className="uppercase text-primary">{selectedLead.status}</strong>
+              </span>
               <span>Tgl: {new Date(selectedLead.created_at).toLocaleDateString("id-ID")}</span>
             </div>
           </div>

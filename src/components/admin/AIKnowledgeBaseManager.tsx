@@ -108,7 +108,8 @@ export function AIKnowledgeBaseManager() {
             AI Knowledge Base & Training Center
           </h2>
           <p className="text-xs text-muted-foreground">
-            Kelola pedoman R.A.S.A framework, aturan empati, dan batasan instruksi agar AI Agent semakin cerdas.
+            Kelola pedoman R.A.S.A framework, aturan empati, dan batasan instruksi agar AI Agent
+            semakin cerdas.
           </p>
         </div>
         <Button
@@ -134,7 +135,10 @@ export function AIKnowledgeBaseManager() {
           </p>
         ) : (
           items.map((item) => (
-            <div key={item.id} className="rounded-3xl border border-border/70 bg-card p-6 space-y-3">
+            <div
+              key={item.id}
+              className="rounded-3xl border border-border/70 bg-card p-6 space-y-3"
+            >
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-2">
                   <span className="grid h-9 w-9 place-items-center rounded-2xl bg-primary/10 text-primary">
@@ -163,11 +167,7 @@ export function AIKnowledgeBaseManager() {
                   >
                     <Edit2 className="h-4 w-4 text-muted-foreground" />
                   </Button>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    onClick={() => void handleDelete(item.id)}
-                  >
+                  <Button size="icon" variant="ghost" onClick={() => void handleDelete(item.id)}>
                     <Trash2 className="h-4 w-4 text-rose-500" />
                   </Button>
                 </div>
@@ -228,7 +228,9 @@ export function AIKnowledgeBaseManager() {
             </div>
 
             <div>
-              <label className="font-semibold text-muted-foreground">Isi Panduan / Prompt System:</label>
+              <label className="font-semibold text-muted-foreground">
+                Isi Panduan / Prompt System:
+              </label>
               <Textarea
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
@@ -238,7 +240,10 @@ export function AIKnowledgeBaseManager() {
               />
             </div>
 
-            <Button onClick={() => void handleSave()} className="w-full rounded-full py-5 font-semibold mt-2">
+            <Button
+              onClick={() => void handleSave()}
+              className="w-full rounded-full py-5 font-semibold mt-2"
+            >
               Simpan Panduan Knowledge Base
             </Button>
           </div>

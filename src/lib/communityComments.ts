@@ -68,7 +68,7 @@ export async function sendCommunityComment(
   postId: string,
   userId: string,
   content: string,
-  isAdminReply: boolean
+  isAdminReply: boolean,
 ): Promise<{ success: boolean; error?: string }> {
   const { error } = await supabase.from("community_comments").insert({
     post_id: postId,

@@ -28,7 +28,7 @@ export const getEffectiveTier = (
     membership_status?: string | null;
     tier_expires_at?: string | null;
     membership_expires_at?: string | null;
-  } | null
+  } | null,
 ): string => {
   if (!prof) return "free";
   const expiresAt = prof.tier_expires_at || prof.membership_expires_at;
@@ -89,7 +89,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const newProf = {
         id: u.id,
         email: u.email || null,
-        full_name: (u.user_metadata?.full_name as string) || (u.email ? u.email.split("@")[0] : "Teman"),
+        full_name:
+          (u.user_metadata?.full_name as string) || (u.email ? u.email.split("@")[0] : "Teman"),
         membership_status: "free" as const,
         is_banned: false,
       };
@@ -108,7 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await supabase
         .from("user_roles")
         .upsert({ user_id: u.id, role: initialRole }, { onConflict: "user_id,role" });
-      
+
       roles = [{ role: initialRole }];
     }
 
@@ -128,12 +129,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let finalProfile = currentProfile;
     if (
       currentProfile?.id &&
-      (
-        (currentProfile.tier_plan && currentProfile.tier_plan !== "free") ||
+      ((currentProfile.tier_plan && currentProfile.tier_plan !== "free") ||
         currentProfile.membership_status === "premium" ||
         Boolean(currentProfile.tier_expires_at) ||
-        Boolean(currentProfile.membership_expires_at)
-      )
+        Boolean(currentProfile.membership_expires_at))
     ) {
       const wasExpired = await checkAndExpireUserMembership(currentProfile.id);
       if (wasExpired) {
@@ -248,7 +247,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         () => {
           void loadProfile(session.user.id);
           window.dispatchEvent(new Event("batin_pulih_membership_updated"));
-        }
+        },
       )
       .subscribe();
 

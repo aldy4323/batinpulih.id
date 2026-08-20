@@ -17,7 +17,10 @@ export const Route = createFileRoute("/_authenticated/pengaturan")({
   head: () => ({
     meta: [
       { title: "Pengaturan Akun & PIN — batinpulih.id" },
-      { name: "description", content: "Atur nama panggilan, kata sandi, dan PIN 4-digit yang mengunci jurnal emosimu." },
+      {
+        name: "description",
+        content: "Atur nama panggilan, kata sandi, dan PIN 4-digit yang mengunci jurnal emosimu.",
+      },
       { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "Pengaturan Akun & PIN — batinpulih.id" },
       { property: "og:description", content: "Kelola akun dan kunci privasi jurnalmu." },
@@ -37,7 +40,9 @@ function PengaturanPage() {
   const [showPinInput, setShowPinInput] = useState(false);
   const [busy, setBusy] = useState(false);
   const [resetModalOpen, setResetModalOpen] = useState(false);
-  const [resetModalStep, setResetModalStep] = useState<"request" | "sent" | "set_new_pin">("request");
+  const [resetModalStep, setResetModalStep] = useState<"request" | "sent" | "set_new_pin">(
+    "request",
+  );
 
   // Auto-validate payment redirect from Mayar gateway
   useEffect(() => {
@@ -52,12 +57,12 @@ function PengaturanPage() {
           if ((updatedTx as any).item_type === "consultation_1on1") {
             notifyPaymentSuccessOnce(
               (updatedTx as any).id || txId,
-              "✅ Pembayaran Konsultasi Privat berhasil! Tim Batin Pulih akan menghubungi kamu via WhatsApp."
+              "✅ Pembayaran Konsultasi Privat berhasil! Tim Batin Pulih akan menghubungi kamu via WhatsApp.",
             );
           } else {
             notifyPaymentSuccessOnce(
               (updatedTx as any).id || txId,
-              "🎉 Pembayaran Berhasil Terkonfirmasi! Status membership kamu telah aktif."
+              "🎉 Pembayaran Berhasil Terkonfirmasi! Status membership kamu telah aktif.",
             );
           }
           await refresh();
@@ -227,7 +232,9 @@ function PengaturanPage() {
         <div>
           <p className="font-display text-sm font-bold">Keanggotaan & Tier</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            {isPremium ? `Paket ${tierPlan?.toUpperCase()} Aktif. Fitur keanggotaan terbuka.` : "Paket Gratis. Upgrade untuk membuka semua modul."}
+            {isPremium
+              ? `Paket ${tierPlan?.toUpperCase()} Aktif. Fitur keanggotaan terbuka.`
+              : "Paket Gratis. Upgrade untuk membuka semua modul."}
           </p>
         </div>
         {!isPremium && (
@@ -257,4 +264,3 @@ function PengaturanPage() {
     </div>
   );
 }
-

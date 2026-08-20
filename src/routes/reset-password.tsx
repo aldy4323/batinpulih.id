@@ -18,19 +18,14 @@ export const Route = createFileRoute("/reset-password")({
       { name: "description", content: "Buat kata sandi baru untuk akun batinpulih.id kamu." },
       { name: "robots", content: "noindex, nofollow" },
     ],
-    links: [
-      { rel: "canonical", href: "https://batinpulih.id/reset-password" },
-    ],
+    links: [{ rel: "canonical", href: "https://batinpulih.id/reset-password" }],
   }),
   component: ResetPasswordPage,
 });
 
 const passwordSchema = z
   .object({
-    password: z
-      .string()
-      .min(4, { message: "Kata sandi minimal 4 karakter." })
-      .max(72),
+    password: z.string().min(4, { message: "Kata sandi minimal 4 karakter." }).max(72),
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -124,7 +119,8 @@ function ResetPasswordPage() {
               <div>
                 <h2 className="font-display text-lg font-bold">Kata Sandi Diperbarui!</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Kata sandimu telah berhasil diganti. Sekarang kamu bisa melanjutkan masuk ke ruang amanmu.
+                  Kata sandimu telah berhasil diganti. Sekarang kamu bisa melanjutkan masuk ke ruang
+                  amanmu.
                 </p>
               </div>
               <Button
@@ -140,7 +136,8 @@ function ResetPasswordPage() {
                 Tautan Tidak Valid atau Sudah Kadaluarsa
               </p>
               <p className="text-xs text-muted-foreground">
-                Tautan reset kata sandi ini mungkin sudah digunakan atau kadaluarsa. Silakan minta tautan baru dari halaman login.
+                Tautan reset kata sandi ini mungkin sudah digunakan atau kadaluarsa. Silakan minta
+                tautan baru dari halaman login.
               </p>
               <Button
                 variant="outline"
@@ -199,7 +196,11 @@ function ResetPasswordPage() {
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground focus:outline-none"
                     title={showConfirmPassword ? "Sembunyikan kata sandi" : "Lihat kata sandi"}
                   >
-                    {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    {showConfirmPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
                   </button>
                 </div>
               </div>

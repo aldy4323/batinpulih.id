@@ -50,7 +50,8 @@ export function DiscoveryCMSManager() {
               Discovery & Healing Materials CMS
             </h2>
             <p className="text-xs text-muted-foreground">
-              Kelola materi pembelajaran, kategorisasi topik, opsi kondisi emosional, pertanyaan populer, serta relasi rekomendasi (Multi-Mapping).
+              Kelola materi pembelajaran, kategorisasi topik, opsi kondisi emosional, pertanyaan
+              populer, serta relasi rekomendasi (Multi-Mapping).
             </p>
           </div>
         </div>
@@ -270,7 +271,11 @@ function MaterialsTabManager() {
         await supabase.from("material_mappings").delete().eq("material_id", materialId);
 
         // Build new mapping records
-        const newMappings: { material_id: string; condition_id: string | null; question_id: string | null }[] = [];
+        const newMappings: {
+          material_id: string;
+          condition_id: string | null;
+          question_id: string | null;
+        }[] = [];
 
         form.selectedConditionIds.forEach((condId) => {
           newMappings.push({ material_id: materialId!, condition_id: condId, question_id: null });
@@ -286,7 +291,9 @@ function MaterialsTabManager() {
         }
       }
 
-      toast.success(editingItem ? "Materi berhasil diperbarui." : "Materi baru berhasil ditambahkan.");
+      toast.success(
+        editingItem ? "Materi berhasil diperbarui." : "Materi baru berhasil ditambahkan.",
+      );
       setModalOpen(false);
       qc.invalidateQueries({ queryKey: ["admin-materials-list"] });
       qc.invalidateQueries({ queryKey: ["discovery-materials-condition"] });
@@ -310,7 +317,7 @@ function MaterialsTabManager() {
   };
 
   const filteredMaterials = (materialsQuery.data || []).filter((m) =>
-    m.title.toLowerCase().includes(searchFilter.toLowerCase())
+    m.title.toLowerCase().includes(searchFilter.toLowerCase()),
   );
 
   return (
@@ -326,7 +333,10 @@ function MaterialsTabManager() {
             className="pl-9 text-xs rounded-xl"
           />
         </div>
-        <Button onClick={openAddModal} className="w-full sm:w-auto rounded-xl text-xs font-bold gap-2">
+        <Button
+          onClick={openAddModal}
+          className="w-full sm:w-auto rounded-xl text-xs font-bold gap-2"
+        >
           <Plus className="h-4 w-4" /> Tambah Materi Baru
         </Button>
       </div>
@@ -417,7 +427,10 @@ function MaterialsTabManager() {
               <h3 className="font-display text-base font-bold">
                 {editingItem ? "Edit Materi & Discovery Mapping" : "Tambah Materi Baru"}
               </h3>
-              <button onClick={() => setModalOpen(false)} className="rounded-full bg-muted p-2 text-muted-foreground">
+              <button
+                onClick={() => setModalOpen(false)}
+                className="rounded-full bg-muted p-2 text-muted-foreground"
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -465,7 +478,9 @@ function MaterialsTabManager() {
                   <label className="font-bold text-foreground">Status Akses (Paywall)</label>
                   <select
                     value={form.is_premium ? "premium" : "free"}
-                    onChange={(e) => setForm((p) => ({ ...p, is_premium: e.target.value === "premium" }))}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, is_premium: e.target.value === "premium" }))
+                    }
                     className="w-full rounded-xl border border-input bg-background p-2.5 text-xs font-semibold"
                   >
                     <option value="premium">🔒 Khusus Premium (Locked for Free)</option>
@@ -475,7 +490,9 @@ function MaterialsTabManager() {
               </div>
 
               <div className="space-y-1">
-                <label className="font-bold text-foreground">Media URL Pendamping (YouTube / Google Drive / MP3)</label>
+                <label className="font-bold text-foreground">
+                  Media URL Pendamping (YouTube / Google Drive / MP3)
+                </label>
                 <Input
                   type="text"
                   value={form.media_url}
@@ -486,7 +503,9 @@ function MaterialsTabManager() {
               </div>
 
               <div className="space-y-1">
-                <label className="font-bold text-foreground">Isi Artikel / Panduan Pemulihan (Markdown / Text)</label>
+                <label className="font-bold text-foreground">
+                  Isi Artikel / Panduan Pemulihan (Markdown / Text)
+                </label>
                 <Textarea
                   rows={6}
                   value={form.content_body}
@@ -499,10 +518,12 @@ function MaterialsTabManager() {
               {/* MULTI-MAPPING ASSIGNMENT SECTION */}
               <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4 space-y-3">
                 <h4 className="font-display text-xs font-bold text-primary flex items-center gap-1.5">
-                  <Link2 className="h-4 w-4" /> Multi-Mapping Assignment (Discovery Recommendation Engine)
+                  <Link2 className="h-4 w-4" /> Multi-Mapping Assignment (Discovery Recommendation
+                  Engine)
                 </h4>
                 <p className="text-[11px] text-muted-foreground">
-                  Petakan materi ini agar otomatis direkomendasikan saat pengguna memilih kondisi emosional tertentu (Metode 1) atau mengeklik pertanyaan populer (Metode 3).
+                  Petakan materi ini agar otomatis direkomendasikan saat pengguna memilih kondisi
+                  emosional tertentu (Metode 1) atau mengeklik pertanyaan populer (Metode 3).
                 </p>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
@@ -522,8 +543,14 @@ function MaterialsTabManager() {
                               checked ? "bg-primary/10 text-primary" : "hover:bg-muted"
                             }`}
                           >
-                            {checked ? <CheckSquare className="h-3.5 w-3.5" /> : <Square className="h-3.5 w-3.5 text-muted-foreground" />}
-                            <span>{cond.emoji} {cond.label_text}</span>
+                            {checked ? (
+                              <CheckSquare className="h-3.5 w-3.5" />
+                            ) : (
+                              <Square className="h-3.5 w-3.5 text-muted-foreground" />
+                            )}
+                            <span>
+                              {cond.emoji} {cond.label_text}
+                            </span>
                           </div>
                         );
                       })}
@@ -546,7 +573,11 @@ function MaterialsTabManager() {
                               checked ? "bg-primary/10 text-primary" : "hover:bg-muted"
                             }`}
                           >
-                            {checked ? <CheckSquare className="h-3.5 w-3.5" /> : <Square className="h-3.5 w-3.5 text-muted-foreground" />}
+                            {checked ? (
+                              <CheckSquare className="h-3.5 w-3.5" />
+                            ) : (
+                              <Square className="h-3.5 w-3.5 text-muted-foreground" />
+                            )}
                             <span>"{q.question_text}"</span>
                           </div>
                         );
@@ -558,7 +589,11 @@ function MaterialsTabManager() {
             </div>
 
             <div className="flex items-center justify-end gap-2 border-t border-border/60 pt-4">
-              <Button variant="ghost" onClick={() => setModalOpen(false)} className="rounded-xl text-xs">
+              <Button
+                variant="ghost"
+                onClick={() => setModalOpen(false)}
+                className="rounded-xl text-xs"
+              >
                 Batal
               </Button>
               <Button onClick={saveMaterial} className="rounded-xl text-xs font-bold">
@@ -597,7 +632,11 @@ function ConditionsTabManager() {
       } else {
         await supabase
           .from("user_conditions")
-          .insert({ emoji: form.emoji, label_text: form.label_text, order_index: form.order_index });
+          .insert({
+            emoji: form.emoji,
+            label_text: form.label_text,
+            order_index: form.order_index,
+          });
         toast.success("Opsi kondisi baru berhasil ditambahkan.");
       }
       setForm({ emoji: "💔", label_text: "", order_index: 0 });
@@ -666,7 +705,11 @@ function ConditionsTabManager() {
                 <button
                   onClick={() => {
                     setEditingId(cond.id);
-                    setForm({ emoji: cond.emoji, label_text: cond.label_text, order_index: cond.order_index });
+                    setForm({
+                      emoji: cond.emoji,
+                      label_text: cond.label_text,
+                      order_index: cond.order_index,
+                    });
                   }}
                   className="rounded-lg p-1 text-muted-foreground hover:bg-muted"
                 >
@@ -704,7 +747,10 @@ function QuestionsTabManager() {
     if (!questionText.trim()) return;
     try {
       if (editingId) {
-        await supabase.from("questions_discovery").update({ question_text: questionText }).eq("id", editingId);
+        await supabase
+          .from("questions_discovery")
+          .update({ question_text: questionText })
+          .eq("id", editingId);
         toast.success("Pertanyaan berhasil diperbarui.");
       } else {
         await supabase.from("questions_discovery").insert({ question_text: questionText });

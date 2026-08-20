@@ -4,7 +4,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import {
   Shield,
   Sparkles,
@@ -25,7 +31,11 @@ import {
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
-import { formatRupiah, activateUserTierAndMembership, syncAndRepairAllUsersMembership } from "@/lib/mayar";
+import {
+  formatRupiah,
+  activateUserTierAndMembership,
+  syncAndRepairAllUsersMembership,
+} from "@/lib/mayar";
 import {
   fetchMergedMembershipPlans,
   useMembershipPlansRealtime,
@@ -59,7 +69,12 @@ export type TransactionRow = {
   status: "pending" | "paid" | "failed" | "expired";
   created_at: string;
   paid_at: string | null;
-  profiles?: { full_name: string | null; email: string | null; tier_plan?: string | null; tier_expires_at?: string | null };
+  profiles?: {
+    full_name: string | null;
+    email: string | null;
+    tier_plan?: string | null;
+    tier_expires_at?: string | null;
+  };
 };
 
 const DEFAULT_SEED_PLANS: PlanRow[] = [
@@ -127,7 +142,7 @@ export function MembershipTransactionManager() {
   useMembershipPlansRealtime();
 
   const [activeTab, setActiveTab] = useState<"transactions" | "plans">("transactions");
-  
+
   // Transaction Filters & Search
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [typeFilter, setTypeFilter] = useState<string>("all");
@@ -136,7 +151,7 @@ export function MembershipTransactionManager() {
   // Plan Modal State
   const [planModalOpen, setPlanModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<"create" | "edit">("create");
-  
+
   // Form fields
   const [planId, setPlanId] = useState("");
   const [planName, setPlanName] = useState("");
@@ -178,9 +193,9 @@ export function MembershipTransactionManager() {
   });
 
   // Metrics calculation
-  const totalPaidRevenue = transactions
-    ?.filter((t) => t.status === "paid")
-    .reduce((sum, t) => sum + (t.amount || 0), 0) || 0;
+  const totalPaidRevenue =
+    transactions?.filter((t) => t.status === "paid").reduce((sum, t) => sum + (t.amount || 0), 0) ||
+    0;
   const totalPaidCount = transactions?.filter((t) => t.status === "paid").length || 0;
   const pendingCount = transactions?.filter((t) => t.status === "pending").length || 0;
 
@@ -195,10 +210,7 @@ export function MembershipTransactionManager() {
       const refId = (t.reference_id || "").toLowerCase();
       const txnId = (t.id || "").toLowerCase();
       return (
-        userName.includes(q) ||
-        userEmail.includes(q) ||
-        refId.includes(q) ||
-        txnId.includes(q)
+        userName.includes(q) || userEmail.includes(q) || refId.includes(q) || txnId.includes(q)
       );
     }
     return true;
@@ -206,7 +218,12 @@ export function MembershipTransactionManager() {
 
   // Admin Verify Transaction as Paid (manual override)
   const handleAdminVerifyPaid = async (t: TransactionRow) => {
-    if (!confirm(`Konfirmasi tandai transaksi ini sebagai LUNAS dan aktifkan tier ${t.reference_id?.toUpperCase()} untuk user ${t.profiles?.full_name || t.user_id}?`)) return;
+    if (
+      !confirm(
+        `Konfirmasi tandai transaksi ini sebagai LUNAS dan aktifkan tier ${t.reference_id?.toUpperCase()} untuk user ${t.profiles?.full_name || t.user_id}?`,
+      )
+    )
+      return;
 
     setVerifyingTxId(t.id);
     try {
@@ -226,10 +243,12 @@ export function MembershipTransactionManager() {
       // 2. Activate user tier with correct expiration date
       await activateUserTierAndMembership(
         { ...t, paid_at: paidAt },
-        { isNewPayment: true, forceRecalculate: true }
+        { isNewPayment: true, forceRecalculate: true },
       );
 
-      toast.success(`✅ Transaksi LUNAS! Tier ${t.reference_id?.toUpperCase()} telah diaktifkan untuk user ${t.profiles?.full_name || t.user_id}.`);
+      toast.success(
+        `✅ Transaksi LUNAS! Tier ${t.reference_id?.toUpperCase()} telah diaktifkan untuk user ${t.profiles?.full_name || t.user_id}.`,
+      );
       window.dispatchEvent(new Event("batin_pulih_user_history_updated"));
       qc.invalidateQueries({ queryKey: ["admin-transactions"] });
       qc.invalidateQueries({ queryKey: ["user-combined-history"] });
@@ -244,7 +263,12 @@ export function MembershipTransactionManager() {
 
   // Admin Cancel Transaction Action
   const handleAdminCancelTransaction = async (t: TransactionRow) => {
-    if (!confirm(`Apakah Anda yakin ingin membatalkan transaksi (${t.item_type}) sebesar ${formatRupiah(t.amount)} ini?`)) return;
+    if (
+      !confirm(
+        `Apakah Anda yakin ingin membatalkan transaksi (${t.item_type}) sebesar ${formatRupiah(t.amount)} ini?`,
+      )
+    )
+      return;
 
     try {
       if (t.item_type === "consultation_1on1" && t.reference_id) {
@@ -254,10 +278,7 @@ export function MembershipTransactionManager() {
           .eq("id", t.reference_id);
       }
 
-      await supabase
-        .from("transactions")
-        .update({ status: "expired" })
-        .eq("id", t.id);
+      await supabase.from("transactions").update({ status: "expired" }).eq("id", t.id);
 
       try {
         const localTxStr = localStorage.getItem("batin_pulih_transactions");
@@ -265,7 +286,7 @@ export function MembershipTransactionManager() {
           const parsed = JSON.parse(localTxStr);
           if (Array.isArray(parsed)) {
             const updated = parsed.map((item: any) =>
-              item.id === t.id ? { ...item, status: "expired" } : item
+              item.id === t.id ? { ...item, status: "expired" } : item,
             );
             localStorage.setItem("batin_pulih_transactions", JSON.stringify(updated));
           }
@@ -286,20 +307,17 @@ export function MembershipTransactionManager() {
 
   // Admin Delete Transaction Action
   const handleAdminDeleteTransaction = async (t: TransactionRow) => {
-    if (!confirm(`HAPUS PERMANEN transaksi ID '${t.id}'? Data di database akan terhapus sepenuhnya.`)) return;
+    if (
+      !confirm(`HAPUS PERMANEN transaksi ID '${t.id}'? Data di database akan terhapus sepenuhnya.`)
+    )
+      return;
 
     try {
       if (t.item_type === "consultation_1on1" && t.reference_id) {
-        await supabase
-          .from("consultation_bookings")
-          .delete()
-          .eq("id", t.reference_id);
+        await supabase.from("consultation_bookings").delete().eq("id", t.reference_id);
       }
 
-      const { error } = await supabase
-        .from("transactions")
-        .delete()
-        .eq("id", t.id);
+      const { error } = await supabase.from("transactions").delete().eq("id", t.id);
 
       if (error) {
         console.warn("Supabase delete transaction error:", error);
@@ -340,7 +358,9 @@ export function MembershipTransactionManager() {
     setPlanIsPopular(false);
     setPlanIsFreeTrial(false);
     setPlanIsActive(true);
-    setPlanBenefitsText("Akses Live Chat AI Unlimited 24/7\nAkses Seluruh Modul Pemulihan & Audio\nAkses Komunitas Exclusive");
+    setPlanBenefitsText(
+      "Akses Live Chat AI Unlimited 24/7\nAkses Seluruh Modul Pemulihan & Audio\nAkses Komunitas Exclusive",
+    );
     setPlanModalOpen(true);
   };
 
@@ -444,7 +464,7 @@ export function MembershipTransactionManager() {
       toast.success(
         modalMode === "create"
           ? `Tier paket baru '${planName}' berhasil ditambahkan!`
-          : `Paket '${planName}' berhasil diperbarui!`
+          : `Paket '${planName}' berhasil diperbarui!`,
       );
 
       setPlanModalOpen(false);
@@ -466,20 +486,19 @@ export function MembershipTransactionManager() {
     const nextState = !plan.is_active;
     try {
       try {
-        await supabase
-          .from("membership_plans")
-          .update({ is_active: nextState })
-          .eq("id", plan.id);
+        await supabase.from("membership_plans").update({ is_active: nextState }).eq("id", plan.id);
       } catch (e) {
         console.warn("Supabase toggle plan fallback:", e);
       }
 
       const currentList = plans ? [...plans] : [];
-      const updatedList = currentList.map((p) => (p.id === plan.id ? { ...p, is_active: nextState } : p));
+      const updatedList = currentList.map((p) =>
+        p.id === plan.id ? { ...p, is_active: nextState } : p,
+      );
       updateLocalPlansStorage(updatedList);
 
       toast.success(
-        `Paket ${plan.name} sekarang ${nextState ? "Aktif (Tampil di User)" : "Non-Aktif (Tersembunyi)"}`
+        `Paket ${plan.name} sekarang ${nextState ? "Aktif (Tampil di User)" : "Non-Aktif (Tersembunyi)"}`,
       );
       dispatchMembershipPlansUpdated();
       qc.invalidateQueries({ queryKey: ["admin-membership-plans"] });
@@ -557,7 +576,8 @@ export function MembershipTransactionManager() {
             Manajemen Membership & Log Transaksi Finansial
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Kelola tier paket subscription yang tampil di dashboard user dan pantau arus pembayaran via Mayar.id.
+            Kelola tier paket subscription yang tampil di dashboard user dan pantau arus pembayaran
+            via Mayar.id.
           </p>
         </div>
 
@@ -566,7 +586,9 @@ export function MembershipTransactionManager() {
           <button
             onClick={() => setActiveTab("transactions")}
             className={`rounded-full px-4 py-1.5 transition flex items-center gap-1.5 ${
-              activeTab === "transactions" ? "bg-card text-foreground shadow-sm font-bold" : "text-muted-foreground hover:text-foreground"
+              activeTab === "transactions"
+                ? "bg-card text-foreground shadow-sm font-bold"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             <CreditCard className="h-3.5 w-3.5" /> Log Transaksi ({transactions?.length || 0})
@@ -574,10 +596,13 @@ export function MembershipTransactionManager() {
           <button
             onClick={() => setActiveTab("plans")}
             className={`rounded-full px-4 py-1.5 transition flex items-center gap-1.5 ${
-              activeTab === "plans" ? "bg-card text-foreground shadow-sm font-bold" : "text-muted-foreground hover:text-foreground"
+              activeTab === "plans"
+                ? "bg-card text-foreground shadow-sm font-bold"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <Sparkles className="h-3.5 w-3.5 text-amber-500" /> Paket Pricing Tier ({plans?.length || 0})
+            <Sparkles className="h-3.5 w-3.5 text-amber-500" /> Paket Pricing Tier (
+            {plans?.length || 0})
           </button>
         </div>
       </div>
@@ -681,7 +706,10 @@ export function MembershipTransactionManager() {
                 <tbody className="divide-y divide-border/60">
                   {loadingTxns ? (
                     <tr>
-                      <td colSpan={7} className="p-8 text-center text-muted-foreground font-semibold">
+                      <td
+                        colSpan={7}
+                        className="p-8 text-center text-muted-foreground font-semibold"
+                      >
                         Memuat data riwayat transaksi...
                       </td>
                     </tr>
@@ -695,14 +723,25 @@ export function MembershipTransactionManager() {
                     filteredTransactions.map((t) => (
                       <tr key={t.id} className="hover:bg-muted/30 transition">
                         <td className="p-3.5">
-                          <p className="font-bold text-foreground">{t.profiles?.full_name || "User Batin Pulih"}</p>
-                          <p className="text-[11px] text-muted-foreground">{t.profiles?.email || "-"}</p>
+                          <p className="font-bold text-foreground">
+                            {t.profiles?.full_name || "User Batin Pulih"}
+                          </p>
+                          <p className="text-[11px] text-muted-foreground">
+                            {t.profiles?.email || "-"}
+                          </p>
                           {t.profiles?.tier_plan && t.profiles.tier_plan !== "free" && (
                             <p className="text-[10px] font-semibold mt-0.5">
                               <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-1.5 py-0.5">
                                 Tier: {t.profiles.tier_plan.toUpperCase()}
                                 {t.profiles.tier_expires_at && (
-                                  <> · Exp: {new Date(t.profiles.tier_expires_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}</>
+                                  <>
+                                    {" "}
+                                    · Exp:{" "}
+                                    {new Date(t.profiles.tier_expires_at).toLocaleDateString(
+                                      "id-ID",
+                                      { day: "numeric", month: "short", year: "numeric" },
+                                    )}
+                                  </>
                                 )}
                               </span>
                             </p>
@@ -717,7 +756,9 @@ export function MembershipTransactionManager() {
                             )}
                             {t.item_type === "membership" ? "Paket Membership" : "1-on-1 Mentoring"}
                           </span>
-                          <span className="block text-[11px] text-muted-foreground font-mono">Ref: {t.reference_id}</span>
+                          <span className="block text-[11px] text-muted-foreground font-mono">
+                            Ref: {t.reference_id}
+                          </span>
                         </td>
                         <td className="p-3.5 font-bold text-primary">{formatRupiah(t.amount)}</td>
                         <td className="p-3.5 uppercase font-semibold text-muted-foreground">
@@ -729,8 +770,8 @@ export function MembershipTransactionManager() {
                               t.status === "paid"
                                 ? "bg-emerald-500/15 text-emerald-600"
                                 : t.status === "pending"
-                                ? "bg-amber-500/15 text-amber-600"
-                                : "bg-rose-500/15 text-rose-600"
+                                  ? "bg-amber-500/15 text-amber-600"
+                                  : "bg-rose-500/15 text-rose-600"
                             }`}
                           >
                             {t.status === "paid" && <CheckCircle2 className="h-3 w-3" />}
@@ -749,7 +790,8 @@ export function MembershipTransactionManager() {
                           </span>
                           {t.status === "paid" && t.paid_at && (
                             <span className="block text-emerald-600 font-semibold mt-0.5">
-                              Lunas: {new Date(t.paid_at).toLocaleDateString("id-ID", {
+                              Lunas:{" "}
+                              {new Date(t.paid_at).toLocaleDateString("id-ID", {
                                 day: "numeric",
                                 month: "short",
                                 year: "numeric",
@@ -824,9 +866,12 @@ export function MembershipTransactionManager() {
           {/* Top Actions for Plans */}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between bg-muted/30 p-4 rounded-2xl border border-border/60">
             <div>
-              <h3 className="font-display text-sm font-bold text-foreground">Daftar Pricing Tier Membership</h3>
+              <h3 className="font-display text-sm font-bold text-foreground">
+                Daftar Pricing Tier Membership
+              </h3>
               <p className="text-xs text-muted-foreground">
-                Setiap tier yang bertanda Aktif akan otomatis dirender di halaman Upgrade & Modal Pembayaran User.
+                Setiap tier yang bertanda Aktif akan otomatis dirender di halaman Upgrade & Modal
+                Pembayaran User.
               </p>
             </div>
 
@@ -853,10 +898,14 @@ export function MembershipTransactionManager() {
           {/* Cards Grid */}
           <div className="grid gap-5 sm:grid-cols-3">
             {loadingPlans ? (
-              <p className="text-xs text-muted-foreground font-semibold col-span-3">Memuat paket pricing...</p>
+              <p className="text-xs text-muted-foreground font-semibold col-span-3">
+                Memuat paket pricing...
+              </p>
             ) : !plans?.length ? (
               <div className="col-span-3 rounded-2xl border border-dashed p-8 text-center space-y-3">
-                <p className="text-sm font-semibold text-muted-foreground">Belum ada paket membership di database.</p>
+                <p className="text-sm font-semibold text-muted-foreground">
+                  Belum ada paket membership di database.
+                </p>
                 <Button onClick={handleSeedDefaultPlans} size="sm" className="rounded-full">
                   Muat Paket Standar Batin Pulih
                 </Button>
@@ -869,8 +918,8 @@ export function MembershipTransactionManager() {
                     plan.is_popular
                       ? "border-primary bg-gradient-to-b from-primary/10 via-card to-card shadow-lg ring-1 ring-primary/40"
                       : plan.is_active
-                      ? "border-border/80 bg-card shadow-xs"
-                      : "border-border/40 bg-muted/30 opacity-75"
+                        ? "border-border/80 bg-card shadow-xs"
+                        : "border-border/40 bg-muted/30 opacity-75"
                   }`}
                 >
                   {/* Top Badges */}
@@ -880,7 +929,9 @@ export function MembershipTransactionManager() {
                         <Tag className="h-3 w-3" /> {plan.badge}
                       </span>
                     ) : (
-                      <span className="text-[10px] text-muted-foreground font-mono uppercase">ID: {plan.id}</span>
+                      <span className="text-[10px] text-muted-foreground font-mono uppercase">
+                        ID: {plan.id}
+                      </span>
                     )}
 
                     <div className="flex items-center gap-1.5">
@@ -901,7 +952,9 @@ export function MembershipTransactionManager() {
                     <div>
                       <h3 className="font-display font-bold text-lg text-foreground flex items-center justify-between">
                         <span>{plan.name}</span>
-                        {plan.is_popular && <Star className="h-4 w-4 text-amber-500 fill-amber-500" />}
+                        {plan.is_popular && (
+                          <Star className="h-4 w-4 text-amber-500 fill-amber-500" />
+                        )}
                       </h3>
                       <p className="text-[11px] text-muted-foreground font-mono">Slug: {plan.id}</p>
                     </div>
@@ -914,7 +967,9 @@ export function MembershipTransactionManager() {
                       ) : null}
                       <div className="font-display text-2xl font-extrabold text-foreground">
                         {formatRupiah(plan.price)}{" "}
-                        <span className="text-xs font-normal text-muted-foreground">/ {plan.duration_days} Hari</span>
+                        <span className="text-xs font-normal text-muted-foreground">
+                          / {plan.duration_days} Hari
+                        </span>
                       </div>
                     </div>
 
@@ -926,7 +981,9 @@ export function MembershipTransactionManager() {
 
                     {/* Benefits List */}
                     <div className="border-t border-border/60 pt-3 space-y-2">
-                      <p className="text-[11px] font-semibold text-muted-foreground">Keuntungan / Benefit:</p>
+                      <p className="text-[11px] font-semibold text-muted-foreground">
+                        Keuntungan / Benefit:
+                      </p>
                       <ul className="text-xs space-y-1.5 text-muted-foreground">
                         {Array.isArray(plan.benefits) &&
                           plan.benefits.map((b, i) => (
@@ -988,7 +1045,8 @@ export function MembershipTransactionManager() {
               {modalMode === "create" ? "Tambah Pricing Tier Baru" : `Edit Tier (${planId})`}
             </DialogTitle>
             <DialogDescription className="text-xs">
-              Atur detail harga, durasi, dan keuntungan paket membership agar tampil selaras di dashboard user.
+              Atur detail harga, durasi, dan keuntungan paket membership agar tampil selaras di
+              dashboard user.
             </DialogDescription>
           </DialogHeader>
 
@@ -1126,8 +1184,8 @@ export function MembershipTransactionManager() {
               {isSaving
                 ? "Menyimpan Tier Paket..."
                 : modalMode === "create"
-                ? "Simpan & Publiskan Tier Baru"
-                : "Simpan Perubahan Paket"}
+                  ? "Simpan & Publiskan Tier Baru"
+                  : "Simpan Perubahan Paket"}
             </Button>
           </div>
         </DialogContent>

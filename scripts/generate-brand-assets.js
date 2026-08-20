@@ -1,11 +1,11 @@
-import fs from 'fs';
-import path from 'path';
-import { execSync } from 'child_process';
-import { fileURLToPath } from 'url';
+import fs from "fs";
+import path from "path";
+import { execSync } from "child_process";
+import { fileURLToPath } from "url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const publicDir = path.join(__dirname, '../public');
+const publicDir = path.join(__dirname, "../public");
 
 // 1. Favicon SVG (Teal Circle with White Leaf Icon)
 const faviconSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
@@ -99,46 +99,50 @@ const ogImageSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height=
   <text x="1020" y="500" text-anchor="end" font-family="'Plus Jakarta Sans', 'Inter', sans-serif" font-size="18" font-weight="600" fill="#64748B">batinpulih.id</text>
 </svg>`;
 
-console.log('Writing SVGs to public directory...');
-fs.writeFileSync(path.join(publicDir, 'favicon.svg'), faviconSvg);
-fs.writeFileSync(path.join(publicDir, 'logo.svg'), logoSvg);
-fs.writeFileSync(path.join(publicDir, 'og-image.svg'), ogImageSvg);
+console.log("Writing SVGs to public directory...");
+fs.writeFileSync(path.join(publicDir, "favicon.svg"), faviconSvg);
+fs.writeFileSync(path.join(publicDir, "logo.svg"), logoSvg);
+fs.writeFileSync(path.join(publicDir, "og-image.svg"), ogImageSvg);
 
-console.log('Converting SVGs to PNGs using macOS qlmanage/sips...');
+console.log("Converting SVGs to PNGs using macOS qlmanage/sips...");
 try {
   // Convert og-image.svg -> og-image.png (1200x630)
-  execSync(`qlmanage -t -s 1200 -o "${publicDir}" "${path.join(publicDir, 'og-image.svg')}"`);
-  if (fs.existsSync(path.join(publicDir, 'og-image.svg.png'))) {
-    fs.renameSync(path.join(publicDir, 'og-image.svg.png'), path.join(publicDir, 'og-image.png'));
+  execSync(`qlmanage -t -s 1200 -o "${publicDir}" "${path.join(publicDir, "og-image.svg")}"`);
+  if (fs.existsSync(path.join(publicDir, "og-image.svg.png"))) {
+    fs.renameSync(path.join(publicDir, "og-image.svg.png"), path.join(publicDir, "og-image.png"));
   }
 
   // Convert favicon.svg -> favicon.png (512x512)
-  execSync(`qlmanage -t -s 512 -o "${publicDir}" "${path.join(publicDir, 'favicon.svg')}"`);
-  if (fs.existsSync(path.join(publicDir, 'favicon.svg.png'))) {
-    fs.renameSync(path.join(publicDir, 'favicon.svg.png'), path.join(publicDir, 'favicon.png'));
+  execSync(`qlmanage -t -s 512 -o "${publicDir}" "${path.join(publicDir, "favicon.svg")}"`);
+  if (fs.existsSync(path.join(publicDir, "favicon.svg.png"))) {
+    fs.renameSync(path.join(publicDir, "favicon.svg.png"), path.join(publicDir, "favicon.png"));
   }
 
   // Convert logo.svg -> logo.png (800x240)
-  execSync(`qlmanage -t -s 800 -o "${publicDir}" "${path.join(publicDir, 'logo.svg')}"`);
-  if (fs.existsSync(path.join(publicDir, 'logo.svg.png'))) {
-    fs.renameSync(path.join(publicDir, 'logo.svg.png'), path.join(publicDir, 'logo.png'));
+  execSync(`qlmanage -t -s 800 -o "${publicDir}" "${path.join(publicDir, "logo.svg")}"`);
+  if (fs.existsSync(path.join(publicDir, "logo.svg.png"))) {
+    fs.renameSync(path.join(publicDir, "logo.svg.png"), path.join(publicDir, "logo.png"));
   }
 
   // Create apple-touch-icon.png (180x180)
-  execSync(`sips -z 180 180 "${path.join(publicDir, 'favicon.png')}" --out "${path.join(publicDir, 'apple-touch-icon.png')}"`);
+  execSync(
+    `sips -z 180 180 "${path.join(publicDir, "favicon.png")}" --out "${path.join(publicDir, "apple-touch-icon.png")}"`,
+  );
 
   // Create favicon-32.png and convert to favicon.ico using sips or copy
-  execSync(`sips -z 32 32 "${path.join(publicDir, 'favicon.png')}" --out "${path.join(publicDir, 'favicon.ico')}"`);
+  execSync(
+    `sips -z 32 32 "${path.join(publicDir, "favicon.png")}" --out "${path.join(publicDir, "favicon.ico")}"`,
+  );
 
-  console.log('Successfully generated all brand assets:');
-  console.log('- public/favicon.svg');
-  console.log('- public/favicon.png');
-  console.log('- public/favicon.ico');
-  console.log('- public/apple-touch-icon.png');
-  console.log('- public/logo.svg');
-  console.log('- public/logo.png');
-  console.log('- public/og-image.svg');
-  console.log('- public/og-image.png');
+  console.log("Successfully generated all brand assets:");
+  console.log("- public/favicon.svg");
+  console.log("- public/favicon.png");
+  console.log("- public/favicon.ico");
+  console.log("- public/apple-touch-icon.png");
+  console.log("- public/logo.svg");
+  console.log("- public/logo.png");
+  console.log("- public/og-image.svg");
+  console.log("- public/og-image.png");
 } catch (e) {
-  console.error('Error generating asset images:', e);
+  console.error("Error generating asset images:", e);
 }

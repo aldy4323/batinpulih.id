@@ -6,7 +6,11 @@ export type SessionWithProfile = {
   title: string;
   created_at: string;
   updated_at?: string;
-  profiles?: { full_name: string | null; email: string | null; user_profile_summary: string | null };
+  profiles?: {
+    full_name: string | null;
+    email: string | null;
+    user_profile_summary: string | null;
+  };
 };
 
 export type ChatMessageRow = {
@@ -36,10 +40,13 @@ const ADMIN_PRESENCE_KEY = "__admin_monitor__";
 // Per-user presence channels: userId -> { channel, isSubscribed }
 // CRITICAL: each user needs their OWN channel with presence.key = their userId
 // so they don't overwrite each other's presence state.
-const userPresenceChannels = new Map<string, {
-  channel: ReturnType<typeof supabase.channel>;
-  isSubscribed: boolean;
-}>();
+const userPresenceChannels = new Map<
+  string,
+  {
+    channel: ReturnType<typeof supabase.channel>;
+    isSubscribed: boolean;
+  }
+>();
 
 function getOrCreateUserChannel(userId: string) {
   if (!userPresenceChannels.has(userId)) {
@@ -65,7 +72,9 @@ export function storeLiveMessage(msg: ChatMessageRow & { user_id?: string; user_
   if (msg.id && (msg.id.startsWith("u-temp") || msg.id.includes("-temp-"))) return;
   const storeMessageFor = (key: string) => {
     const list = liveBroadcastMessagesMap.get(key) || [];
-    if (!list.some((m) => m.id === msg.id || (m.content === msg.content && m.sender === msg.sender))) {
+    if (
+      !list.some((m) => m.id === msg.id || (m.content === msg.content && m.sender === msg.sender))
+    ) {
       list.push({
         id: msg.id,
         session_id: msg.session_id,
@@ -125,7 +134,7 @@ export function trackConsultationPresence(data: {
   const { channel } = entry;
 
   const buildPayload = () => {
-    const msgs = data.getLatestMessages ? data.getLatestMessages() : (data.messages || []);
+    const msgs = data.getLatestMessages ? data.getLatestMessages() : data.messages || [];
     return {
       session_id: data.sessionId,
       user_id: data.userId,
@@ -142,8 +151,8 @@ export function trackConsultationPresence(data: {
 
   // Heartbeat every 10s: localStorage + Realtime channel
   const heartbeatInterval = setInterval(() => {
-    writeLocalPresence(data);       // localStorage heartbeat (same-browser)
-    doTrack();                      // Realtime heartbeat (in-memory WebSocket)
+    writeLocalPresence(data); // localStorage heartbeat (same-browser)
+    doTrack(); // Realtime heartbeat (in-memory WebSocket)
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("batin_pulih_presence_updated"));
     }
@@ -154,7 +163,6 @@ export function trackConsultationPresence(data: {
     clearLocalPresence(data.sessionId);
   };
 }
-
 
 /**
  * Broadcast a chat message to all connected clients (e.g. Admin Monitoring) via Supabase Realtime Broadcast.
@@ -210,7 +218,7 @@ export function broadcastRealtimeMessage(msg: {
  * Returns a cleanup function.
  */
 export function subscribeToConsultationPresence(
-  onUpdate: (presences: UserPresence[]) => void
+  onUpdate: (presences: UserPresence[]) => void,
 ): () => void {
   // Use a unique admin key so the admin never pollutes presence state
   const adminKey = `${ADMIN_PRESENCE_KEY}-${Date.now()}`;
@@ -332,13 +340,17 @@ function writeLocalPresence(presence: Omit<UserPresence, "lastActiveAt">) {
 
     const existing = getLocalPresencesRaw();
     const updated: UserPresence = { ...presence, lastActiveAt: new Date().toISOString() };
-    const idx = existing.findIndex((p) => p.sessionId === presence.sessionId || p.userId === presence.userId);
+    const idx = existing.findIndex(
+      (p) => p.sessionId === presence.sessionId || p.userId === presence.userId,
+    );
     if (idx >= 0) existing[idx] = updated;
     else existing.push(updated);
     localStorage.setItem(LOCAL_PRESENCE_KEY, JSON.stringify(existing));
     try {
       broadcastChannel?.postMessage({ type: "presence_update" });
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   } catch (e) {
     console.warn("writeLocalPresence error:", e);
   }
@@ -351,7 +363,9 @@ function clearLocalPresence(sessionId: string) {
     localStorage.setItem(LOCAL_PRESENCE_KEY, JSON.stringify(filtered));
     try {
       broadcastChannel?.postMessage({ type: "presence_update" });
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   } catch (e) {
     console.warn("clearLocalPresence error:", e);
   }
@@ -362,12 +376,17 @@ function getActiveLocalPresences(): UserPresence[] {
   try {
     const now = Date.now();
     const active = getLocalPresencesRaw().filter(
-      (p) => now - new Date(p.lastActiveAt).getTime() < PRESENCE_TTL_MS
+      (p) => now - new Date(p.lastActiveAt).getTime() < PRESENCE_TTL_MS,
     );
     for (const p of active) {
       if (p.messages && p.messages.length > 0) {
         for (const m of p.messages) {
-          storeLiveMessage({ ...m, session_id: p.sessionId, user_id: p.userId, user_email: p.userEmail });
+          storeLiveMessage({
+            ...m,
+            session_id: p.sessionId,
+            user_id: p.userId,
+            user_email: p.userEmail,
+          });
         }
       }
     }
@@ -431,30 +450,18 @@ export function subscribeToRealtimeAIChats(onUpdate: () => void): () => void {
   // 2. Listen for Supabase Postgres Realtime & Broadcast changes
   const realtimeChannel = supabase
     .channel("realtime-ai-chat-changes")
-    .on(
-      "postgres_changes",
-      { event: "*", schema: "public", table: "ai_chat_sessions" },
-      () => {
-        notifyAIChatUpdated();
-        onUpdate();
-      }
-    )
-    .on(
-      "postgres_changes",
-      { event: "*", schema: "public", table: "ai_chat_messages" },
-      () => {
-        notifyAIChatUpdated();
-        onUpdate();
-      }
-    )
-    .on(
-      "postgres_changes",
-      { event: "*", schema: "public", table: "mood_entries" },
-      () => {
-        notifyAIChatUpdated();
-        onUpdate();
-      }
-    )
+    .on("postgres_changes", { event: "*", schema: "public", table: "ai_chat_sessions" }, () => {
+      notifyAIChatUpdated();
+      onUpdate();
+    })
+    .on("postgres_changes", { event: "*", schema: "public", table: "ai_chat_messages" }, () => {
+      notifyAIChatUpdated();
+      onUpdate();
+    })
+    .on("postgres_changes", { event: "*", schema: "public", table: "mood_entries" }, () => {
+      notifyAIChatUpdated();
+      onUpdate();
+    })
     .on("broadcast", { event: "ai_chat_message" }, (payload) => {
       const msg = payload.payload as ChatMessageRow & { user_id?: string; user_email?: string };
       if (msg && msg.content) {
@@ -483,7 +490,8 @@ const INITIAL_SEED_SESSIONS: SessionWithProfile[] = [
     profiles: {
       full_name: "Siti Rahmawati",
       email: "siti.rahma@gmail.com",
-      user_profile_summary: "Topik: Kecemasan & Overthinking, Konflik Komunikasi Pernikahan (Diperbarui Hari Ini)",
+      user_profile_summary:
+        "Topik: Kecemasan & Overthinking, Konflik Komunikasi Pernikahan (Diperbarui Hari Ini)",
     },
   },
   {
@@ -505,14 +513,16 @@ const INITIAL_SEED_MESSAGES: Record<string, ChatMessageRow[]> = {
       id: "msg-1-1",
       session_id: "seed-session-1",
       sender: "user",
-      content: "Saya merasa sangat cemas & overthinking hari ini. Komunikasi dengan pasangan sedang dingin dan saya bingung harus bagaimana.",
+      content:
+        "Saya merasa sangat cemas & overthinking hari ini. Komunikasi dengan pasangan sedang dingin dan saya bingung harus bagaimana.",
       created_at: new Date(Date.now() - 1000 * 60 * 25).toISOString(),
     },
     {
       id: "msg-1-2",
       session_id: "seed-session-1",
       sender: "assistant",
-      content: "Aku bisa merasakan betapa berat dan sesaknya beban yang sedang kamu pikul di dada saat ini, Siti. Terima kasih sudah berani membuka ruang aman ini bersamaku. 🌿\n\nAku memahami betapa perih dan hancurnya perasaanmu saat menghadapi keretakan kepercayaan dalam hubungan pernikahanmu. Menghadapi luka trauma perselingkuhan memang menguras energi jiwa, namun ingatlah bahwa kamu tidak bersalah atas tindakan pasanganmu, dan kamu sangat berhak atas pemulihan yang utuh.\n\nMari sejenak melepaskan ketegangan ini. Tarik napas lembut melalui hidung selama 4 detik... tahan 2 detik... lalu hembuskan perlahan dari mulut selama 6 detik. Biarkan bahumu rileks dan rasakan dadamu menjadi sedikit lebih lapang.\n\nMenurutmu, perhatian kecil seperti apa yang bisa kamu berikan untuk dirimu sendiri hari ini?",
+      content:
+        "Aku bisa merasakan betapa berat dan sesaknya beban yang sedang kamu pikul di dada saat ini, Siti. Terima kasih sudah berani membuka ruang aman ini bersamaku. 🌿\n\nAku memahami betapa perih dan hancurnya perasaanmu saat menghadapi keretakan kepercayaan dalam hubungan pernikahanmu. Menghadapi luka trauma perselingkuhan memang menguras energi jiwa, namun ingatlah bahwa kamu tidak bersalah atas tindakan pasanganmu, dan kamu sangat berhak atas pemulihan yang utuh.\n\nMari sejenak melepaskan ketegangan ini. Tarik napas lembut melalui hidung selama 4 detik... tahan 2 detik... lalu hembuskan perlahan dari mulut selama 6 detik. Biarkan bahumu rileks dan rasakan dadamu menjadi sedikit lebih lapang.\n\nMenurutmu, perhatian kecil seperti apa yang bisa kamu berikan untuk dirimu sendiri hari ini?",
       created_at: new Date(Date.now() - 1000 * 60 * 24).toISOString(),
     },
   ],
@@ -528,7 +538,8 @@ const INITIAL_SEED_MESSAGES: Record<string, ChatMessageRow[]> = {
       id: "msg-2-2",
       session_id: "seed-session-2",
       sender: "assistant",
-      content: "Aku bisa mendengar betapa lelah dan sesaknya perasaan yang sedang kamu simpan di dada saat ini, Dian. Terima kasih sudah mau jujur pada diri sendiri dan bercerita bersamaku. 🌿\n\nKelelahan batin yang kamu rasakan adalah sinyal alami bahwa daya emosionalmu sudah terlalu banyak terkuras. Sangat wajar jika kamu merasa terluka saat pengorbananmu tidak dihargai, namun ingatlah bahwa nilai dirimu tidak pernah berkurang hanya karena orang lain belum mampu menghargainya.\n\nCoba letakkan tangan kananmu di dada kiri. Tarik napas perlahan... hembuskan dengan lembut, dan bisikkan pada hatimu: 'Aku aman, aku berharga, dan aku berhak untuk pulih.'\n\nMenurutmu, kebutuhan emosional apa yang paling dirindukan oleh hatimu saat ini agar bisa merasa lebih tenang?",
+      content:
+        "Aku bisa mendengar betapa lelah dan sesaknya perasaan yang sedang kamu simpan di dada saat ini, Dian. Terima kasih sudah mau jujur pada diri sendiri dan bercerita bersamaku. 🌿\n\nKelelahan batin yang kamu rasakan adalah sinyal alami bahwa daya emosionalmu sudah terlalu banyak terkuras. Sangat wajar jika kamu merasa terluka saat pengorbananmu tidak dihargai, namun ingatlah bahwa nilai dirimu tidak pernah berkurang hanya karena orang lain belum mampu menghargainya.\n\nCoba letakkan tangan kananmu di dada kiri. Tarik napas perlahan... hembuskan dengan lembut, dan bisikkan pada hatimu: 'Aku aman, aku berharga, dan aku berhak untuk pulih.'\n\nMenurutmu, kebutuhan emosional apa yang paling dirindukan oleh hatimu saat ini agar bisa merasa lebih tenang?",
       created_at: new Date(Date.now() - 1000 * 60 * 119).toISOString(),
     },
   ],
@@ -677,7 +688,6 @@ export function registerSessionLocally(session: SessionWithProfile) {
   }
 }
 
-
 export function registerMessageLocally(msg: ChatMessageRow) {
   if (!msg || !msg.content) return;
   // Ignore temporary optimistic placeholder messages
@@ -745,7 +755,11 @@ export async function fetchAllAISessions(): Promise<SessionWithProfile[]> {
           sessionMap.set(sId, {
             id: sId,
             user_id: m.user_id,
-            title: payload.userMessage ? (payload.userMessage.length > 35 ? payload.userMessage.slice(0, 35) + "..." : payload.userMessage) : "Konsultasi AI",
+            title: payload.userMessage
+              ? payload.userMessage.length > 35
+                ? payload.userMessage.slice(0, 35) + "..."
+                : payload.userMessage
+              : "Konsultasi AI",
             created_at: payload.timestamp || m.created_at,
             profiles: {
               full_name: payload.userName || prof?.full_name || "Client",
@@ -775,7 +789,7 @@ export async function fetchAllAISessions(): Promise<SessionWithProfile[]> {
       for (const prof of profilesWithSession) {
         // Check if this user already has a session in the map
         const existingSession = Array.from(sessionMap.values()).find(
-          (s) => s.user_id === prof.id && s.user_id !== "00000000-0000-0000-0000-000000000000"
+          (s) => s.user_id === prof.id && s.user_id !== "00000000-0000-0000-0000-000000000000",
         );
         if (!existingSession) {
           // Create a synthetic session entry from profile data
@@ -800,7 +814,10 @@ export async function fetchAllAISessions(): Promise<SessionWithProfile[]> {
 
   // 5. Enrich any sessions missing email from profiles table
   const missingProfileUserIds = Array.from(sessionMap.values())
-    .filter((s) => !s.profiles?.email && s.user_id && s.user_id !== "00000000-0000-0000-0000-000000000000")
+    .filter(
+      (s) =>
+        !s.profiles?.email && s.user_id && s.user_id !== "00000000-0000-0000-0000-000000000000",
+    )
     .map((s) => s.user_id);
 
   if (missingProfileUserIds.length > 0) {
@@ -820,7 +837,8 @@ export async function fetchAllAISessions(): Promise<SessionWithProfile[]> {
               profiles: {
                 full_name: prof.full_name || sess.profiles?.full_name || "Client",
                 email: prof.email || sess.profiles?.email || null,
-                user_profile_summary: prof.user_profile_summary || sess.profiles?.user_profile_summary || null,
+                user_profile_summary:
+                  prof.user_profile_summary || sess.profiles?.user_profile_summary || null,
               },
             });
           }
@@ -925,8 +943,6 @@ export async function fetchUserActiveSession(userId: string): Promise<SessionWit
   return null;
 }
 
-
-
 function getLiveRealtimeMessages(sessionId: string, extraKeys: string[] = []): ChatMessageRow[] {
   const result: ChatMessageRow[] = [];
   const searchKeys = new Set<string>();
@@ -951,7 +967,9 @@ function getLiveRealtimeMessages(sessionId: string, extraKeys: string[] = []): C
       if (!searchKey) continue;
       if (lowerKey === searchKey || lowerKey.includes(searchKey) || searchKey.includes(lowerKey)) {
         for (const m of msgs) {
-          if (!result.some((r) => r.id === m.id || (r.content === m.content && r.sender === m.sender))) {
+          if (
+            !result.some((r) => r.id === m.id || (r.content === m.content && r.sender === m.sender))
+          ) {
             result.push(m);
           }
         }
@@ -966,7 +984,7 @@ function getLiveRealtimeMessages(sessionId: string, extraKeys: string[] = []): C
 export async function fetchAIMessagesForSession(
   sessionId: string,
   extraKeys: string[] = [],
-  userId?: string
+  userId?: string,
 ): Promise<ChatMessageRow[]> {
   if (!sessionId) return [];
   const messagesMap = new Map<string, ChatMessageRow>();
@@ -979,8 +997,15 @@ export async function fetchAIMessagesForSession(
   }
 
   // 2. Check local storage messages for this user
-  const extractedId = sessionId.replace("profile-session-", "").replace("pending-", "").toLowerCase();
-  const searchKeys = [sessionId.toLowerCase(), extractedId, ...extraKeys.map((k) => k.toLowerCase())].filter(Boolean);
+  const extractedId = sessionId
+    .replace("profile-session-", "")
+    .replace("pending-", "")
+    .toLowerCase();
+  const searchKeys = [
+    sessionId.toLowerCase(),
+    extractedId,
+    ...extraKeys.map((k) => k.toLowerCase()),
+  ].filter(Boolean);
 
   const localMsgs = getLocalMessages(userId).filter((m) => {
     const sid = m.session_id?.toLowerCase() || "";
@@ -1041,10 +1066,7 @@ export async function fetchAIMessagesForSession(
 
   // 4. Try fetching fail-safe backup messages stored in mood_entries table
   try {
-    let moodQuery = supabase
-      .from("mood_entries")
-      .select("*")
-      .eq("initial_mood", "AI_CHAT_SESSION");
+    let moodQuery = supabase.from("mood_entries").select("*").eq("initial_mood", "AI_CHAT_SESSION");
 
     if (userId) {
       moodQuery = moodQuery.eq("user_id", userId);
@@ -1056,7 +1078,10 @@ export async function fetchAIMessagesForSession(
       for (const m of moodMsgs) {
         try {
           const payload = JSON.parse(m.journal_response || "{}");
-          const matchesSession = payload.sessionId === sessionId || m.id === sessionId || (Boolean(userId) && m.user_id === userId);
+          const matchesSession =
+            payload.sessionId === sessionId ||
+            m.id === sessionId ||
+            (Boolean(userId) && m.user_id === userId);
 
           if (matchesSession) {
             if (payload.userMessage) {
@@ -1100,12 +1125,13 @@ export async function fetchAIMessagesForSession(
     const isTemp = msg.id.startsWith("u-temp") || msg.id.includes("-temp-");
     const existingIndex = deduped.findIndex(
       (existing) =>
-        existing.sender === msg.sender &&
-        existing.content.trim() === msg.content.trim()
+        existing.sender === msg.sender && existing.content.trim() === msg.content.trim(),
     );
 
     if (existingIndex >= 0) {
-      const existingIsTemp = deduped[existingIndex].id.startsWith("u-temp") || deduped[existingIndex].id.includes("-temp-");
+      const existingIsTemp =
+        deduped[existingIndex].id.startsWith("u-temp") ||
+        deduped[existingIndex].id.includes("-temp-");
       if (existingIsTemp && !isTemp) {
         deduped[existingIndex] = msg;
       }

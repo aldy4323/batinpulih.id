@@ -42,10 +42,16 @@ export const Route = createFileRoute("/_authenticated/discovery")({
   head: () => ({
     meta: [
       { title: "Penemuan Materi & Panduan Healing — batinpulih.id" },
-      { name: "description", content: "Pilih dari 3 cara praktis menemukan artikel & panduan emosional." },
+      {
+        name: "description",
+        content: "Pilih dari 3 cara praktis menemukan artikel & panduan emosional.",
+      },
       { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "Penemuan Materi & Panduan Healing — batinpulih.id" },
-      { property: "og:description", content: "Temukan jawaban & langkah pemulihan emosional Anda secara intuitif." },
+      {
+        property: "og:description",
+        content: "Temukan jawaban & langkah pemulihan emosional Anda secara intuitif.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -62,7 +68,9 @@ function ContentDiscoveryPage() {
   // State for Method 1 (Condition)
   const [selectedConditionId, setSelectedConditionId] = useState<string>(() => {
     if (typeof window !== "undefined") {
-      return sessionStorage.getItem("tp_selected_condition") || "11111111-1111-1111-1111-111111111101";
+      return (
+        sessionStorage.getItem("tp_selected_condition") || "11111111-1111-1111-1111-111111111101"
+      );
     }
     return "11111111-1111-1111-1111-111111111101";
   });
@@ -141,7 +149,9 @@ function ContentDiscoveryPage() {
   };
 
   const selectedCondition = conditionsQuery.data?.find((c) => c.id === selectedConditionId);
-  const selectedCategory = (categoriesQuery.data || DEFAULT_CATEGORIES).find((c) => c.id === selectedCategoryId);
+  const selectedCategory = (categoriesQuery.data || DEFAULT_CATEGORIES).find(
+    (c) => c.id === selectedCategoryId,
+  );
   const selectedQuestion = questionsQuery.data?.find((q) => q.id === selectedQuestionId);
 
   return (
@@ -160,7 +170,8 @@ function ContentDiscoveryPage() {
               Cari & Temukan Materi Pemulihan
             </h1>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              3 Cara cepat menemukan artikel panduan, audio relaksasi, dan solusi krisis rumah tangga.
+              3 Cara cepat menemukan artikel panduan, audio relaksasi, dan solusi krisis rumah
+              tangga.
             </p>
           </div>
         </div>
@@ -219,7 +230,8 @@ function ContentDiscoveryPage() {
               Saat ini yang paling menggambarkan kondisi Anda adalah...
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              Pilih salah satu kondisi di bawah ini untuk mendapatkan rekomendasi panduan & langkah pemulihan khusus.
+              Pilih salah satu kondisi di bawah ini untuk mendapatkan rekomendasi panduan & langkah
+              pemulihan khusus.
             </p>
 
             {/* Interactive Chip Grid */}
@@ -300,7 +312,8 @@ function ContentDiscoveryPage() {
               10 Kategori Utama Pembelajaran & Pemulihan
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              Eksplorasi topik pilihan secara mandiri sesuai dengan fokus pembelajaran yang Anda butuhkan saat ini.
+              Eksplorasi topik pilihan secara mandiri sesuai dengan fokus pembelajaran yang Anda
+              butuhkan saat ini.
             </p>
           </div>
 
@@ -312,7 +325,9 @@ function ContentDiscoveryPage() {
                   <span className="text-2xl">{selectedCategory?.emoji || "🌿"}</span>
                   <div>
                     <h3 className="font-display text-sm font-bold">{selectedCategory?.name}</h3>
-                    <p className="text-[11px] text-muted-foreground">{selectedCategory?.description}</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {selectedCategory?.description}
+                    </p>
                   </div>
                 </div>
                 <Button
@@ -414,7 +429,8 @@ function ContentDiscoveryPage() {
                 Apa yang ingin Anda ketahui hari ini?
               </h2>
               <p className="mt-1 text-xs text-muted-foreground">
-                Ketik pertanyaan bebas atau pilih kartu pertanyaan populer yang mencerminkan rasa ingin tahu & isi hati Anda.
+                Ketik pertanyaan bebas atau pilih kartu pertanyaan populer yang mencerminkan rasa
+                ingin tahu & isi hati Anda.
               </p>
             </div>
 
@@ -452,7 +468,9 @@ function ContentDiscoveryPage() {
                   Mencari materi terkait...
                 </div>
               ) : !searchResultsQuery.data?.length ? (
-                <EmptyState message={`Tidak ditemukan materi dengan kata kunci "${searchQuery}". Coba kata kunci lain atau pilih pertanyaan populer di bawah.`} />
+                <EmptyState
+                  message={`Tidak ditemukan materi dengan kata kunci "${searchQuery}". Coba kata kunci lain atau pilih pertanyaan populer di bawah.`}
+                />
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                   {searchResultsQuery.data.map((mat) => (
@@ -569,7 +587,8 @@ function ContentDiscoveryPage() {
                   <Play className="h-4 w-4 text-primary" /> Audio / Media Pendamping
                 </p>
 
-                {activeMaterial.media_url.includes("youtube.com") || activeMaterial.media_url.includes("youtu.be") ? (
+                {activeMaterial.media_url.includes("youtube.com") ||
+                activeMaterial.media_url.includes("youtu.be") ? (
                   <div className="aspect-video w-full rounded-xl overflow-hidden bg-black">
                     <iframe
                       src={
@@ -597,9 +616,14 @@ function ContentDiscoveryPage() {
 
             <div className="pt-4 border-t border-border/60 flex items-center justify-between">
               <span className="text-[11px] text-muted-foreground flex items-center gap-1">
-                <ShieldCheck className="h-3.5 w-3.5 text-primary" /> Terenkripsi & Didukung oleh batinpulih.id
+                <ShieldCheck className="h-3.5 w-3.5 text-primary" /> Terenkripsi & Didukung oleh
+                batinpulih.id
               </span>
-              <Button size="sm" onClick={() => setActiveMaterial(null)} className="rounded-2xl text-xs font-bold">
+              <Button
+                size="sm"
+                onClick={() => setActiveMaterial(null)}
+                className="rounded-2xl text-xs font-bold"
+              >
                 Tutup Panduan
               </Button>
             </div>
@@ -625,7 +649,8 @@ function ContentDiscoveryPage() {
                 Materi Terkunci
               </h2>
               <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
-                Modul <strong>"{selectedPremiumTitle}"</strong> berisi panduan eksklusif, analisis trauma mendalam, dan audio relaksasi khusus member Premium.
+                Modul <strong>"{selectedPremiumTitle}"</strong> berisi panduan eksklusif, analisis
+                trauma mendalam, dan audio relaksasi khusus member Premium.
               </p>
             </div>
 
@@ -633,13 +658,16 @@ function ContentDiscoveryPage() {
               <p className="font-bold text-foreground">Keuntungan Membership Premium:</p>
               <ul className="space-y-1.5 text-muted-foreground text-[11px]">
                 <li className="flex items-center gap-2">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" /> Akses 100+ Modul Pembelajaran & Discovery tanpa batas
+                  <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" /> Akses 100+ Modul
+                  Pembelajaran & Discovery tanpa batas
                 </li>
                 <li className="flex items-center gap-2">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" /> Chat Konsultasi AI Psikolog 24/7 tanpa batas harian
+                  <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" /> Chat Konsultasi AI
+                  Psikolog 24/7 tanpa batas harian
                 </li>
                 <li className="flex items-center gap-2">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" /> Akses Komunitas Dinding Dukungan Privat
+                  <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" /> Akses Komunitas
+                  Dinding Dukungan Privat
                 </li>
               </ul>
             </div>
@@ -719,7 +747,11 @@ function MaterialCard({
 
       <div className="mt-4 flex items-center justify-between border-t border-border/50 pt-3 text-xs font-bold text-primary">
         <span className="flex items-center gap-1 text-[11px]">
-          {material.media_url ? <Play className="h-3.5 w-3.5" /> : <FileText className="h-3.5 w-3.5" />}
+          {material.media_url ? (
+            <Play className="h-3.5 w-3.5" />
+          ) : (
+            <FileText className="h-3.5 w-3.5" />
+          )}
           {material.media_url ? "Video/Audio Panduan" : "Artikel Panduan"}
         </span>
         <span className="flex items-center gap-0.5 text-[11px] group-hover:translate-x-1 transition">

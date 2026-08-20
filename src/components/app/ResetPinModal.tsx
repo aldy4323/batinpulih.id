@@ -1,5 +1,14 @@
 import { useState, useEffect } from "react";
-import { KeyRound, Mail, Loader2, CheckCircle2, ShieldAlert, Eye, EyeOff, MailCheck } from "lucide-react";
+import {
+  KeyRound,
+  Mail,
+  Loader2,
+  CheckCircle2,
+  ShieldAlert,
+  Eye,
+  EyeOff,
+  MailCheck,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -148,26 +157,33 @@ export function ResetPinModal({
           {step === "request"
             ? "Reset PIN 4-Digit via Magic Link"
             : step === "sent"
-            ? "Cek Email Kamu!"
-            : "Buat PIN 4-Digit Baru"}
+              ? "Cek Email Kamu!"
+              : "Buat PIN 4-Digit Baru"}
         </DialogTitle>
 
         <DialogDescription className="mt-1 text-xs sm:text-sm text-muted-foreground leading-relaxed">
           {step === "request" && (
             <>
-              Kami akan mengirimkan <strong className="text-foreground">Magic Link Reset PIN</strong> ke email terdaftar kamu.
+              Kami akan mengirimkan{" "}
+              <strong className="text-foreground">Magic Link Reset PIN</strong> ke email terdaftar
+              kamu.
             </>
           )}
           {step === "sent" && (
             <>
-              Magic Link telah dikirimkan ke <strong className="text-foreground">{user?.email}</strong>.<br />
-              Silakan buka email kamu dan <strong className="text-foreground">klik Magic Link</strong> di dalamnya untuk melanjutkan reset PIN.
+              Magic Link telah dikirimkan ke{" "}
+              <strong className="text-foreground">{user?.email}</strong>.<br />
+              Silakan buka email kamu dan{" "}
+              <strong className="text-foreground">klik Magic Link</strong> di dalamnya untuk
+              melanjutkan reset PIN.
             </>
           )}
           {step === "set_new_pin" && (
             <>
-              Email kamu berhasil terverifikasi via Magic Link.<br />
-              Sekarang, silakan buat dan konfirmasi <strong className="text-foreground">PIN 4-digit baru</strong> kamu di bawah ini.
+              Email kamu berhasil terverifikasi via Magic Link.
+              <br />
+              Sekarang, silakan buat dan konfirmasi{" "}
+              <strong className="text-foreground">PIN 4-digit baru</strong> kamu di bawah ini.
             </>
           )}
         </DialogDescription>
@@ -177,7 +193,9 @@ export function ResetPinModal({
             <div className="flex items-center gap-3 rounded-2xl border border-border/80 bg-muted/40 p-3.5 text-left text-xs text-foreground">
               <Mail className="h-4 w-4 shrink-0 text-primary" />
               <div className="min-w-0">
-                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Email Akun Kamu</p>
+                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+                  Email Akun Kamu
+                </p>
                 <p className="font-bold truncate">{user?.email}</p>
               </div>
             </div>
@@ -208,8 +226,12 @@ export function ResetPinModal({
               </p>
               <ol className="mt-1.5 space-y-1 list-decimal list-inside text-muted-foreground">
                 <li>Buka aplikasi email kamu.</li>
-                <li>Cari email dari <strong>batinpulih.id</strong>.</li>
-                <li>Klik tombol / link <strong>Magic Link</strong> di email tersebut.</li>
+                <li>
+                  Cari email dari <strong>batinpulih.id</strong>.
+                </li>
+                <li>
+                  Klik tombol / link <strong>Magic Link</strong> di email tersebut.
+                </li>
                 <li>Form pembuatan PIN 4-digit baru akan otomatis terbuka.</li>
               </ol>
             </div>
@@ -266,7 +288,12 @@ export function ResetPinModal({
                 </button>
               </div>
               <div className="flex justify-center sm:justify-start">
-                <InputOTP maxLength={4} value={newPin} onChange={setNewPin} type={showPin ? "text" : "password"}>
+                <InputOTP
+                  maxLength={4}
+                  value={newPin}
+                  onChange={setNewPin}
+                  type={showPin ? "text" : "password"}
+                >
                   <InputOTPGroup>
                     <InputOTPSlot index={0} mask={!showPin} />
                     <InputOTPSlot index={1} mask={!showPin} />
@@ -282,7 +309,12 @@ export function ResetPinModal({
                 Konfirmasi PIN 4-Digit Baru:
               </label>
               <div className="flex justify-center sm:justify-start">
-                <InputOTP maxLength={4} value={confirmPin} onChange={setConfirmPin} type={showPin ? "text" : "password"}>
+                <InputOTP
+                  maxLength={4}
+                  value={confirmPin}
+                  onChange={setConfirmPin}
+                  type={showPin ? "text" : "password"}
+                >
                   <InputOTPGroup>
                     <InputOTPSlot index={0} mask={!showPin} />
                     <InputOTPSlot index={1} mask={!showPin} />
@@ -317,11 +349,11 @@ export function ResetPinModal({
             <span>Alur Reset PIN:</span>
           </div>
           <p className="text-[11px] leading-relaxed text-muted-foreground">
-            Magic link dikirim ke email kamu. Setelah link diklik dari email, masukkan PIN baru dan klik <strong>Simpan &amp; Terapkan PIN Baru</strong>.
+            Magic link dikirim ke email kamu. Setelah link diklik dari email, masukkan PIN baru dan
+            klik <strong>Simpan &amp; Terapkan PIN Baru</strong>.
           </p>
         </div>
       </DialogContent>
     </Dialog>
   );
 }
-

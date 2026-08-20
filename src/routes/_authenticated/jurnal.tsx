@@ -12,10 +12,16 @@ export const Route = createFileRoute("/_authenticated/jurnal")({
   head: () => ({
     meta: [
       { title: "Jurnal Emosi R.A.S.A — batinpulih.id" },
-      { name: "description", content: "Metode terstruktur untuk mengenali, menerima, dan melepaskan emosi." },
+      {
+        name: "description",
+        content: "Metode terstruktur untuk mengenali, menerima, dan melepaskan emosi.",
+      },
       { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "Jurnal Emosi R.A.S.A — batinpulih.id" },
-      { property: "og:description", content: "Panduan menulis emosi empat langkah yang menenangkan." },
+      {
+        property: "og:description",
+        content: "Panduan menulis emosi empat langkah yang menenangkan.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -24,19 +30,61 @@ export const Route = createFileRoute("/_authenticated/jurnal")({
 });
 
 const MOODS = [
-  { name: "Cemas", emoji: "😰", color: "border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200" },
-  { name: "Sedih", emoji: "🥺", color: "border-blue-300 bg-blue-50 text-blue-900 dark:bg-blue-950/40 dark:text-blue-200" },
-  { name: "Marah", emoji: "😡", color: "border-rose-300 bg-rose-50 text-rose-900 dark:bg-rose-950/40 dark:text-rose-200" },
-  { name: "Kesepian", emoji: "🌌", color: "border-indigo-300 bg-indigo-50 text-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-200" },
-  { name: "Lelah", emoji: "😮‍💨", color: "border-purple-300 bg-purple-50 text-purple-900 dark:bg-purple-950/40 dark:text-purple-200" },
-  { name: "Tenang", emoji: "🌿", color: "border-teal-300 bg-teal-50 text-teal-900 dark:bg-teal-950/40 dark:text-teal-200" },
+  {
+    name: "Cemas",
+    emoji: "😰",
+    color: "border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200",
+  },
+  {
+    name: "Sedih",
+    emoji: "🥺",
+    color: "border-blue-300 bg-blue-50 text-blue-900 dark:bg-blue-950/40 dark:text-blue-200",
+  },
+  {
+    name: "Marah",
+    emoji: "😡",
+    color: "border-rose-300 bg-rose-50 text-rose-900 dark:bg-rose-950/40 dark:text-rose-200",
+  },
+  {
+    name: "Kesepian",
+    emoji: "🌌",
+    color:
+      "border-indigo-300 bg-indigo-50 text-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-200",
+  },
+  {
+    name: "Lelah",
+    emoji: "😮‍💨",
+    color:
+      "border-purple-300 bg-purple-50 text-purple-900 dark:bg-purple-950/40 dark:text-purple-200",
+  },
+  {
+    name: "Tenang",
+    emoji: "🌿",
+    color: "border-teal-300 bg-teal-50 text-teal-900 dark:bg-teal-950/40 dark:text-teal-200",
+  },
 ];
 
 const RASA_STEPS = [
-  { letter: "R", title: "Rasakan", sub: "Recognize: Kenali & pilih emosi utama yang terasa di tubuhmu." },
-  { letter: "A", title: "Akui", sub: "Acknowledge: Akui seberapa kuat emosi itu tanpa menghakiminya." },
-  { letter: "S", title: "Selami", sub: "Soothe: Tuliskan isi pikiranmu berdasarkan pertanyaan pemandu." },
-  { letter: "A", title: "Alihkan", sub: "Act: Evaluasi kembali intensitas emosimu setelah menulis." },
+  {
+    letter: "R",
+    title: "Rasakan",
+    sub: "Recognize: Kenali & pilih emosi utama yang terasa di tubuhmu.",
+  },
+  {
+    letter: "A",
+    title: "Akui",
+    sub: "Acknowledge: Akui seberapa kuat emosi itu tanpa menghakiminya.",
+  },
+  {
+    letter: "S",
+    title: "Selami",
+    sub: "Soothe: Tuliskan isi pikiranmu berdasarkan pertanyaan pemandu.",
+  },
+  {
+    letter: "A",
+    title: "Alihkan",
+    sub: "Act: Evaluasi kembali intensitas emosimu setelah menulis.",
+  },
 ];
 
 function JurnalPage() {
@@ -181,7 +229,8 @@ function JurnalPage() {
         <section className="space-y-5">
           <div className="rounded-3xl border border-border/70 bg-card p-6 text-center shadow-[var(--shadow-soft)]">
             <p className="text-sm text-muted-foreground">
-              Seberapa kuat rasa <span className="font-bold text-foreground">{mood}</span> itu sekarang? (1–10)
+              Seberapa kuat rasa <span className="font-bold text-foreground">{mood}</span> itu
+              sekarang? (1–10)
             </p>
             <div className="my-4">
               <span className="font-display text-6xl font-black text-primary tabular-nums">
@@ -191,8 +240,8 @@ function JurnalPage() {
                 {intensity <= 3
                   ? "Ringan · Masih bisa dikendalikan"
                   : intensity <= 6
-                  ? "Sedang · Mulai mengganggu pikiran"
-                  : "Intens · Terasa sesak / cemas tinggi"}
+                    ? "Sedang · Mulai mengganggu pikiran"
+                    : "Intens · Terasa sesak / cemas tinggi"}
               </p>
             </div>
             <Slider
@@ -213,7 +262,10 @@ function JurnalPage() {
             >
               <ArrowLeft className="mr-2 h-4 w-4" /> Kembali
             </Button>
-            <Button onClick={() => setStep(2)} className="w-2/3 rounded-full py-6 text-base font-semibold">
+            <Button
+              onClick={() => setStep(2)}
+              className="w-2/3 rounded-full py-6 text-base font-semibold"
+            >
               Lanjut ke Selami <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </div>
@@ -297,7 +349,8 @@ function JurnalPage() {
             </div>
             {scoreDrop > 0 ? (
               <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                <TrendingDown className="h-4 w-4" /> Intensitasmu berkurang {scoreDrop} poin. Luar biasa!
+                <TrendingDown className="h-4 w-4" /> Intensitasmu berkurang {scoreDrop} poin. Luar
+                biasa!
               </p>
             ) : scoreDrop === 0 ? (
               <p className="mt-2 text-xs text-muted-foreground">
@@ -331,4 +384,3 @@ function JurnalPage() {
     </div>
   );
 }
-

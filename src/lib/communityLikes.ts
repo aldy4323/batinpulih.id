@@ -13,9 +13,7 @@ export type CommunityLikesMap = Record<string, CommunityLikeInfo>;
 export async function fetchCommunityLikes(currentUserId?: string): Promise<CommunityLikesMap> {
   const result: CommunityLikesMap = {};
 
-  const { data, error } = await supabase
-    .from("community_likes")
-    .select("post_id, user_id");
+  const { data, error } = await supabase.from("community_likes").select("post_id, user_id");
 
   if (error) {
     console.error("Failed to fetch community_likes:", error.message);
@@ -43,7 +41,7 @@ export async function fetchCommunityLikes(currentUserId?: string): Promise<Commu
 export async function toggleCommunityLike(
   postId: string,
   userId: string,
-  userLiked: boolean
+  userLiked: boolean,
 ): Promise<{ success: boolean; isLiked: boolean; error?: string }> {
   try {
     if (userLiked) {

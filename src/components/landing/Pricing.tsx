@@ -83,7 +83,8 @@ export function Pricing() {
         name: p.name,
         price: p.price,
         duration_days: p.duration_days,
-        badge: p.badge || (p.is_popular ? "Paling Populer" : p.is_free_trial ? "Trial Mode" : undefined),
+        badge:
+          p.badge || (p.is_popular ? "Paling Populer" : p.is_free_trial ? "Trial Mode" : undefined),
         is_popular: Boolean(p.is_popular),
         benefits: p.benefits || [],
       }))
@@ -128,7 +129,8 @@ export function Pricing() {
         {plans.map((plan) => {
           const isPopular = plan.is_popular;
           const isLoading = loadingPlan === plan.id;
-          const IconComponent = plan.id === "starter" ? Zap : plan.id === "basic" ? Sparkles : Shield;
+          const IconComponent =
+            plan.id === "starter" ? Zap : plan.id === "basic" ? Sparkles : Shield;
 
           return (
             <div
@@ -154,7 +156,11 @@ export function Pricing() {
 
               <div>
                 <p className="text-xs font-bold uppercase tracking-widest text-primary/80">
-                  {plan.id === "starter" ? "Membership Starter" : plan.id === "basic" ? "Membership Basic" : "Membership Premium"}
+                  {plan.id === "starter"
+                    ? "Membership Starter"
+                    : plan.id === "basic"
+                      ? "Membership Basic"
+                      : "Membership Premium"}
                 </p>
 
                 <h3 className="mt-2 font-display text-2xl font-bold text-foreground">
@@ -207,4 +213,3 @@ export function Pricing() {
     </div>
   );
 }
-

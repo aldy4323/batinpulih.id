@@ -41,17 +41,57 @@ export interface MaterialMapping {
 }
 
 /**
-  * Fallback static data if database is initialising or offline
-  */
+ * Fallback static data if database is initialising or offline
+ */
 export const DEFAULT_USER_CONDITIONS: UserCondition[] = [
-  { id: "11111111-1111-1111-1111-111111111101", emoji: "💔", label_text: "Baru mengetahui perselingkuhan", order_index: 1 },
-  { id: "11111111-1111-1111-1111-111111111102", emoji: "😢", label_text: "Masih sangat sakit", order_index: 2 },
-  { id: "11111111-1111-1111-1111-111111111103", emoji: "🤯", label_text: "Bingung harus bertahan atau pergi", order_index: 3 },
-  { id: "11111111-1111-1111-1111-111111111104", emoji: "😔", label_text: "Sulit move on", order_index: 4 },
-  { id: "11111111-1111-1111-1111-111111111105", emoji: "😡", label_text: "Dipenuhi marah dan dendam", order_index: 5 },
-  { id: "11111111-1111-1111-1111-111111111106", emoji: "😰", label_text: "Overthinking setiap hari", order_index: 6 },
-  { id: "11111111-1111-1111-1111-111111111107", emoji: "❤️", label_text: "Sedang mencoba memperbaiki rumah tangga", order_index: 7 },
-  { id: "11111111-1111-1111-1111-111111111108", emoji: "🌱", label_text: "Sedang fokus menyembuhkan diri", order_index: 8 },
+  {
+    id: "11111111-1111-1111-1111-111111111101",
+    emoji: "💔",
+    label_text: "Baru mengetahui perselingkuhan",
+    order_index: 1,
+  },
+  {
+    id: "11111111-1111-1111-1111-111111111102",
+    emoji: "😢",
+    label_text: "Masih sangat sakit",
+    order_index: 2,
+  },
+  {
+    id: "11111111-1111-1111-1111-111111111103",
+    emoji: "🤯",
+    label_text: "Bingung harus bertahan atau pergi",
+    order_index: 3,
+  },
+  {
+    id: "11111111-1111-1111-1111-111111111104",
+    emoji: "😔",
+    label_text: "Sulit move on",
+    order_index: 4,
+  },
+  {
+    id: "11111111-1111-1111-1111-111111111105",
+    emoji: "😡",
+    label_text: "Dipenuhi marah dan dendam",
+    order_index: 5,
+  },
+  {
+    id: "11111111-1111-1111-1111-111111111106",
+    emoji: "😰",
+    label_text: "Overthinking setiap hari",
+    order_index: 6,
+  },
+  {
+    id: "11111111-1111-1111-1111-111111111107",
+    emoji: "❤️",
+    label_text: "Sedang mencoba memperbaiki rumah tangga",
+    order_index: 7,
+  },
+  {
+    id: "11111111-1111-1111-1111-111111111108",
+    emoji: "🌱",
+    label_text: "Sedang fokus menyembuhkan diri",
+    order_index: 8,
+  },
 ];
 
 export const DEFAULT_CATEGORIES: (MaterialCategory & { subtopics: string[] })[] = [
@@ -61,15 +101,26 @@ export const DEFAULT_CATEGORIES: (MaterialCategory & { subtopics: string[] })[] 
     name: "Luka Batin",
     description: "Apa itu luka batin, Mengapa sulit sembuh, Tahapan penyembuhan, Trigger emosi",
     order_index: 1,
-    subtopics: ["Apa itu luka batin", "Mengapa sulit sembuh", "Tahapan penyembuhan", "Trigger emosi"],
+    subtopics: [
+      "Apa itu luka batin",
+      "Mengapa sulit sembuh",
+      "Tahapan penyembuhan",
+      "Trigger emosi",
+    ],
   },
   {
     id: "22222222-2222-2222-2222-222222222202",
     emoji: "❤️",
     name: "Perselingkuhan",
-    description: "Mengapa orang selingkuh, Dampak perselingkuhan, Kesalahan korban, Tanda perubahan pasangan",
+    description:
+      "Mengapa orang selingkuh, Dampak perselingkuhan, Kesalahan korban, Tanda perubahan pasangan",
     order_index: 2,
-    subtopics: ["Mengapa orang selingkuh", "Dampak perselingkuhan", "Kesalahan korban", "Tanda perubahan pasangan"],
+    subtopics: [
+      "Mengapa orang selingkuh",
+      "Dampak perselingkuhan",
+      "Kesalahan korban",
+      "Tanda perubahan pasangan",
+    ],
   },
   {
     id: "22222222-2222-2222-2222-222222222203",
@@ -77,7 +128,12 @@ export const DEFAULT_CATEGORIES: (MaterialCategory & { subtopics: string[] })[] 
     name: "Memperbaiki Rumah Tangga",
     description: "Membangun komunikasi, Mengembalikan kepercayaan, Menetapkan batasan, Memaafkan",
     order_index: 3,
-    subtopics: ["Membangun komunikasi", "Mengembalikan kepercayaan", "Menetapkan batasan", "Memaafkan"],
+    subtopics: [
+      "Membangun komunikasi",
+      "Mengembalikan kepercayaan",
+      "Menetapkan batasan",
+      "Memaafkan",
+    ],
   },
   {
     id: "22222222-2222-2222-2222-222222222204",
@@ -138,15 +194,51 @@ export const DEFAULT_CATEGORIES: (MaterialCategory & { subtopics: string[] })[] 
 ];
 
 export const DEFAULT_QUESTIONS: DiscoveryQuestion[] = [
-  { id: "33333333-3333-3333-3333-333333333301", question_text: "Kenapa saya masih menangis setiap hari?", order_index: 1 },
-  { id: "33333333-3333-3333-3333-333333333302", question_text: "Kenapa suami bisa berubah?", order_index: 2 },
-  { id: "33333333-3333-3333-3333-333333333303", question_text: "Apa saya terlalu bodoh karena memaafkan?", order_index: 3 },
-  { id: "33333333-3333-3333-3333-333333333304", question_text: "Bagaimana cara berhenti overthinking?", order_index: 4 },
-  { id: "33333333-3333-3333-3333-333333333305", question_text: "Apakah rumah tangga saya masih bisa diselamatkan?", order_index: 5 },
-  { id: "33333333-3333-3333-3333-333333333306", question_text: "Bagaimana menghadapi pelakor?", order_index: 6 },
-  { id: "33333333-3333-3333-3333-333333333307", question_text: "Bagaimana membangun kembali kepercayaan?", order_index: 7 },
-  { id: "33333333-3333-3333-3333-333333333308", question_text: "Bagaimana memaafkan tanpa melupakan?", order_index: 8 },
-  { id: "33333333-3333-3333-3333-333333333309", question_text: "Bagaimana agar tidak bergantung secara emosional?", order_index: 9 },
+  {
+    id: "33333333-3333-3333-3333-333333333301",
+    question_text: "Kenapa saya masih menangis setiap hari?",
+    order_index: 1,
+  },
+  {
+    id: "33333333-3333-3333-3333-333333333302",
+    question_text: "Kenapa suami bisa berubah?",
+    order_index: 2,
+  },
+  {
+    id: "33333333-3333-3333-3333-333333333303",
+    question_text: "Apa saya terlalu bodoh karena memaafkan?",
+    order_index: 3,
+  },
+  {
+    id: "33333333-3333-3333-3333-333333333304",
+    question_text: "Bagaimana cara berhenti overthinking?",
+    order_index: 4,
+  },
+  {
+    id: "33333333-3333-3333-3333-333333333305",
+    question_text: "Apakah rumah tangga saya masih bisa diselamatkan?",
+    order_index: 5,
+  },
+  {
+    id: "33333333-3333-3333-3333-333333333306",
+    question_text: "Bagaimana menghadapi pelakor?",
+    order_index: 6,
+  },
+  {
+    id: "33333333-3333-3333-3333-333333333307",
+    question_text: "Bagaimana membangun kembali kepercayaan?",
+    order_index: 7,
+  },
+  {
+    id: "33333333-3333-3333-3333-333333333308",
+    question_text: "Bagaimana memaafkan tanpa melupakan?",
+    order_index: 8,
+  },
+  {
+    id: "33333333-3333-3333-3333-333333333309",
+    question_text: "Bagaimana agar tidak bergantung secara emosional?",
+    order_index: 9,
+  },
 ];
 
 /**

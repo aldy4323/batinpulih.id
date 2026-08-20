@@ -21,7 +21,9 @@ type UserDirectoryTableProps = {
   search: string;
   onSearchChange: (val: string) => void;
   filterStatus: "all" | "free" | "premium" | "starter" | "basic" | "admin" | "banned";
-  onFilterStatusChange: (val: "all" | "free" | "premium" | "starter" | "basic" | "admin" | "banned") => void;
+  onFilterStatusChange: (
+    val: "all" | "free" | "premium" | "starter" | "basic" | "admin" | "banned",
+  ) => void;
   currentUserId?: string;
   onOpenEditTier: (user: UserProfile) => void;
   onOpenConfirmAdmin: (user: UserProfile) => void;
@@ -151,19 +153,21 @@ export function UserDirectoryTable({
                             u.isAdmin
                               ? "bg-gradient-to-br from-purple-500 to-indigo-600 text-white shadow-md shadow-purple-500/20"
                               : getEffectiveTier(u) === "premium"
-                              ? "bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-md shadow-amber-500/20"
-                              : getEffectiveTier(u) === "starter"
-                              ? "bg-gradient-to-br from-blue-500 to-cyan-600 text-white shadow-md shadow-blue-500/20"
-                              : getEffectiveTier(u) === "basic"
-                              ? "bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/20"
-                              : "bg-muted text-muted-foreground"
+                                ? "bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-md shadow-amber-500/20"
+                                : getEffectiveTier(u) === "starter"
+                                  ? "bg-gradient-to-br from-blue-500 to-cyan-600 text-white shadow-md shadow-blue-500/20"
+                                  : getEffectiveTier(u) === "basic"
+                                    ? "bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/20"
+                                    : "bg-muted text-muted-foreground"
                           }`}
                         >
                           {avatarInitial}
                         </div>
                         <div>
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <p className="font-semibold text-foreground">{u.full_name || "Tanpa Nama"}</p>
+                            <p className="font-semibold text-foreground">
+                              {u.full_name || "Tanpa Nama"}
+                            </p>
                             {u.isAdmin && (
                               <span className="inline-flex items-center gap-0.5 rounded-full bg-purple-500/15 px-2 py-0.5 text-[9px] font-bold text-purple-700 dark:text-purple-300">
                                 <ShieldCheck className="h-3 w-3" /> ADMIN
@@ -189,10 +193,10 @@ export function UserDirectoryTable({
                             getEffectiveTier(u) === "premium"
                               ? "bg-amber-500 text-white shadow-sm"
                               : getEffectiveTier(u) === "starter"
-                              ? "bg-blue-500 text-white shadow-sm"
-                              : getEffectiveTier(u) === "basic"
-                              ? "bg-emerald-500 text-white shadow-sm"
-                              : "bg-muted text-muted-foreground"
+                                ? "bg-blue-500 text-white shadow-sm"
+                                : getEffectiveTier(u) === "basic"
+                                  ? "bg-emerald-500 text-white shadow-sm"
+                                  : "bg-muted text-muted-foreground"
                           }`}
                           title="Klik untuk ubah tier pengguna"
                         >

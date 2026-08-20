@@ -212,7 +212,7 @@ export function useMembershipPlansRealtime() {
         (payload) => {
           console.log("[Realtime] membership_plans update received:", payload);
           handleUpdate();
-        }
+        },
       )
       .subscribe();
 
