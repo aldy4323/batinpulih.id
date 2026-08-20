@@ -19,7 +19,9 @@ export function AudioPlayer({ src, title, className = "", compact = false }: Aud
   // 1. YOUTUBE LMS VIDEO PLAYER
   if (info.type === "youtube" && info.embedUrl) {
     return (
-      <div className={`w-full overflow-hidden rounded-2xl border border-border/80 bg-black shadow-md ${className}`}>
+      <div
+        className={`w-full overflow-hidden rounded-2xl border border-border/80 bg-black shadow-md ${className}`}
+      >
         <div className={`relative aspect-video w-full ${compact ? "max-h-[220px]" : ""}`}>
           <iframe
             src={`${info.embedUrl}&controls=1&modestbranding=1&rel=0&playsinline=1`}
@@ -145,7 +147,9 @@ function GoogleDriveAudioPlayer({
     return (
       <div className={`flex items-center gap-2 ${className}`}>
         <Volume2 className="hidden h-4 w-4 shrink-0 text-muted-foreground sm:block" />
-        <div className={`w-full overflow-hidden rounded-xl border border-border/70 bg-muted/40 ${compact ? "h-8" : "h-9"}`}>
+        <div
+          className={`w-full overflow-hidden rounded-xl border border-border/70 bg-muted/40 ${compact ? "h-8" : "h-9"}`}
+        >
           <iframe
             src={embedUrl}
             title={title || "Audio Player"}
@@ -169,10 +173,3 @@ function GoogleDriveAudioPlayer({
     </div>
   );
 }
-
-
-
-
-
-
-

@@ -17,7 +17,13 @@ function getNotifyThreshold(tier: string): number {
   return getNotifyThresholdDays(tier);
 }
 
-function getTierColor(tier: string): { bg: string; border: string; text: string; badge: string; btnBg: string } {
+function getTierColor(tier: string): {
+  bg: string;
+  border: string;
+  text: string;
+  badge: string;
+  btnBg: string;
+} {
   switch (tier.toLowerCase()) {
     case "starter":
       return {
@@ -84,8 +90,8 @@ export function MembershipExpiryBanner() {
     daysLeft === 0
       ? "Hari ini berakhir!"
       : daysLeft === 1
-      ? "Berakhir besok"
-      : `${daysLeft} hari lagi berakhir`;
+        ? "Berakhir besok"
+        : `${daysLeft} hari lagi berakhir`;
 
   const urgencyText =
     daysLeft === 0
@@ -98,9 +104,7 @@ export function MembershipExpiryBanner() {
     >
       <div className="mx-auto max-w-3xl flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-3 min-w-0">
-          <span
-            className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl ${colors.badge}`}
-          >
+          <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl ${colors.badge}`}>
             <AlertTriangle className="h-4 w-4" />
           </span>
           <div className="min-w-0">

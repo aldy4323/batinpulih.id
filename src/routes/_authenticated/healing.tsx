@@ -116,14 +116,17 @@ function HealingPage() {
         </span>
         <h1 className="mt-2 font-display text-2xl font-bold sm:text-3xl">7-Day Healing Path</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Satu modul sehari. Pelan-pelan saja — pemulihan bukan perlombaan, melainkan perjalanan kembali menyayangi diri.
+          Satu modul sehari. Pelan-pelan saja — pemulihan bukan perlombaan, melainkan perjalanan
+          kembali menyayangi diri.
         </p>
       </header>
 
       {/* Progress Summary Card */}
       <div className="flex items-center justify-between rounded-3xl border border-primary/20 bg-gradient-to-r from-primary-soft/50 to-lavender/30 p-5">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-primary">Progres Kamu</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+            Progres Kamu
+          </p>
           <p className="font-display text-lg font-bold text-foreground">
             {completedModules.length} dari 7 Hari Selesai
           </p>
@@ -164,8 +167,8 @@ function HealingPage() {
                 locked
                   ? "border-border/60 bg-muted/40 opacity-80"
                   : isDone
-                  ? "border-emerald-300/80 bg-emerald-50/40 dark:bg-emerald-950/20"
-                  : "border-border/70 bg-card hover:shadow-[var(--shadow-soft)]"
+                    ? "border-emerald-300/80 bg-emerald-50/40 dark:bg-emerald-950/20"
+                    : "border-border/70 bg-card hover:shadow-[var(--shadow-soft)]"
               }`}
             >
               <div className="flex items-start gap-4">
@@ -176,8 +179,8 @@ function HealingPage() {
                     isDone
                       ? "bg-emerald-600 text-white"
                       : locked
-                      ? "bg-muted text-muted-foreground"
-                      : "bg-primary-soft text-primary hover:bg-primary hover:text-primary-foreground"
+                        ? "bg-muted text-muted-foreground"
+                        : "bg-primary-soft text-primary hover:bg-primary hover:text-primary-foreground"
                   }`}
                 >
                   {isDone ? <CheckCircle2 className="h-5 w-5" /> : `Hari ${day}`}
@@ -236,7 +239,8 @@ function HealingPage() {
             <HeartHandshake className="h-5 w-5" /> Buka Seluruh 7-Day Healing Path
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            Dapatkan akses penuh ke seluruh modul, audio penenang terpandu, dan dinding komunitas anonim.
+            Dapatkan akses penuh ke seluruh modul, audio penenang terpandu, dan dinding komunitas
+            anonim.
           </p>
           <Link
             to="/upgrade"
@@ -266,19 +270,20 @@ function HealingPage() {
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">{activeModule.description}</p>
 
-            {activeModule.media_url && (() => {
-              const mediaInfo = parseAudioUrl(activeModule.media_url);
-              const isVideo = mediaInfo.type === "youtube";
+            {activeModule.media_url &&
+              (() => {
+                const mediaInfo = parseAudioUrl(activeModule.media_url);
+                const isVideo = mediaInfo.type === "youtube";
 
-              return (
-                <div className="mt-4 rounded-2xl border border-border/80 bg-muted/40 p-3">
-                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-2">
-                    {isVideo ? "📹 Video Pembelajaran LMS:" : "🎧 Audio / Panduan Suara:"}
-                  </span>
-                  <AudioPlayer src={activeModule.media_url} title={activeModule.title} />
-                </div>
-              );
-            })()}
+                return (
+                  <div className="mt-4 rounded-2xl border border-border/80 bg-muted/40 p-3">
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-2">
+                      {isVideo ? "📹 Video Pembelajaran LMS:" : "🎧 Audio / Panduan Suara:"}
+                    </span>
+                    <AudioPlayer src={activeModule.media_url} title={activeModule.title} />
+                  </div>
+                );
+              })()}
 
             <hr className="my-4 border-border/60" />
 
@@ -286,13 +291,17 @@ function HealingPage() {
               <div>
                 <h3 className="font-display font-bold text-primary">📖 Materi Pembelajaran</h3>
                 <p className="mt-1 text-muted-foreground whitespace-pre-wrap">
-                  {activeModule.description || MODULE_CONTENTS[activeModule.order_index]?.lesson || "Materi pemulihan emosional untuk hari ini."}
+                  {activeModule.description ||
+                    MODULE_CONTENTS[activeModule.order_index]?.lesson ||
+                    "Materi pemulihan emosional untuk hari ini."}
                 </p>
               </div>
 
               {MODULE_CONTENTS[activeModule.order_index]?.exercise && (
                 <div className="rounded-2xl bg-lavender/60 p-4 dark:bg-lavender/20">
-                  <h3 className="font-display font-bold text-foreground">💡 Latihan Refleksi Hari Ini</h3>
+                  <h3 className="font-display font-bold text-foreground">
+                    💡 Latihan Refleksi Hari Ini
+                  </h3>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {MODULE_CONTENTS[activeModule.order_index]?.exercise}
                   </p>
@@ -320,4 +329,3 @@ function HealingPage() {
     </div>
   );
 }
-

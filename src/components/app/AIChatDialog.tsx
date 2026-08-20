@@ -1,13 +1,43 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect, useRef } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Sparkles, Send, HeartHandshake, User as UserIcon, AlertCircle, Zap, RotateCcw, Trash2, Clock, Crown } from "lucide-react";
+import {
+  Sparkles,
+  Send,
+  HeartHandshake,
+  User as UserIcon,
+  AlertCircle,
+  Zap,
+  RotateCcw,
+  Trash2,
+  Clock,
+  Crown,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
-import { sendAIChatMessage, getRemainingResetTime, isNewDayWIB, getSessionLimit, getSessionSecondsRemaining, type ChatMessage } from "@/lib/ai-agent";
-import { getActiveSessionId, setActiveSessionId, fetchAIMessagesForSession, deleteAISession, fetchUserActiveSession } from "@/lib/ai-session-store";
+import {
+  sendAIChatMessage,
+  getRemainingResetTime,
+  isNewDayWIB,
+  getSessionLimit,
+  getSessionSecondsRemaining,
+  type ChatMessage,
+} from "@/lib/ai-agent";
+import {
+  getActiveSessionId,
+  setActiveSessionId,
+  fetchAIMessagesForSession,
+  deleteAISession,
+  fetchUserActiveSession,
+} from "@/lib/ai-session-store";
 
 interface AIChatDialogProps {
   open: boolean;
@@ -31,13 +61,13 @@ function FormattedMessageContent({ content }: { content: string }) {
       parts.push(
         <strong key={match.index} className="font-semibold text-foreground dark:text-foreground">
           {matchedStr.slice(2, -2)}
-        </strong>
+        </strong>,
       );
     } else if (matchedStr.startsWith("*") && matchedStr.endsWith("*") && matchedStr.length >= 2) {
       parts.push(
         <em key={match.index} className="italic">
           {matchedStr.slice(1, -1)}
-        </em>
+        </em>,
       );
     } else {
       parts.push(matchedStr);
@@ -56,7 +86,8 @@ function FormattedMessageContent({ content }: { content: string }) {
 const DEFAULT_WELCOME_MESSAGE: ChatMessage = {
   id: "welcome",
   sender: "assistant",
-  content: "Halo Sahabat, aku **Batin Pulih AI**. Aku hadir 24/7 untuk mendampingi dan mendengarkan keluh kesahmu di ruang aman yang tenang. 🌿\n\nBagaimana kondisi batin dan pikiranmu hari ini? Silakan ceritakan apa saja yang sedang membuat dadamu terasa berat atau sesak...",
+  content:
+    "Halo Sahabat, aku **Batin Pulih AI**. Aku hadir 24/7 untuk mendampingi dan mendengarkan keluh kesahmu di ruang aman yang tenang. 🌿\n\nBagaimana kondisi batin dan pikiranmu hari ini? Silakan ceritakan apa saja yang sedang membuat dadamu terasa berat atau sesak...",
   created_at: new Date().toISOString(),
 };
 
@@ -75,12 +106,11 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
   const effectiveTier = tierPlan?.toLowerCase() || "free";
   const sessionLimit = getSessionLimit(effectiveTier);
   const isResetNeeded = isNewDayWIB(profile?.last_chat_reset);
-  const currentDailyCount = isResetNeeded ? 0 : (profile?.daily_chat_count || 0);
+  const currentDailyCount = isResetNeeded ? 0 : profile?.daily_chat_count || 0;
   const rawSessionStartedAt = isResetNeeded ? null : profile?.session_started_at;
   const resetInfo = getRemainingResetTime(profile?.last_chat_reset);
   const isSessionRunning = Boolean(
-    rawSessionStartedAt &&
-    getSessionSecondsRemaining(rawSessionStartedAt, effectiveTier) > 0
+    rawSessionStartedAt && getSessionSecondsRemaining(rawSessionStartedAt, effectiveTier) > 0,
   );
 
   // Load persistent active session whenever dialog opens
@@ -101,12 +131,14 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
           const storedMsgs = await fetchAIMessagesForSession(activeId, [], currentUserId);
           if (storedMsgs && storedMsgs.length > 0) {
             setSessionId(activeId);
-            setMessages(storedMsgs.map((m) => ({
-              id: m.id,
-              sender: m.sender,
-              content: m.content,
-              created_at: m.created_at,
-            })));
+            setMessages(
+              storedMsgs.map((m) => ({
+                id: m.id,
+                sender: m.sender,
+                content: m.content,
+                created_at: m.created_at,
+              })),
+            );
           } else {
             setActiveSessionId(null, currentUserId);
             setSessionId(undefined);
@@ -143,7 +175,10 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
 
     const activeUserId = user?.id || "guest-user";
     const activeEmail = user?.email || profile?.email || undefined;
-    const activeName = profile?.full_name || user?.user_metadata?.full_name || (user?.email ? user.email.split("@")[0] : undefined);
+    const activeName =
+      profile?.full_name ||
+      user?.user_metadata?.full_name ||
+      (user?.email ? user.email.split("@")[0] : undefined);
 
     if (currentDailyCount >= sessionLimit && !isSessionRunning) {
       setLimitModalOpen(true);
@@ -179,9 +214,7 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
         history: messages.filter((m) => m.id !== assistantTempId),
         onChunk: (accumulatedText) => {
           setMessages((prev) =>
-            prev.map((m) =>
-              m.id === assistantTempId ? { ...m, content: accumulatedText } : m
-            )
+            prev.map((m) => (m.id === assistantTempId ? { ...m, content: accumulatedText } : m)),
           );
         },
       });
@@ -194,13 +227,17 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
           (m) =>
             m.id !== userMsgPlaceholder.id &&
             m.id !== assistantTempId &&
-            !(m.sender === "user" && m.content.trim() === res.userMessage.content.trim())
+            !(m.sender === "user" && m.content.trim() === res.userMessage.content.trim()),
         );
         const hasUserMsg = filtered.some(
-          (m) => m.id === res.userMessage.id || (m.sender === "user" && m.content.trim() === res.userMessage.content.trim())
+          (m) =>
+            m.id === res.userMessage.id ||
+            (m.sender === "user" && m.content.trim() === res.userMessage.content.trim()),
         );
         const hasAssistantMsg = filtered.some(
-          (m) => m.id === res.assistantMessage.id || (m.sender === "assistant" && m.content.trim() === res.assistantMessage.content.trim())
+          (m) =>
+            m.id === res.assistantMessage.id ||
+            (m.sender === "assistant" && m.content.trim() === res.assistantMessage.content.trim()),
         );
 
         const nextMsgs = [...filtered];
@@ -211,7 +248,9 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
 
       void refresh();
     } catch (err: unknown) {
-      setMessages((prev) => prev.filter((m) => m.id !== userMsgPlaceholder.id && m.id !== assistantTempId));
+      setMessages((prev) =>
+        prev.filter((m) => m.id !== userMsgPlaceholder.id && m.id !== assistantTempId),
+      );
       console.error("AI Dialog error:", err);
       const errorMessage = err instanceof Error ? err.message : "";
       if (errorMessage === "CHAT_LIMIT_EXHAUSTED") {
@@ -226,7 +265,9 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
 
   const handleCreateNewSession = () => {
     if (isSessionRunning) {
-      toast.error("Sesi konsultasi sedang berlangsung. Selesaikan sesi ini terlebih dahulu sebelum memulai sesi baru.");
+      toast.error(
+        "Sesi konsultasi sedang berlangsung. Selesaikan sesi ini terlebih dahulu sebelum memulai sesi baru.",
+      );
       return;
     }
     if (currentDailyCount >= sessionLimit) {
@@ -239,7 +280,8 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
       {
         ...DEFAULT_WELCOME_MESSAGE,
         id: "welcome-" + Date.now(),
-        content: "Sesi konsultasi baru telah dimulai. Apa yang ingin kita refleksikan atau uraikan bersama saat ini? Saya siap mendengarkan. 🌿",
+        content:
+          "Sesi konsultasi baru telah dimulai. Apa yang ingin kita refleksikan atau uraikan bersama saat ini? Saya siap mendengarkan. 🌿",
       },
     ]);
     toast.success("Sesi konsultasi baru dibuat.");
@@ -299,7 +341,8 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
                     : "Buat Sesi Konsultasi Baru"
                 }
               >
-                <RotateCcw className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Sesi Baru</span>
+                <RotateCcw className="h-3.5 w-3.5" />{" "}
+                <span className="hidden sm:inline">Sesi Baru</span>
               </Button>
               <Button
                 variant="outline"
@@ -378,7 +421,8 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
                   Limit {sessionLimit} sesi harian kamu sudah habis.
                 </p>
                 <p className="text-[11px] text-muted-foreground">
-                  Sesi baru terbuka otomatis pada pukul <strong>00:01 WIB</strong> (dalam {resetInfo.formatted}).
+                  Sesi baru terbuka otomatis pada pukul <strong>00:01 WIB</strong> (dalam{" "}
+                  {resetInfo.formatted}).
                 </p>
                 {effectiveTier === "free" && (
                   <Button
@@ -431,9 +475,16 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
             Limit Sesi Harian Tercapai 🔒
           </DialogTitle>
           <DialogDescription className="mt-2 text-xs sm:text-sm leading-relaxed text-muted-foreground">
-            Limit <strong>{sessionLimit} sesi</strong> harian untuk paket <strong className="capitalize text-foreground">{effectiveTier === "free" ? "Gratis" : effectiveTier}</strong> kamu sudah tercapai. Sesi ini telah ditutup.
-            <br /><br />
-            Sesi baru akan otomatis terbuka kembali pada pukul <strong>00:01 WIB</strong> (dalam <strong>{resetInfo.formatted}</strong>).
+            Limit <strong>{sessionLimit} sesi</strong> harian untuk paket{" "}
+            <strong className="capitalize text-foreground">
+              {effectiveTier === "free" ? "Gratis" : effectiveTier}
+            </strong>{" "}
+            kamu sudah tercapai. Sesi ini telah ditutup.
+            <br />
+            <br />
+            Sesi baru akan otomatis terbuka kembali pada pukul <strong>
+              00:01 WIB
+            </strong> (dalam <strong>{resetInfo.formatted}</strong>).
           </DialogDescription>
           <div className="mt-6 flex flex-col gap-2">
             {effectiveTier === "free" && (
@@ -469,7 +520,8 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
             Hapus Percakapan Sesi Ini?
           </DialogTitle>
           <DialogDescription className="mt-2 text-xs sm:text-sm leading-relaxed text-muted-foreground">
-            Apakah kamu yakin ingin menghapus seluruh percakapan pada sesi konsultasi ini? Catatan chat ini akan dibersihkan.
+            Apakah kamu yakin ingin menghapus seluruh percakapan pada sesi konsultasi ini? Catatan
+            chat ini akan dibersihkan.
           </DialogDescription>
           <div className="mt-6 flex items-center justify-end gap-2">
             <Button
@@ -492,4 +544,3 @@ export function AIChatDialog({ open, onOpenChange }: AIChatDialogProps) {
     </>
   );
 }
-

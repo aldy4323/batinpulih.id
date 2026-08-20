@@ -7,18 +7,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  fetchCommunityPosts,
-  sendCommunityPost,
-} from "@/lib/communityPosts";
-import {
-  fetchCommunityComments,
-  sendCommunityComment,
-} from "@/lib/communityComments";
-import {
-  fetchCommunityLikes,
-  toggleCommunityLike,
-} from "@/lib/communityLikes";
+import { fetchCommunityPosts, sendCommunityPost } from "@/lib/communityPosts";
+import { fetchCommunityComments, sendCommunityComment } from "@/lib/communityComments";
+import { fetchCommunityLikes, toggleCommunityLike } from "@/lib/communityLikes";
 
 type KomunitasSearch = {
   postId?: string;
@@ -33,7 +24,11 @@ export const Route = createFileRoute("/_authenticated/komunitas")({
   head: () => ({
     meta: [
       { title: "Dinding Dukungan Komunitas — batinpulih.id" },
-      { name: "description", content: "Ruang berbagi anonim antar perempuan yang sedang pulih. Saling menguatkan tanpa dihakimi." },
+      {
+        name: "description",
+        content:
+          "Ruang berbagi anonim antar perempuan yang sedang pulih. Saling menguatkan tanpa dihakimi.",
+      },
       { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "Dinding Dukungan Komunitas — batinpulih.id" },
       { property: "og:description", content: "Ruang berbagi anonim yang saling menguatkan." },
@@ -76,27 +71,15 @@ export function KomunitasPage() {
     if (!user) return;
     const channel = supabase
       .channel("app-community-realtime")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "community_posts" },
-        () => {
-          qc.invalidateQueries({ queryKey: ["community-posts"] });
-        }
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "community_comments" },
-        () => {
-          qc.invalidateQueries({ queryKey: ["community-comments"] });
-        }
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "community_likes" },
-        () => {
-          qc.invalidateQueries({ queryKey: ["community-likes"] });
-        }
-      )
+      .on("postgres_changes", { event: "*", schema: "public", table: "community_posts" }, () => {
+        qc.invalidateQueries({ queryKey: ["community-posts"] });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "community_comments" }, () => {
+        qc.invalidateQueries({ queryKey: ["community-comments"] });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "community_likes" }, () => {
+        qc.invalidateQueries({ queryKey: ["community-likes"] });
+      })
       .subscribe();
 
     return () => {
@@ -219,7 +202,7 @@ export function KomunitasPage() {
           (c) =>
             !c.is_admin_reply &&
             c.user_id === p.user_id &&
-            new Date(c.created_at).getTime() >= new Date(lastAdminReply.created_at).getTime()
+            new Date(c.created_at).getTime() >= new Date(lastAdminReply.created_at).getTime(),
         )
       : false;
 
@@ -252,9 +235,12 @@ export function KomunitasPage() {
         <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
           <Users className="h-3.5 w-3.5" /> Dinding Dukungan Anonim · Terbuka Untuk Semua Member
         </span>
-        <h1 className="mt-2 font-display text-2xl font-bold sm:text-3xl">Saling Peluk & Menguatkan</h1>
+        <h1 className="mt-2 font-display text-2xl font-bold sm:text-3xl">
+          Saling Peluk & Menguatkan
+        </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Semua postingan ditampilkan secara 100% anonim. Tempat aman untuk saling curhat, berkomen, saling menguatkan, dan berkarya bersama.
+          Semua postingan ditampilkan secara 100% anonim. Tempat aman untuk saling curhat, berkomen,
+          saling menguatkan, dan berkarya bersama.
         </p>
       </header>
 
@@ -269,7 +255,8 @@ export function KomunitasPage() {
               <Sparkles className="h-4 w-4 text-primary" /> Notifikasi Tanggapan Konselor
             </h3>
             <p className="mt-0.5 text-muted-foreground leading-relaxed">
-              {unrepliedAdminPosts.length} cerita kamu telah mendapatkan tanggapan hangat & arahan dari Tim Batin Pulih. Lihat tanggapan langsung pada kartu postingan di bawah.
+              {unrepliedAdminPosts.length} cerita kamu telah mendapatkan tanggapan hangat & arahan
+              dari Tim Batin Pulih. Lihat tanggapan langsung pada kartu postingan di bawah.
             </p>
           </div>
         </div>
@@ -323,7 +310,9 @@ export function KomunitasPage() {
               }`}
             >
               {/* Main User Post Content */}
-              <p className="text-sm leading-relaxed text-foreground whitespace-pre-wrap">{p.displayContent}</p>
+              <p className="text-sm leading-relaxed text-foreground whitespace-pre-wrap">
+                {p.displayContent}
+              </p>
 
               {/* Official Admin / Counselor Response Card directly on post */}
               {adminReply && (
@@ -365,8 +354,8 @@ export function KomunitasPage() {
                       p.needsUserReply
                         ? "border-primary bg-primary text-primary-foreground shadow-sm animate-pulse"
                         : p.hasAdminReply
-                        ? "border-primary/30 bg-primary-soft/40 text-primary hover:bg-primary-soft"
-                        : "border-border bg-background text-foreground hover:bg-muted"
+                          ? "border-primary/30 bg-primary-soft/40 text-primary hover:bg-primary-soft"
+                          : "border-border bg-background text-foreground hover:bg-muted"
                     }`}
                   >
                     <MessageCircle className="h-3.5 w-3.5" />
@@ -397,7 +386,8 @@ export function KomunitasPage() {
 
                   {postComments.length === 0 ? (
                     <p className="text-[11px] italic text-muted-foreground">
-                      Belum ada komentar pada cerita ini. Jadilah orang pertama yang meninggalkan kata penguatan.
+                      Belum ada komentar pada cerita ini. Jadilah orang pertama yang meninggalkan
+                      kata penguatan.
                     </p>
                   ) : (
                     <div className="space-y-2.5">
@@ -427,7 +417,9 @@ export function KomunitasPage() {
                               })}
                             </span>
                           </div>
-                          <p className="leading-relaxed whitespace-pre-wrap pl-1">{comment.content}</p>
+                          <p className="leading-relaxed whitespace-pre-wrap pl-1">
+                            {comment.content}
+                          </p>
                         </div>
                       ))}
                     </div>
@@ -447,9 +439,7 @@ export function KomunitasPage() {
                     <Button
                       size="sm"
                       onClick={() => void handleSendComment(p.id)}
-                      disabled={
-                        submittingCommentPostId === p.id || !(commentInputMap[p.id]?.trim())
-                      }
+                      disabled={submittingCommentPostId === p.id || !commentInputMap[p.id]?.trim()}
                       className="self-end rounded-full px-4 text-xs font-semibold shrink-0 cursor-pointer"
                     >
                       <Send className="h-3.5 w-3.5" />

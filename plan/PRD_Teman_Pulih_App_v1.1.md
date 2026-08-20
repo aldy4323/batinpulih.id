@@ -1,4 +1,5 @@
 # PRODUCT REQUIREMENT DOCUMENT (PRD)
+
 ## Teman Pulih — Emotional Recovery, Guided Journaling, & Premium Mentoring Ecosystem
 
 > **Catatan Dokumen:** Dokumen ini telah diperbarui dari v1.1 menjadi **v2.0 (As-Built Specification)** untuk merefleksikan seluruh fitur, arsitektur, skema database, dan portal admin yang telah selesai diimplementasikan.
@@ -9,13 +10,13 @@
 **Tanggal Update:** 4 Agustus 2026  
 **Target User:** Perempuan (Usia 20–45 Tahun) yang Sedang Memproses Trauma Emosional, Heartbreak, Kecemasan, dan Pemulihan Diri  
 **Domain:** Mental Health & Emotional Wellness Web Application  
-**Tech Stack:** TanStack Start (React 19, Vite, TanStack Router/Query), Tailwind CSS v4, Radix UI, Supabase (PostgreSQL, Auth, RLS, RPC)  
+**Tech Stack:** TanStack Start (React 19, Vite, TanStack Router/Query), Tailwind CSS v4, Radix UI, Supabase (PostgreSQL, Auth, RLS, RPC)
 
 ---
 
 ## 1. Visi Produk & Ringkasan Eksekutif
 
-**Teman Pulih** adalah aplikasi web kesehatan mental dan pemulihan emosi mandiri (*self-guided recovery platform*) berbasis bukti ilmiah dan pendekatan *coaching* (R.A.S.A Framework) yang memadukan pertolongan emosi darurat, pemantauan suasana hati, komunitas pendukung anonim, materi pembelajaran pemulihan emosi, serta portal reservasi konsultasi privat dengan *coach* profesional.
+**Teman Pulih** adalah aplikasi web kesehatan mental dan pemulihan emosi mandiri (_self-guided recovery platform_) berbasis bukti ilmiah dan pendekatan _coaching_ (R.A.S.A Framework) yang memadukan pertolongan emosi darurat, pemantauan suasana hati, komunitas pendukung anonim, materi pembelajaran pemulihan emosi, serta portal reservasi konsultasi privat dengan _coach_ profesional.
 
 ---
 
@@ -34,7 +35,7 @@
 6. **Private Mentoring Booking Gateway (`/mentoring`)**
    - Katalog program konsultasi privat, formulir pendaftaran calon klien, dan integrasi WhatsApp onboarding.
 7. **Progress Analytics (`/progres`)**
-   - Grafik tren emosi harian (Recharts), statistik penurunan kecemasan (*mood delta*), dan habit streak.
+   - Grafik tren emosi harian (Recharts), statistik penurunan kecemasan (_mood delta_), dan habit streak.
 8. **Back-Office Admin CMS Portal (`/admin`)**
    - User Directory (promosi/demosi admin role, hapus user aman via Supabase RPC).
    - Audio & Healing CMS (CRUD modul audio dengan support Google Drive & YouTube parser).

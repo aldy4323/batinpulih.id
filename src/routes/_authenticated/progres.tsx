@@ -1,6 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { TrendingUp, Sparkles, Calendar, HeartHandshake } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -46,7 +54,10 @@ export function ProgresPage() {
   const avgDrop =
     total > 0
       ? (
-          data!.reduce((a, e) => a + (e.initial_intensity - (e.post_intensity ?? e.initial_intensity)), 0) / total
+          data!.reduce(
+            (a, e) => a + (e.initial_intensity - (e.post_intensity ?? e.initial_intensity)),
+            0,
+          ) / total
         ).toFixed(1)
       : "0";
 
@@ -66,7 +77,8 @@ export function ProgresPage() {
         </span>
         <h1 className="mt-2 font-display text-2xl font-bold sm:text-3xl">Progres Pemulihanmu</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Penyembuhan itu tidak selalu lurus. Naik-turunnya grafik adalah bukti nyata keberanianmu menghadapi perasaan.
+          Penyembuhan itu tidak selalu lurus. Naik-turunnya grafik adalah bukti nyata keberanianmu
+          menghadapi perasaan.
         </p>
       </header>
 
@@ -102,13 +114,18 @@ export function ProgresPage() {
 
         {!isLoading && chart.length === 0 ? (
           <div className="my-8 rounded-2xl bg-muted/40 p-6 text-center text-sm text-muted-foreground">
-            Belum ada catatan emosi. Tulis jurnal pertamamu hari ini untuk melihat grafik pola pemulihanmu.
+            Belum ada catatan emosi. Tulis jurnal pertamamu hari ini untuk melihat grafik pola
+            pemulihanmu.
           </div>
         ) : (
           <div className="mt-6 h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={chart}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border, #e2e8f0)" opacity={0.6} />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="var(--color-border, #e2e8f0)"
+                  opacity={0.6}
+                />
                 <XAxis dataKey="tanggal" fontSize={11} tickLine={false} axisLine={false} />
                 <YAxis domain={[0, 10]} fontSize={11} tickLine={false} axisLine={false} />
                 <Tooltip
@@ -163,7 +180,10 @@ export function ProgresPage() {
                     </span>
                   </div>
                   <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-border/60">
-                    <div className="h-full bg-primary transition-all" style={{ width: `${pct}%` }} />
+                    <div
+                      className="h-full bg-primary transition-all"
+                      style={{ width: `${pct}%` }}
+                    />
                   </div>
                 </div>
               );
@@ -213,4 +233,3 @@ function Stat({
     </div>
   );
 }
-

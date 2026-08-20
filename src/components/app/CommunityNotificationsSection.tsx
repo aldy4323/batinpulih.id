@@ -30,20 +30,12 @@ export function CommunityNotificationsSection() {
 
     const channel = supabase
       .channel("dashboard-community-notifs-realtime")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "community_comments" },
-        () => {
-          qc.invalidateQueries({ queryKey: ["community-user-notifications", user.id] });
-        }
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "community_likes" },
-        () => {
-          qc.invalidateQueries({ queryKey: ["community-user-notifications", user.id] });
-        }
-      )
+      .on("postgres_changes", { event: "*", schema: "public", table: "community_comments" }, () => {
+        qc.invalidateQueries({ queryKey: ["community-user-notifications", user.id] });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "community_likes" }, () => {
+        qc.invalidateQueries({ queryKey: ["community-user-notifications", user.id] });
+      })
       .subscribe();
 
     return () => {
@@ -179,4 +171,3 @@ export function CommunityNotificationsSection() {
     </section>
   );
 }
-

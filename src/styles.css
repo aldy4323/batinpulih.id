@@ -107,29 +107,57 @@
 }
 
 @keyframes breathe {
-  0%, 100% { transform: scale(0.8); box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 30%, transparent); }
-  21% { transform: scale(1.15); }
-  42% { transform: scale(1.15); }
-  84% { transform: scale(0.8); }
+  0%,
+  100% {
+    transform: scale(0.8);
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 30%, transparent);
+  }
+  21% {
+    transform: scale(1.15);
+  }
+  42% {
+    transform: scale(1.15);
+  }
+  84% {
+    transform: scale(0.8);
+  }
 }
 
 @keyframes sos-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--sos) 55%, transparent); }
-  50% { box-shadow: 0 0 0 18px color-mix(in oklab, var(--sos) 0%, transparent); }
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--sos) 55%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 18px color-mix(in oklab, var(--sos) 0%, transparent);
+  }
 }
 
 @keyframes float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-10px); }
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
 }
 
 @keyframes fade-up {
-  from { opacity: 0; transform: translateY(24px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @layer base {
-  * { border-color: var(--color-border); }
+  * {
+    border-color: var(--color-border);
+  }
   html {
     scroll-behavior: smooth;
     overflow-x: hidden;
@@ -161,13 +189,26 @@
 
 @utility bg-hero-gradient {
   background:
-    radial-gradient(ellipse 80% 60% at 15% 10%, color-mix(in oklab, var(--lavender) 70%, transparent), transparent 60%),
-    radial-gradient(ellipse 70% 50% at 90% 20%, color-mix(in oklab, var(--primary) 15%, transparent), transparent 60%),
+    radial-gradient(
+      ellipse 80% 60% at 15% 10%,
+      color-mix(in oklab, var(--lavender) 70%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      ellipse 70% 50% at 90% 20%,
+      color-mix(in oklab, var(--primary) 15%, transparent),
+      transparent 60%
+    ),
     var(--background);
 }
 
 @utility text-gradient-teal {
-  background: linear-gradient(120deg, oklch(0.55 0.12 185), oklch(0.62 0.11 185), oklch(0.5 0.09 260));
+  background: linear-gradient(
+    120deg,
+    oklch(0.55 0.12 185),
+    oklch(0.62 0.11 185),
+    oklch(0.5 0.09 260)
+  );
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

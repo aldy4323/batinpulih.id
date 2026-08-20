@@ -1,6 +1,18 @@
 import { useState, useEffect } from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
-import { Heart, Home, LifeBuoy, NotebookPen, TrendingUp, Sparkles, LogOut, Shield, Compass, Crown, Bell } from "lucide-react";
+import {
+  Heart,
+  Home,
+  LifeBuoy,
+  NotebookPen,
+  TrendingUp,
+  Sparkles,
+  LogOut,
+  Shield,
+  Compass,
+  Crown,
+  Bell,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
@@ -27,8 +39,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const containerClass = isUpgradeRoute
     ? "max-w-6xl"
     : isKonsultasiRoute
-    ? "max-w-4xl"
-    : "max-w-3xl";
+      ? "max-w-4xl"
+      : "max-w-3xl";
 
   const [notifHistoryOpen, setNotifHistoryOpen] = useState(false);
   const [vvHeight, setVvHeight] = useState<number | null>(null);
@@ -123,8 +135,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <h2 className="font-display text-xl font-bold text-foreground">Akun Dinonaktifkan</h2>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            Akun Anda (<strong>{profile?.email}</strong>) saat ini ditangguhkan / diblokir oleh administrator batinpulih.id.
-            Anda tidak memiliki akses ke fitur aplikasi.
+            Akun Anda (<strong>{profile?.email}</strong>) saat ini ditangguhkan / diblokir oleh
+            administrator batinpulih.id. Anda tidak memiliki akses ke fitur aplikasi.
           </p>
           <button
             onClick={handleSignOut}
@@ -160,7 +172,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-xl bg-primary text-primary-foreground">
                 <Heart className="h-4 w-4" />
               </span>
-              <span className="font-display text-sm sm:text-base font-bold text-foreground truncate">batinpulih.id</span>
+              <span className="font-display text-sm sm:text-base font-bold text-foreground truncate">
+                batinpulih.id
+              </span>
             </Link>
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <Link
@@ -174,12 +188,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {isPremium ? (
                   <>
                     <Crown className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-current shrink-0" />
-                    <span className="capitalize text-ellipsis overflow-hidden max-w-[70px] sm:max-w-none">{tierPlan}</span>
+                    <span className="capitalize text-ellipsis overflow-hidden max-w-[70px] sm:max-w-none">
+                      {tierPlan}
+                    </span>
                   </>
                 ) : (
                   <>
                     <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
-                    <span><span className="hidden sm:inline">Upgrade </span>Membership</span>
+                    <span>
+                      <span className="hidden sm:inline">Upgrade </span>Membership
+                    </span>
                   </>
                 )}
               </Link>
@@ -224,10 +242,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {children}
         </main>
 
-        <NotificationHistoryModal
-          open={notifHistoryOpen}
-          onOpenChange={setNotifHistoryOpen}
-        />
+        <NotificationHistoryModal open={notifHistoryOpen} onOpenChange={setNotifHistoryOpen} />
       </div>
     );
   }
@@ -235,12 +250,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-background pb-24 overflow-x-hidden w-full max-w-full">
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur overflow-x-hidden w-full">
-        <div className={`mx-auto flex ${containerClass} items-center justify-between px-3 sm:px-4 py-2 sm:py-3 gap-2 min-w-0`}>
+        <div
+          className={`mx-auto flex ${containerClass} items-center justify-between px-3 sm:px-4 py-2 sm:py-3 gap-2 min-w-0`}
+        >
           <Link to="/app" className="flex items-center gap-2 shrink-0">
             <span className="grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-xl bg-primary text-primary-foreground">
               <Heart className="h-4 w-4" />
             </span>
-            <span className="font-display text-sm sm:text-base font-bold text-foreground truncate">batinpulih.id</span>
+            <span className="font-display text-sm sm:text-base font-bold text-foreground truncate">
+              batinpulih.id
+            </span>
           </Link>
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <Link
@@ -254,12 +273,16 @@ export function AppShell({ children }: { children: ReactNode }) {
               {isPremium ? (
                 <>
                   <Crown className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-current shrink-0" />
-                  <span className="capitalize text-ellipsis overflow-hidden max-w-[70px] sm:max-w-none">{tierPlan}</span>
+                  <span className="capitalize text-ellipsis overflow-hidden max-w-[70px] sm:max-w-none">
+                    {tierPlan}
+                  </span>
                 </>
               ) : (
                 <>
                   <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
-                  <span><span className="hidden sm:inline">Upgrade </span>Membership</span>
+                  <span>
+                    <span className="hidden sm:inline">Upgrade </span>Membership
+                  </span>
                 </>
               )}
             </Link>
@@ -323,10 +346,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </nav>
 
       {/* Notification History Modal */}
-      <NotificationHistoryModal
-        open={notifHistoryOpen}
-        onOpenChange={setNotifHistoryOpen}
-      />
+      <NotificationHistoryModal open={notifHistoryOpen} onOpenChange={setNotifHistoryOpen} />
     </div>
   );
 }

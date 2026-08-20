@@ -1,13 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Plus,
-  Trash2,
-  Edit3,
-  ArrowUp,
-  ArrowDown,
-  Search,
-} from "lucide-react";
+import { Plus, Trash2, Edit3, ArrowUp, ArrowDown, Search } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -43,7 +36,10 @@ export function HealingCMSManager() {
   const query = useQuery({
     queryKey: ["admin-cms-healing"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("healing_modules").select("*").order("order_index", { ascending: true });
+      const { data, error } = await supabase
+        .from("healing_modules")
+        .select("*")
+        .order("order_index", { ascending: true });
       if (error) throw error;
       return data as HealingItem[];
     },
@@ -58,7 +54,13 @@ export function HealingCMSManager() {
   const openAddModal = () => {
     const nextOrder = (query.data?.length ?? 0) + 1;
     setEditingItem(null);
-    setForm({ title: "", description: "", media_url: "", is_premium: true, order_index: nextOrder });
+    setForm({
+      title: "",
+      description: "",
+      media_url: "",
+      is_premium: true,
+      order_index: nextOrder,
+    });
     setModalOpen(true);
   };
 
@@ -143,9 +145,10 @@ export function HealingCMSManager() {
     invalidateHealingQueries();
   };
 
-  const filteredData = query.data?.filter((item) =>
-    item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    (item.description && item.description.toLowerCase().includes(searchQuery.toLowerCase()))
+  const filteredData = query.data?.filter(
+    (item) =>
+      item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (item.description && item.description.toLowerCase().includes(searchQuery.toLowerCase())),
   );
 
   return (
@@ -183,12 +186,16 @@ export function HealingCMSManager() {
           <tbody className="divide-y divide-border/60">
             {query.isLoading && (
               <tr>
-                <td colSpan={6} className="py-8 text-center text-muted-foreground">Memuat modul pemulihan 7-Day Healing…</td>
+                <td colSpan={6} className="py-8 text-center text-muted-foreground">
+                  Memuat modul pemulihan 7-Day Healing…
+                </td>
               </tr>
             )}
             {filteredData?.length === 0 && !query.isLoading && (
               <tr>
-                <td colSpan={6} className="py-8 text-center text-muted-foreground">Tidak ada modul yang cocok.</td>
+                <td colSpan={6} className="py-8 text-center text-muted-foreground">
+                  Tidak ada modul yang cocok.
+                </td>
               </tr>
             )}
             {filteredData?.map((m, i) => (
@@ -196,11 +203,15 @@ export function HealingCMSManager() {
                 <td className="px-4 py-3 font-bold text-primary">Hari {m.order_index}</td>
                 <td className="px-4 py-3 font-semibold text-foreground">{m.title}</td>
                 <td className="px-4 py-3">
-                  <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${m.is_premium ? "bg-primary text-primary-foreground shadow-xs" : "bg-muted text-muted-foreground"}`}>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${m.is_premium ? "bg-primary text-primary-foreground shadow-xs" : "bg-muted text-muted-foreground"}`}
+                  >
                     {m.is_premium ? "PREMIUM" : "FREE"}
                   </span>
                 </td>
-                <td className="max-w-[220px] truncate px-4 py-3 text-muted-foreground">{m.description || "—"}</td>
+                <td className="max-w-[220px] truncate px-4 py-3 text-muted-foreground">
+                  {m.description || "—"}
+                </td>
                 <td className="px-4 py-2 min-w-[180px]">
                   {m.media_url ? (
                     <AudioPlayer src={m.media_url} title={m.title} compact />
@@ -210,16 +221,42 @@ export function HealingCMSManager() {
                 </td>
                 <td className="px-4 py-3 text-right">
                   <div className="flex items-center justify-end gap-1">
-                    <Button size="sm" variant="ghost" disabled={i === 0} onClick={() => moveOrder(m, "up")} className="h-8 w-8 rounded-full p-0" title="Naikkan Urutan">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={i === 0}
+                      onClick={() => moveOrder(m, "up")}
+                      className="h-8 w-8 rounded-full p-0"
+                      title="Naikkan Urutan"
+                    >
                       <ArrowUp className="h-3.5 w-3.5 text-muted-foreground" />
                     </Button>
-                    <Button size="sm" variant="ghost" disabled={i === (query.data?.length ?? 1) - 1} onClick={() => moveOrder(m, "down")} className="h-8 w-8 rounded-full p-0" title="Turunkan Urutan">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={i === (query.data?.length ?? 1) - 1}
+                      onClick={() => moveOrder(m, "down")}
+                      className="h-8 w-8 rounded-full p-0"
+                      title="Turunkan Urutan"
+                    >
                       <ArrowDown className="h-3.5 w-3.5 text-muted-foreground" />
                     </Button>
-                    <Button size="sm" variant="ghost" onClick={() => openEditModal(m)} className="h-8 w-8 rounded-full p-0" title="Edit Modul">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => openEditModal(m)}
+                      className="h-8 w-8 rounded-full p-0"
+                      title="Edit Modul"
+                    >
                       <Edit3 className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground" />
                     </Button>
-                    <Button size="sm" variant="ghost" onClick={() => setDeleteConfirmId(m.id)} className="h-8 w-8 rounded-full p-0 text-destructive hover:bg-destructive/10" title="Hapus Modul">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setDeleteConfirmId(m.id)}
+                      className="h-8 w-8 rounded-full p-0 text-destructive hover:bg-destructive/10"
+                      title="Hapus Modul"
+                    >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </div>
@@ -241,21 +278,39 @@ export function HealingCMSManager() {
             <div className="mt-4 space-y-3 text-xs">
               <div className="space-y-1">
                 <label className="font-semibold">Urutan Hari (Hari ke-N):</label>
-                <Input type="number" value={form.order_index} onChange={(e) => setForm({ ...form, order_index: Number(e.target.value) })} className="rounded-xl" />
+                <Input
+                  type="number"
+                  value={form.order_index}
+                  onChange={(e) => setForm({ ...form, order_index: Number(e.target.value) })}
+                  className="rounded-xl"
+                />
               </div>
 
               <div className="space-y-1">
                 <label className="font-semibold">Judul Modul:</label>
-                <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Contoh: Menerima Perasaanmu" className="rounded-xl" />
+                <Input
+                  value={form.title}
+                  onChange={(e) => setForm({ ...form, title: e.target.value })}
+                  placeholder="Contoh: Menerima Perasaanmu"
+                  className="rounded-xl"
+                />
               </div>
 
               <div className="space-y-1">
                 <label className="font-semibold">Deskripsi Singkat:</label>
-                <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} placeholder="Tuliskan gambaran singkat modul..." className="rounded-xl" />
+                <Textarea
+                  value={form.description}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                  rows={3}
+                  placeholder="Tuliskan gambaran singkat modul..."
+                  className="rounded-xl"
+                />
               </div>
 
               <div className="space-y-1">
-                <label className="font-semibold">Media Audio/Video URL (Opsional MP3, Google Drive, YouTube):</label>
+                <label className="font-semibold">
+                  Media Audio/Video URL (Opsional MP3, Google Drive, YouTube):
+                </label>
                 <Input
                   value={form.media_url}
                   onChange={(e) => setForm({ ...form, media_url: e.target.value })}
@@ -266,7 +321,9 @@ export function HealingCMSManager() {
 
               {form.media_url.trim() && (
                 <div className="rounded-2xl border border-border/80 bg-muted/30 p-3 space-y-1.5">
-                  <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Preview Media:</span>
+                  <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+                    Preview Media:
+                  </span>
                   <AudioPlayer src={form.media_url} title={form.title || "Preview Media"} compact />
                 </div>
               )}
@@ -286,8 +343,16 @@ export function HealingCMSManager() {
             </div>
 
             <div className="mt-6 flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setModalOpen(false)} className="rounded-full">Batal</Button>
-              <Button onClick={saveModule} className="rounded-full">Simpan Modul</Button>
+              <Button
+                variant="outline"
+                onClick={() => setModalOpen(false)}
+                className="rounded-full"
+              >
+                Batal
+              </Button>
+              <Button onClick={saveModule} className="rounded-full">
+                Simpan Modul
+              </Button>
             </div>
           </div>
         </div>
@@ -298,10 +363,24 @@ export function HealingCMSManager() {
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm">
           <div className="w-full max-w-sm rounded-3xl border border-border bg-card p-6 text-center shadow-2xl">
             <h3 className="font-display font-bold text-foreground">Hapus Modul Ini?</h3>
-            <p className="mt-1 text-xs text-muted-foreground">Tindakan ini tidak dapat dibatalkan.</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Tindakan ini tidak dapat dibatalkan.
+            </p>
             <div className="mt-5 flex justify-center gap-2">
-              <Button variant="outline" onClick={() => setDeleteConfirmId(null)} className="rounded-full">Batal</Button>
-              <Button variant="destructive" onClick={() => deleteModule(deleteConfirmId)} className="rounded-full">Ya, Hapus</Button>
+              <Button
+                variant="outline"
+                onClick={() => setDeleteConfirmId(null)}
+                className="rounded-full"
+              >
+                Batal
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={() => deleteModule(deleteConfirmId)}
+                className="rounded-full"
+              >
+                Ya, Hapus
+              </Button>
             </div>
           </div>
         </div>

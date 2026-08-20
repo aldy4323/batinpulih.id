@@ -10,10 +10,16 @@ export const Route = createFileRoute("/_authenticated/sos")({
   head: () => ({
     meta: [
       { title: "SOS Penenangan Panik — batinpulih.id" },
-      { name: "description", content: "Teknik 4-7-8 interaktif & grounding audio saat serangan panik." },
+      {
+        name: "description",
+        content: "Teknik 4-7-8 interaktif & grounding audio saat serangan panik.",
+      },
       { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "SOS Penenangan Panik — batinpulih.id" },
-      { property: "og:description", content: "Panduan nafas 4-7-8 dan audio penenang kapan pun kamu butuh." },
+      {
+        property: "og:description",
+        content: "Panduan nafas 4-7-8 dan audio penenang kapan pun kamu butuh.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -40,7 +46,9 @@ function SosPage() {
 
   const filteredTracks =
     tracks?.filter((t) =>
-      selectedCategory === "Semua" ? true : t.category.toLowerCase() === selectedCategory.toLowerCase(),
+      selectedCategory === "Semua"
+        ? true
+        : t.category.toLowerCase() === selectedCategory.toLowerCase(),
     ) ?? [];
 
   return (
@@ -49,9 +57,12 @@ function SosPage() {
         <span className="inline-flex items-center gap-1.5 rounded-full bg-sos/15 px-3 py-1 text-xs font-semibold text-sos">
           <HeartPulse className="h-3.5 w-3.5" /> Pertolongan Pertama 24/7
         </span>
-        <h1 className="mt-2 font-display text-2xl font-bold sm:text-3xl">Tarik nafas. Kamu tidak sendirian.</h1>
+        <h1 className="mt-2 font-display text-2xl font-bold sm:text-3xl">
+          Tarik nafas. Kamu tidak sendirian.
+        </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Ikuti panduan nafas di bawah ini atau dengarkan audio penenang. Serangan panik akan mereda — tubuhmu aman.
+          Ikuti panduan nafas di bawah ini atau dengarkan audio penenang. Serangan panik akan mereda
+          — tubuhmu aman.
         </p>
       </header>
 
@@ -139,7 +150,9 @@ function SosPage() {
                     <h3 className="font-display text-sm font-bold text-foreground">{t.title}</h3>
                     <p className="text-xs text-muted-foreground">
                       Kategori: <span className="font-semibold text-primary">{t.category}</span> ·{" "}
-                      {t.duration_seconds ? `${Math.round(t.duration_seconds / 60)} menit` : "Audio Terbuka"}
+                      {t.duration_seconds
+                        ? `${Math.round(t.duration_seconds / 60)} menit`
+                        : "Audio Terbuka"}
                     </p>
                   </div>
                 </div>
@@ -159,4 +172,3 @@ function SosPage() {
     </div>
   );
 }
-

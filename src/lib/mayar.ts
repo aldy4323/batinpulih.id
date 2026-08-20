@@ -23,7 +23,8 @@ export function notifyPaymentSuccessOnce(txId: string, customMessage?: string): 
       localStorage.setItem(STORAGE_KEY, JSON.stringify(notifiedIds));
     }
 
-    const message = customMessage || "🎉 Pembayaran Berhasil Terkonfirmasi! Status membership kamu telah aktif.";
+    const message =
+      customMessage || "🎉 Pembayaran Berhasil Terkonfirmasi! Status membership kamu telah aktif.";
     toast.success(message, { duration: 6000 });
     return true;
   } catch (err) {
@@ -31,7 +32,6 @@ export function notifyPaymentSuccessOnce(txId: string, customMessage?: string): 
     return false;
   }
 }
-
 
 export function formatRupiah(amount: number): string {
   return new Intl.NumberFormat("id-ID", {
@@ -54,12 +54,18 @@ export type CreatePaymentParams = {
 
 export function getMayarApiKey(): string {
   let envKey =
-    (typeof process !== "undefined" ? process.env.MAYAR_API_KEY || process.env.VITE_MAYAR_API_KEY : "") ||
+    (typeof process !== "undefined"
+      ? process.env.MAYAR_API_KEY || process.env.VITE_MAYAR_API_KEY
+      : "") ||
     import.meta.env.VITE_MAYAR_API_KEY ||
     import.meta.env.MAYAR_API_KEY ||
     "";
 
-  if ((!envKey || envKey.trim().length < 10) && typeof process !== "undefined" && (process as any).cwd) {
+  if (
+    (!envKey || envKey.trim().length < 10) &&
+    typeof process !== "undefined" &&
+    (process as any).cwd
+  ) {
     try {
       const fs = require("fs");
       const path = require("path");
@@ -120,19 +126,22 @@ export const createMayarPaymentLinkServerFn = createServerFn({ method: "POST" })
     if (!cleanApiKey || cleanApiKey.length < 10) {
       return {
         success: false,
-        error: "[Mayar Gateway Error] API Key Mayar belum dikonfigurasi di server. Mohon periksa MAYAR_API_KEY di file .env",
+        error:
+          "[Mayar Gateway Error] API Key Mayar belum dikonfigurasi di server. Mohon periksa MAYAR_API_KEY di file .env",
       };
     }
 
     const primaryBaseUrl = getMayarApiBaseUrl();
-    const fallbackBaseUrl = primaryBaseUrl.includes("mayar.id") ? "https://api.mayar.club" : "https://api.mayar.id";
+    const fallbackBaseUrl = primaryBaseUrl.includes("mayar.id")
+      ? "https://api.mayar.club"
+      : "https://api.mayar.id";
 
     const uniqueCode = Date.now().toString().slice(-4);
     const baseDescription =
       data.itemType === "membership"
         ? `Upgrade Membership Batin Pulih (${data.referenceId.toUpperCase()})`
         : `Private 1-on-1 Konsultasi Batin Pulih (${data.referenceId})`;
-    
+
     const description = data.isRetry ? `${baseDescription} #${uniqueCode}` : baseDescription;
     const tempTxnId = `tx_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
     const origin = data.redirectOrigin || "http://localhost:8080";
@@ -166,7 +175,9 @@ export const createMayarPaymentLinkServerFn = createServerFn({ method: "POST" })
 
       // If 401 unauthorized on primary endpoint, retry on fallback endpoint (e.g. production vs sandbox key)
       if (response.status === 401) {
-        console.warn(`[Mayar Gateway] 401 on ${primaryBaseUrl}. Retrying on fallback ${fallbackBaseUrl}...`);
+        console.warn(
+          `[Mayar Gateway] 401 on ${primaryBaseUrl}. Retrying on fallback ${fallbackBaseUrl}...`,
+        );
         const fallbackRes = await fetch(`${fallbackBaseUrl}/hl/v2/payments/create`, {
           method: "POST",
           headers: {
@@ -182,11 +193,15 @@ export const createMayarPaymentLinkServerFn = createServerFn({ method: "POST" })
 
       const resData = await response.json().catch(() => ({}));
 
-      if (!response.ok || (!resData?.data?.link && !resData?.data?.linkUrl && !resData?.data?.linkPayment)) {
+      if (
+        !response.ok ||
+        (!resData?.data?.link && !resData?.data?.linkUrl && !resData?.data?.linkPayment)
+      ) {
         const rawMsg = resData?.messages || resData?.message;
         let errorMsg = rawMsg ? (Array.isArray(rawMsg) ? rawMsg.join(", ") : String(rawMsg)) : "";
         if (response.status === 401) {
-          errorMsg = "Unauthorized: API Key Mayar tidak valid atau tidak memiliki izin akses. Mohon periksa MAYAR_API_KEY di file .env server.";
+          errorMsg =
+            "Unauthorized: API Key Mayar tidak valid atau tidak memiliki izin akses. Mohon periksa MAYAR_API_KEY di file .env server.";
         } else if (!errorMsg) {
           errorMsg = `Gagal membuat link pembayaran Mayar.id (HTTP ${response.status})`;
         }
@@ -194,7 +209,8 @@ export const createMayarPaymentLinkServerFn = createServerFn({ method: "POST" })
       }
 
       const mayarPaymentId = resData.data.id || "";
-      const mayarPaymentUrl = resData.data.link || resData.data.linkPayment || resData.data.linkUrl || "";
+      const mayarPaymentUrl =
+        resData.data.link || resData.data.linkPayment || resData.data.linkUrl || "";
 
       return {
         success: true,
@@ -223,7 +239,9 @@ export const verifyMayarTransactionServerFn = createServerFn({ method: "POST" })
     if (!cleanApiKey) return { isPaid: false, error: "Missing API Key" };
 
     const primaryBaseUrl = getMayarApiBaseUrl();
-    const fallbackBaseUrl = primaryBaseUrl.includes("mayar.id") ? "https://api.mayar.club" : "https://api.mayar.id";
+    const fallbackBaseUrl = primaryBaseUrl.includes("mayar.id")
+      ? "https://api.mayar.club"
+      : "https://api.mayar.id";
 
     try {
       let checkRes = await fetch(`${primaryBaseUrl}/hl/v2/payments/${data.mayarPaymentId}`, {
@@ -231,9 +249,12 @@ export const verifyMayarTransactionServerFn = createServerFn({ method: "POST" })
       });
 
       if (checkRes.status === 401) {
-        const fallbackRes = await fetch(`${fallbackBaseUrl}/hl/v2/payments/${data.mayarPaymentId}`, {
-          headers: { Authorization: `Bearer ${cleanApiKey}` },
-        });
+        const fallbackRes = await fetch(
+          `${fallbackBaseUrl}/hl/v2/payments/${data.mayarPaymentId}`,
+          {
+            headers: { Authorization: `Bearer ${cleanApiKey}` },
+          },
+        );
         if (fallbackRes.ok) {
           checkRes = fallbackRes;
         }
@@ -252,18 +273,32 @@ export const verifyMayarTransactionServerFn = createServerFn({ method: "POST" })
         checkData?.data?.transactionStatus ||
         checkData?.status ||
         ""
-      ).toString().toLowerCase();
+      )
+        .toString()
+        .toLowerCase();
 
       const isPaidFlag = Boolean(checkData?.data?.isPaid || checkData?.data?.paid);
       const hasPaidTxn =
         Array.isArray(checkData?.data?.transactions) &&
         checkData.data.transactions.some((t: any) =>
           ["paid", "success", "successful", "settlement", "completed", "lunas", "done"].includes(
-            (t.status || "").toLowerCase()
-          )
+            (t.status || "").toLowerCase(),
+          ),
         );
 
-      const isPaid = isPaidFlag || hasPaidTxn || ["paid", "success", "successful", "completed", "settlement", "lunas", "done", "closed"].includes(statusCandidate);
+      const isPaid =
+        isPaidFlag ||
+        hasPaidTxn ||
+        [
+          "paid",
+          "success",
+          "successful",
+          "completed",
+          "settlement",
+          "lunas",
+          "done",
+          "closed",
+        ].includes(statusCandidate);
 
       return { isPaid, status: statusCandidate, data: checkData };
     } catch (e: any) {
@@ -311,7 +346,10 @@ export async function createMayarTransaction(params: CreatePaymentParams) {
   txnData = txn;
 
   if (error || !txnData) {
-    console.warn("DB insert with primary payload failed, retrying without mayar_payment_id:", error);
+    console.warn(
+      "DB insert with primary payload failed, retrying without mayar_payment_id:",
+      error,
+    );
     delete primaryPayload.mayar_payment_id;
     const { data: retryTxn, error: retryErr } = await supabase
       .from("transactions")
@@ -402,7 +440,9 @@ export async function checkAndExpireUserMembership(userId: string): Promise<bool
 
     // If user is on a paid tier but has no expiry date set, demote to free
     if (!expiresAt) {
-      console.log(`[checkAndExpireUserMembership] User ${userId} paid tier (${currentTier}) missing expiry date. Resetting to free.`);
+      console.log(
+        `[checkAndExpireUserMembership] User ${userId} paid tier (${currentTier}) missing expiry date. Resetting to free.`,
+      );
       const { error } = await supabase
         .from("profiles")
         .update({
@@ -423,7 +463,9 @@ export async function checkAndExpireUserMembership(userId: string): Promise<bool
     if (!isExpired) return false; // Still active
 
     // Membership has expired — reset to free plan
-    console.log(`[checkAndExpireUserMembership] User ${userId} membership expired (was ${currentTier}, expired ${expiresAt}). Resetting to free.`);
+    console.log(
+      `[checkAndExpireUserMembership] User ${userId} membership expired (was ${currentTier}, expired ${expiresAt}). Resetting to free.`,
+    );
 
     const { error } = await supabase
       .from("profiles")
@@ -467,7 +509,7 @@ export async function activateUserTierAndMembership(
     created_at?: string | null;
     paid_at?: string | null;
   },
-  options?: { isNewPayment?: boolean; forceRecalculate?: boolean }
+  options?: { isNewPayment?: boolean; forceRecalculate?: boolean },
 ) {
   if (!txn || !txn.user_id) return;
 
@@ -505,7 +547,11 @@ export async function activateUserTierAndMembership(
 
     // 2. Determine base date for expiration calculation:
     // Anchor fresh from paid_at / created_at / NOW when upgrading or when forceRecalculate is true.
-    const paidAtDate = txn.paid_at ? new Date(txn.paid_at) : txn.created_at ? new Date(txn.created_at) : new Date();
+    const paidAtDate = txn.paid_at
+      ? new Date(txn.paid_at)
+      : txn.created_at
+        ? new Date(txn.created_at)
+        : new Date();
     let baseDate = paidAtDate;
 
     if (!options?.forceRecalculate) {
@@ -516,13 +562,15 @@ export async function activateUserTierAndMembership(
           .eq("id", txn.user_id)
           .maybeSingle();
 
-        const existingExpStr = currentProfile?.tier_expires_at || currentProfile?.membership_expires_at;
+        const existingExpStr =
+          currentProfile?.tier_expires_at || currentProfile?.membership_expires_at;
         const currentTier = (currentProfile?.tier_plan || "").toLowerCase();
 
         if (existingExpStr) {
           const existingExp = new Date(existingExpStr);
           // Existing expiry reasonableness test: must not exceed (paidAtDate + 1.5 * durationDays)
-          const maxAllowedExistingExpMs = paidAtDate.getTime() + Math.ceil(durationDays * 1.5) * 24 * 60 * 60 * 1000;
+          const maxAllowedExistingExpMs =
+            paidAtDate.getTime() + Math.ceil(durationDays * 1.5) * 24 * 60 * 60 * 1000;
           const isReasonableDate = existingExp.getTime() <= maxAllowedExistingExpMs;
 
           // Extend (renew) ONLY if:
@@ -530,19 +578,31 @@ export async function activateUserTierAndMembership(
           // 2) User is active on SAME tier (rawTier === currentTier)
           // 3) existingExp > NOW
           // 4) existingExp is within reasonable range
-          if (!options?.isNewPayment && existingExp > new Date() && currentTier === rawTier && existingExp > paidAtDate && isReasonableDate) {
+          if (
+            !options?.isNewPayment &&
+            existingExp > new Date() &&
+            currentTier === rawTier &&
+            existingExp > paidAtDate &&
+            isReasonableDate
+          ) {
             baseDate = existingExp;
-            console.log(`[activateUserTierAndMembership] Renewing same tier (${rawTier}): extending from ${existingExpStr}`);
+            console.log(
+              `[activateUserTierAndMembership] Renewing same tier (${rawTier}): extending from ${existingExpStr}`,
+            );
           } else {
             baseDate = paidAtDate;
-            console.log(`[activateUserTierAndMembership] Upgrading/activating tier (${rawTier}): fresh start from ${paidAtDate.toISOString()}`);
+            console.log(
+              `[activateUserTierAndMembership] Upgrading/activating tier (${rawTier}): fresh start from ${paidAtDate.toISOString()}`,
+            );
           }
         }
       } catch (e) {
         console.warn("Could not check existing profile expiration:", e);
       }
     } else {
-      console.log(`[activateUserTierAndMembership] Force recalculating tier (${rawTier}) fresh from ${paidAtDate.toISOString()}`);
+      console.log(
+        `[activateUserTierAndMembership] Force recalculating tier (${rawTier}) fresh from ${paidAtDate.toISOString()}`,
+      );
     }
 
     const expiresAt = new Date(baseDate.getTime() + durationDays * 24 * 60 * 60 * 1000);
@@ -560,7 +620,9 @@ export async function activateUserTierAndMembership(
     if (profileErr) {
       console.error("[activateUserTierAndMembership] Error updating profile:", profileErr);
     } else {
-      console.log(`[activateUserTierAndMembership] User ${txn.user_id} activated ${rawTier} until ${expiresAt.toISOString()} (duration: ${durationDays} days from ${baseDate.toISOString()})`);
+      console.log(
+        `[activateUserTierAndMembership] User ${txn.user_id} activated ${rawTier} until ${expiresAt.toISOString()} (duration: ${durationDays} days from ${baseDate.toISOString()})`,
+      );
     }
 
     if (typeof window !== "undefined") {
@@ -579,7 +641,9 @@ export async function activateUserTierAndMembership(
         const parsed = JSON.parse(localStr);
         if (Array.isArray(parsed)) {
           const updated = parsed.map((b: any) =>
-            b.id === txn.reference_id || b.id === `bk_${txn.reference_id}` ? { ...b, payment_status: "paid" } : b
+            b.id === txn.reference_id || b.id === `bk_${txn.reference_id}`
+              ? { ...b, payment_status: "paid" }
+              : b,
           );
           localStorage.setItem("batin_pulih_consultation_bookings", JSON.stringify(updated));
         }
@@ -626,7 +690,8 @@ export async function syncLatestUserMembership(userId: string): Promise<boolean>
     }
 
     try {
-      const localTxStr = typeof window !== "undefined" ? localStorage.getItem("batin_pulih_transactions") : null;
+      const localTxStr =
+        typeof window !== "undefined" ? localStorage.getItem("batin_pulih_transactions") : null;
       if (localTxStr) {
         const parsed = JSON.parse(localTxStr);
         if (Array.isArray(parsed)) {
@@ -665,7 +730,7 @@ export async function syncLatestUserMembership(userId: string): Promise<boolean>
     // mark that pending transaction as paid so user & admin history show PAID/Lunas.
     if (existingTier !== "free" && dbPendingTxns && dbPendingTxns.length > 0) {
       const matchingPending = dbPendingTxns.find(
-        (t) => (t.reference_id || "").toLowerCase() === existingTier
+        (t) => (t.reference_id || "").toLowerCase() === existingTier,
       );
       if (matchingPending) {
         const paidAt = matchingPending.created_at || new Date().toISOString();
@@ -675,12 +740,13 @@ export async function syncLatestUserMembership(userId: string): Promise<boolean>
           .eq("id", matchingPending.id);
 
         try {
-          const localTxStr = typeof window !== "undefined" ? localStorage.getItem("batin_pulih_transactions") : null;
+          const localTxStr =
+            typeof window !== "undefined" ? localStorage.getItem("batin_pulih_transactions") : null;
           if (localTxStr) {
             const parsed = JSON.parse(localTxStr);
             if (Array.isArray(parsed)) {
               const updated = parsed.map((t: any) =>
-                t.id === matchingPending.id ? { ...t, status: "paid", paid_at: paidAt } : t
+                t.id === matchingPending.id ? { ...t, status: "paid", paid_at: paidAt } : t,
               );
               localStorage.setItem("batin_pulih_transactions", JSON.stringify(updated));
             }
@@ -733,8 +799,8 @@ export async function syncLatestUserMembership(userId: string): Promise<boolean>
       const paidAtTime = latestPaidTx.paid_at
         ? new Date(latestPaidTx.paid_at).getTime()
         : latestPaidTx.created_at
-        ? new Date(latestPaidTx.created_at).getTime()
-        : Date.now();
+          ? new Date(latestPaidTx.created_at).getTime()
+          : Date.now();
 
       // Calculated expiration timestamp for this paid transaction
       const txExpiryTime = paidAtTime + planDurationDays * 24 * 60 * 60 * 1000;
@@ -744,20 +810,27 @@ export async function syncLatestUserMembership(userId: string): Promise<boolean>
         // Transaction is STILL VALID and active! Check if profile expiration date matches exact expected expiry.
         const expectedExpIso = new Date(txExpiryTime).toISOString();
         const existingExpTime = existingExpStr ? new Date(existingExpStr).getTime() : 0;
-        
+
         // If profile exp date is wrong (differs by > 1 day from expected txExpiryTime) or tier mismatch:
         const isExpMismatch = Math.abs(existingExpTime - txExpiryTime) > 24 * 60 * 60 * 1000;
         const isTierMismatch = existingTier !== txTier;
         const isFreeStatus = currentProfile?.membership_status === "free";
 
         if (isTierMismatch || isFreeStatus || isExpMismatch || !existingExpStr) {
-          console.log(`[syncLatestUserMembership] Syncing user profile with active paid transaction (${txTier}, duration: ${planDurationDays}d, expected exp: ${expectedExpIso}).`);
-          await activateUserTierAndMembership(latestPaidTx, { isNewPayment: true, forceRecalculate: true });
+          console.log(
+            `[syncLatestUserMembership] Syncing user profile with active paid transaction (${txTier}, duration: ${planDurationDays}d, expected exp: ${expectedExpIso}).`,
+          );
+          await activateUserTierAndMembership(latestPaidTx, {
+            isNewPayment: true,
+            forceRecalculate: true,
+          });
           anyUpdated = true;
         }
       } else {
         // Latest paid transaction has EXPIRED! Ensure user profile is demoted to free plan
-        console.log(`[syncLatestUserMembership] Latest paid transaction (${txTier}) for user ${userId} expired on ${new Date(txExpiryTime).toISOString()}. Ensuring demotion to free plan.`);
+        console.log(
+          `[syncLatestUserMembership] Latest paid transaction (${txTier}) for user ${userId} expired on ${new Date(txExpiryTime).toISOString()}. Ensuring demotion to free plan.`,
+        );
         const expired = await checkAndExpireUserMembership(userId);
         if (expired) anyUpdated = true;
       }
@@ -767,12 +840,16 @@ export async function syncLatestUserMembership(userId: string): Promise<boolean>
       let planDurationDays = existingTier === "starter" ? 7 : existingTier === "basic" ? 14 : 30;
       const existingExpTime = existingExpStr ? new Date(existingExpStr).getTime() : 0;
       const nowTime = Date.now();
-      
+
       // If expiry is > (nowTime + planDurationDays + 1 day), fix it!
       const maxAllowedExpTime = nowTime + (planDurationDays + 1) * 24 * 60 * 60 * 1000;
       if (existingExpTime > maxAllowedExpTime || !existingExpStr) {
-        const freshExpIso = new Date(nowTime + planDurationDays * 24 * 60 * 60 * 1000).toISOString();
-        console.log(`[syncLatestUserMembership] Auto-repairing corrupted expiry for tier ${existingTier}: setting to ${freshExpIso} (${planDurationDays} days).`);
+        const freshExpIso = new Date(
+          nowTime + planDurationDays * 24 * 60 * 60 * 1000,
+        ).toISOString();
+        console.log(
+          `[syncLatestUserMembership] Auto-repairing corrupted expiry for tier ${existingTier}: setting to ${freshExpIso} (${planDurationDays} days).`,
+        );
         await supabase
           .from("profiles")
           .update({
@@ -793,7 +870,7 @@ export async function syncLatestUserMembership(userId: string): Promise<boolean>
 
 export async function validateAndCompleteMayarTransaction(
   txId: string,
-  options?: { forceCheck?: boolean; forceUrlSuccess?: boolean }
+  options?: { forceCheck?: boolean; forceUrlSuccess?: boolean },
 ) {
   if (!txId) return null;
 
@@ -811,12 +888,14 @@ export async function validateAndCompleteMayarTransaction(
     // Fallback: check localStorage
     if (!txn) {
       try {
-        const localTxStr = typeof window !== "undefined" ? localStorage.getItem("batin_pulih_transactions") : null;
+        const localTxStr =
+          typeof window !== "undefined" ? localStorage.getItem("batin_pulih_transactions") : null;
         if (localTxStr) {
           const parsed = JSON.parse(localTxStr);
-          txn = parsed.find(
-            (t: any) => t.id === txId || t.mayar_payment_id === txId || t.tempTxnId === txId
-          ) || null;
+          txn =
+            parsed.find(
+              (t: any) => t.id === txId || t.mayar_payment_id === txId || t.tempTxnId === txId,
+            ) || null;
         }
       } catch (e) {
         console.warn(e);
@@ -824,7 +903,8 @@ export async function validateAndCompleteMayarTransaction(
     }
 
     // Determine target Mayar payment ID to check with Mayar API
-    const targetMayarPaymentId = (txn as any)?.mayar_payment_id || (txId.startsWith("tx_") ? "" : txId);
+    const targetMayarPaymentId =
+      (txn as any)?.mayar_payment_id || (txId.startsWith("tx_") ? "" : txId);
 
     // If transaction is ALREADY marked paid in DB, ensure profile tier is activated!
     if (txn && txn.status === "paid") {
@@ -863,7 +943,10 @@ export async function validateAndCompleteMayarTransaction(
       const firstTx = mayarPayload.data.transactions[0];
       if (firstTx?.extraData) {
         try {
-          extraData = typeof firstTx.extraData === "string" ? JSON.parse(firstTx.extraData) : firstTx.extraData;
+          extraData =
+            typeof firstTx.extraData === "string"
+              ? JSON.parse(firstTx.extraData)
+              : firstTx.extraData;
         } catch {}
       }
     }
@@ -895,10 +978,7 @@ export async function validateAndCompleteMayarTransaction(
       }
 
       if (txn.id) {
-        await supabase
-          .from("transactions")
-          .update(updatePayload)
-          .eq("id", txn.id);
+        await supabase.from("transactions").update(updatePayload).eq("id", txn.id);
       } else {
         const insertObj: any = {
           user_id: txn.user_id,
@@ -927,23 +1007,24 @@ export async function validateAndCompleteMayarTransaction(
     // Notify payment success ONCE if not already notified
     const txIdentifier = txn.id || targetMayarPaymentId || txId;
     if (txIdentifier) {
-      const msg = txn.item_type === "consultation_1on1"
-        ? "✅ Pembayaran Konsultasi Privat berhasil! Tim Batin Pulih akan menghubungi kamu via WhatsApp."
-        : "🎉 Pembayaran Berhasil Terkonfirmasi! Status membership kamu telah aktif.";
+      const msg =
+        txn.item_type === "consultation_1on1"
+          ? "✅ Pembayaran Konsultasi Privat berhasil! Tim Batin Pulih akan menghubungi kamu via WhatsApp."
+          : "🎉 Pembayaran Berhasil Terkonfirmasi! Status membership kamu telah aktif.";
       notifyPaymentSuccessOnce(txIdentifier, msg);
     }
 
-
     // 5. Update local storage transaction cache
     try {
-      const localTxStr = typeof window !== "undefined" ? localStorage.getItem("batin_pulih_transactions") : null;
+      const localTxStr =
+        typeof window !== "undefined" ? localStorage.getItem("batin_pulih_transactions") : null;
       if (localTxStr) {
         const parsed = JSON.parse(localTxStr);
         if (Array.isArray(parsed)) {
           const updated = parsed.map((t: any) =>
             t.id === txId || t.mayar_payment_id === targetMayarPaymentId || t.tempTxnId === txId
               ? { ...t, status: "paid", paid_at: paidAt }
-              : t
+              : t,
           );
           localStorage.setItem("batin_pulih_transactions", JSON.stringify(updated));
         }
@@ -970,9 +1051,7 @@ export async function validateAndCompleteMayarTransaction(
  */
 export async function syncAndRepairAllUsersMembership(): Promise<number> {
   try {
-    const { data: users, error } = await supabase
-      .from("profiles")
-      .select("id");
+    const { data: users, error } = await supabase.from("profiles").select("id");
     if (error || !users) return 0;
 
     let count = 0;
@@ -988,5 +1067,3 @@ export async function syncAndRepairAllUsersMembership(): Promise<number> {
     return 0;
   }
 }
-
-

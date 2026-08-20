@@ -1,11 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Plus,
-  Trash2,
-  Edit3,
-  Search,
-} from "lucide-react";
+import { Plus, Trash2, Edit3, Search } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -44,7 +39,10 @@ export function JournalCMSManager() {
   const query = useQuery({
     queryKey: ["admin-cms-prompts"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("journal_prompts").select("*").order("created_at", { ascending: true });
+      const { data, error } = await supabase
+        .from("journal_prompts")
+        .select("*")
+        .order("created_at", { ascending: true });
       if (error) throw error;
       return data as PromptItem[];
     },
@@ -146,7 +144,9 @@ export function JournalCMSManager() {
             <button
               onClick={() => setSelectedMoodFilter("Semua")}
               className={`rounded-lg px-2.5 py-1 transition ${
-                selectedMoodFilter === "Semua" ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
+                selectedMoodFilter === "Semua"
+                  ? "bg-card text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               Semua Mood
@@ -156,7 +156,9 @@ export function JournalCMSManager() {
                 key={m.name}
                 onClick={() => setSelectedMoodFilter(m.name)}
                 className={`rounded-lg px-2 py-1 transition flex items-center gap-1 ${
-                  selectedMoodFilter === m.name ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
+                  selectedMoodFilter === m.name
+                    ? "bg-card text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 <span>{m.emoji}</span> {m.name}
@@ -176,23 +178,31 @@ export function JournalCMSManager() {
           <thead className="border-b border-border/70 bg-muted/50 text-muted-foreground">
             <tr>
               <th className="px-4 py-3 font-semibold min-w-[140px]">Kategori Mood</th>
-              <th className="px-4 py-3 font-semibold">Kalimat Pertanyaan Pemandu (Step S: Selami)</th>
+              <th className="px-4 py-3 font-semibold">
+                Kalimat Pertanyaan Pemandu (Step S: Selami)
+              </th>
               <th className="px-4 py-3 font-semibold text-right min-w-[90px]">Aksi</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
             {query.isLoading && (
               <tr>
-                <td colSpan={3} className="py-8 text-center text-muted-foreground">Memuat pertanyaan pemandu Jurnal R.A.S.A…</td>
+                <td colSpan={3} className="py-8 text-center text-muted-foreground">
+                  Memuat pertanyaan pemandu Jurnal R.A.S.A…
+                </td>
               </tr>
             )}
             {filteredData?.length === 0 && !query.isLoading && (
               <tr>
-                <td colSpan={3} className="py-8 text-center text-muted-foreground">Tidak ada pertanyaan yang cocok.</td>
+                <td colSpan={3} className="py-8 text-center text-muted-foreground">
+                  Tidak ada pertanyaan yang cocok.
+                </td>
               </tr>
             )}
             {filteredData?.map((p) => {
-              const matchedPreset = PRESET_MOODS.find((m) => m.name.toLowerCase() === p.mood_category.toLowerCase());
+              const matchedPreset = PRESET_MOODS.find(
+                (m) => m.name.toLowerCase() === p.mood_category.toLowerCase(),
+              );
               return (
                 <tr key={p.id} className="transition hover:bg-muted/40">
                   <td className="px-4 py-3">
@@ -201,13 +211,27 @@ export function JournalCMSManager() {
                       {p.mood_category}
                     </span>
                   </td>
-                  <td className="px-4 py-3 font-medium text-foreground leading-relaxed">{p.question_text}</td>
+                  <td className="px-4 py-3 font-medium text-foreground leading-relaxed">
+                    {p.question_text}
+                  </td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-1">
-                      <Button size="sm" variant="ghost" onClick={() => openEditModal(p)} className="h-8 w-8 rounded-full p-0" title="Edit Pertanyaan">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => openEditModal(p)}
+                        className="h-8 w-8 rounded-full p-0"
+                        title="Edit Pertanyaan"
+                      >
                         <Edit3 className="h-4 w-4 text-muted-foreground hover:text-foreground" />
                       </Button>
-                      <Button size="sm" variant="ghost" onClick={() => setDeleteConfirmId(p.id)} className="h-8 w-8 rounded-full p-0 text-destructive hover:bg-destructive/10" title="Hapus Pertanyaan">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setDeleteConfirmId(p.id)}
+                        className="h-8 w-8 rounded-full p-0 text-destructive hover:bg-destructive/10"
+                        title="Hapus Pertanyaan"
+                      >
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
@@ -268,8 +292,16 @@ export function JournalCMSManager() {
             </div>
 
             <div className="mt-6 flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setModalOpen(false)} className="rounded-full">Batal</Button>
-              <Button onClick={savePrompt} className="rounded-full">Simpan Pertanyaan</Button>
+              <Button
+                variant="outline"
+                onClick={() => setModalOpen(false)}
+                className="rounded-full"
+              >
+                Batal
+              </Button>
+              <Button onClick={savePrompt} className="rounded-full">
+                Simpan Pertanyaan
+              </Button>
             </div>
           </div>
         </div>
@@ -280,10 +312,24 @@ export function JournalCMSManager() {
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm">
           <div className="w-full max-w-sm rounded-3xl border border-border bg-card p-6 text-center shadow-2xl">
             <h3 className="font-display font-bold text-foreground">Hapus Pertanyaan Ini?</h3>
-            <p className="mt-1 text-xs text-muted-foreground">Tindakan ini tidak dapat dibatalkan.</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Tindakan ini tidak dapat dibatalkan.
+            </p>
             <div className="mt-5 flex justify-center gap-2">
-              <Button variant="outline" onClick={() => setDeleteConfirmId(null)} className="rounded-full">Batal</Button>
-              <Button variant="destructive" onClick={() => deletePrompt(deleteConfirmId)} className="rounded-full">Ya, Hapus</Button>
+              <Button
+                variant="outline"
+                onClick={() => setDeleteConfirmId(null)}
+                className="rounded-full"
+              >
+                Batal
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={() => deletePrompt(deleteConfirmId)}
+                className="rounded-full"
+              >
+                Ya, Hapus
+              </Button>
             </div>
           </div>
         </div>

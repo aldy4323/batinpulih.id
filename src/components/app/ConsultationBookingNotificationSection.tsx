@@ -42,7 +42,7 @@ export function ConsultationBookingNotificationSection() {
           table: "consultation_bookings",
           filter: `user_id=eq.${user.id}`,
         },
-        () => handleRefresh()
+        () => handleRefresh(),
       )
       .subscribe();
 
@@ -106,11 +106,7 @@ export function ConsultationBookingNotificationSection() {
                     : "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
                 }`}
               >
-                {isContactedWa ? (
-                  <Bell className="h-5 w-5" />
-                ) : (
-                  <PartyPopper className="h-5 w-5" />
-                )}
+                {isContactedWa ? <Bell className="h-5 w-5" /> : <PartyPopper className="h-5 w-5" />}
               </span>
 
               <div className="space-y-1 flex-1 min-w-0">

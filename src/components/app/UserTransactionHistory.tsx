@@ -2,7 +2,13 @@ import { useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { formatRupiah, validateAndCompleteMayarTransaction, syncLatestUserMembership, createMayarTransaction, notifyPaymentSuccessOnce } from "@/lib/mayar";
+import {
+  formatRupiah,
+  validateAndCompleteMayarTransaction,
+  syncLatestUserMembership,
+  createMayarTransaction,
+  notifyPaymentSuccessOnce,
+} from "@/lib/mayar";
 import { toast } from "sonner";
 import {
   CreditCard,
@@ -48,7 +54,9 @@ const HARD_CANCEL_LIMIT_MS = 24 * 60 * 60 * 1000; // 24 Hours Hard Cancel Cutoff
 export function UserTransactionHistory() {
   const { user, profile, refresh } = useAuth();
   const qc = useQueryClient();
-  const [filterType, setFilterType] = useState<"all" | "membership" | "booking" | "pending" | "paid" | "expired">("all");
+  const [filterType, setFilterType] = useState<
+    "all" | "membership" | "booking" | "pending" | "paid" | "expired"
+  >("all");
   const [now, setNow] = useState<number>(Date.now());
   const [checkingTxId, setCheckingTxId] = useState<string | null>(null);
   const [continuingTxId, setContinuingTxId] = useState<string | null>(null);
@@ -84,7 +92,7 @@ export function UserTransactionHistory() {
           table: "transactions",
           filter: `user_id=eq.${user.id}`,
         },
-        () => handleRefresh()
+        () => handleRefresh(),
       )
       .subscribe();
 
@@ -98,7 +106,7 @@ export function UserTransactionHistory() {
           table: "consultation_bookings",
           filter: `user_id=eq.${user.id}`,
         },
-        () => handleRefresh()
+        () => handleRefresh(),
       )
       .subscribe();
 
@@ -145,18 +153,12 @@ export function UserTransactionHistory() {
               if (nowMs - createdMs < HARD_CANCEL_LIMIT_MS) {
                 rawStatus = "pending";
                 if (tx.status !== "pending") {
-                  void supabase
-                    .from("transactions")
-                    .update({ status: "pending" })
-                    .eq("id", tx.id);
+                  void supabase.from("transactions").update({ status: "pending" }).eq("id", tx.id);
                 }
               } else {
                 rawStatus = "expired";
                 if (tx.status !== "expired") {
-                  void supabase
-                    .from("transactions")
-                    .update({ status: "expired" })
-                    .eq("id", tx.id);
+                  void supabase.from("transactions").update({ status: "expired" }).eq("id", tx.id);
                 }
               }
             }
@@ -167,7 +169,9 @@ export function UserTransactionHistory() {
               userId: tx.user_id,
               itemType: isMembership ? "membership" : "consultation_1on1",
               title,
-              subtitle: isMembership ? `ID Paket: ${tx.reference_id}` : `Ref Booking: ${tx.reference_id}`,
+              subtitle: isMembership
+                ? `ID Paket: ${tx.reference_id}`
+                : `Ref Booking: ${tx.reference_id}`,
               amount: tx.amount || 0,
               status: rawStatus,
               paymentUrl: tx.mayar_payment_url,
@@ -189,7 +193,8 @@ export function UserTransactionHistory() {
 
         if (!bErr && bookings) {
           bookings.forEach((b: any) => {
-            let rawStatus: "paid" | "pending" | "failed" | "expired" = b.payment_status || "pending";
+            let rawStatus: "paid" | "pending" | "failed" | "expired" =
+              b.payment_status || "pending";
             const createdMs = new Date(b.created_at).getTime();
             const nowMs = Date.now();
 
@@ -215,7 +220,7 @@ export function UserTransactionHistory() {
 
             // Check if transaction already linked
             const existingTx = Array.from(itemsMap.values()).find(
-              (it) => it.source === "transaction" && it.subtitle?.includes(b.id)
+              (it) => it.source === "transaction" && it.subtitle?.includes(b.id),
             );
 
             if (existingTx) {
@@ -287,7 +292,7 @@ export function UserTransactionHistory() {
 
       // Sort by created_at descending
       const combined = Array.from(itemsMap.values()).sort(
-        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
       );
 
       return combined;
@@ -302,18 +307,20 @@ export function UserTransactionHistory() {
         if (itemType === "consultation_1on1") {
           notifyPaymentSuccessOnce(
             updated.id || txId,
-            "✅ Pembayaran Konsultasi LUNAS! Tim Batin Pulih akan segera menghubungi kamu via WhatsApp."
+            "✅ Pembayaran Konsultasi LUNAS! Tim Batin Pulih akan segera menghubungi kamu via WhatsApp.",
           );
         } else {
           notifyPaymentSuccessOnce(
             updated.id || txId,
-            "🎉 Pembayaran Berhasil Terkonfirmasi! Status membership kamu telah aktif."
+            "🎉 Pembayaran Berhasil Terkonfirmasi! Status membership kamu telah aktif.",
           );
         }
         await refresh();
         qc.invalidateQueries({ queryKey: ["user-combined-history", user?.id] });
       } else {
-        toast.info("Pembayaran belum terkonfirmasi Lunas dari Mayar.id. Jika sudah membayar via QRIS/Transfer Bank/E-Wallet, mohon tunggu beberapa saat lalu cek kembali.");
+        toast.info(
+          "Pembayaran belum terkonfirmasi Lunas dari Mayar.id. Jika sudah membayar via QRIS/Transfer Bank/E-Wallet, mohon tunggu beberapa saat lalu cek kembali.",
+        );
       }
     } catch (e) {
       console.error(e);
@@ -352,7 +359,11 @@ export function UserTransactionHistory() {
       toast.info("Menyiapkan link pembayaran Mayar.id...");
       let refId = "premium";
       if (item.subtitle) {
-        refId = item.subtitle.replace(/^ID Paket:\s*/i, "").replace(/^Ref Booking:\s*/i, "").trim() || "premium";
+        refId =
+          item.subtitle
+            .replace(/^ID Paket:\s*/i, "")
+            .replace(/^Ref Booking:\s*/i, "")
+            .trim() || "premium";
       }
 
       const res = await createMayarTransaction({
@@ -402,7 +413,7 @@ export function UserTransactionHistory() {
             const parsed = JSON.parse(localTxStr);
             if (Array.isArray(parsed)) {
               const updated = parsed.map((t: any) =>
-                t.id === item.id ? { ...t, status: "cancelled" } : t
+                t.id === item.id ? { ...t, status: "cancelled" } : t,
               );
               localStorage.setItem("batin_pulih_transactions", JSON.stringify(updated));
             }
@@ -435,28 +446,33 @@ export function UserTransactionHistory() {
   };
 
   // Filter history logic
-  const historyList = (rawHistoryList || []).map((item) => {
-    const isPending = item.status === "pending";
-    const ageMs = now - new Date(item.createdAt).getTime();
+  const historyList = (rawHistoryList || [])
+    .map((item) => {
+      const isPending = item.status === "pending";
+      const ageMs = now - new Date(item.createdAt).getTime();
 
-    // Auto-update status to expired if age >= 1 Hour (60 mins)
-    if (isPending && ageMs >= HARD_CANCEL_LIMIT_MS) {
-      return { ...item, status: "expired" as const };
-    }
-    return item;
-  }).filter((item) => {
-    if (filterType === "membership") return item.itemType === "membership";
-    if (filterType === "booking") return item.itemType === "consultation_1on1";
-    if (filterType === "pending") return item.status === "pending";
-    if (filterType === "paid") return item.status === "paid";
-    if (filterType === "expired") return item.status === "expired" || item.status === "failed";
-    return true;
-  });
+      // Auto-update status to expired if age >= 1 Hour (60 mins)
+      if (isPending && ageMs >= HARD_CANCEL_LIMIT_MS) {
+        return { ...item, status: "expired" as const };
+      }
+      return item;
+    })
+    .filter((item) => {
+      if (filterType === "membership") return item.itemType === "membership";
+      if (filterType === "booking") return item.itemType === "consultation_1on1";
+      if (filterType === "pending") return item.status === "pending";
+      if (filterType === "paid") return item.status === "paid";
+      if (filterType === "expired") return item.status === "expired" || item.status === "failed";
+      return true;
+    });
 
   if (!user) return null;
 
   return (
-    <section id="riwayat-transaksi-section" className="space-y-4 rounded-3xl border border-border/70 bg-card p-5 sm:p-6 shadow-xs">
+    <section
+      id="riwayat-transaksi-section"
+      className="space-y-4 rounded-3xl border border-border/70 bg-card p-5 sm:p-6 shadow-xs"
+    >
       {/* Header & Filter Controls */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-border/60 pb-4">
         <div>
@@ -474,7 +490,9 @@ export function UserTransactionHistory() {
           <button
             onClick={() => setFilterType("all")}
             className={`rounded-xl px-3 py-1 font-semibold transition cursor-pointer ${
-              filterType === "all" ? "bg-card text-foreground shadow-xs font-bold" : "text-muted-foreground hover:text-foreground"
+              filterType === "all"
+                ? "bg-card text-foreground shadow-xs font-bold"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             Semua ({historyList.length})
@@ -482,7 +500,9 @@ export function UserTransactionHistory() {
           <button
             onClick={() => setFilterType("booking")}
             className={`rounded-xl px-3 py-1 font-semibold transition cursor-pointer ${
-              filterType === "booking" ? "bg-card text-foreground shadow-xs font-bold" : "text-muted-foreground hover:text-foreground"
+              filterType === "booking"
+                ? "bg-card text-foreground shadow-xs font-bold"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             Booking 1-on-1
@@ -490,7 +510,9 @@ export function UserTransactionHistory() {
           <button
             onClick={() => setFilterType("membership")}
             className={`rounded-xl px-3 py-1 font-semibold transition cursor-pointer ${
-              filterType === "membership" ? "bg-card text-foreground shadow-xs font-bold" : "text-muted-foreground hover:text-foreground"
+              filterType === "membership"
+                ? "bg-card text-foreground shadow-xs font-bold"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             Membership
@@ -498,7 +520,9 @@ export function UserTransactionHistory() {
           <button
             onClick={() => setFilterType("pending")}
             className={`rounded-xl px-3 py-1 font-semibold transition cursor-pointer ${
-              filterType === "pending" ? "bg-amber-500/20 text-amber-600 font-bold" : "text-muted-foreground hover:text-foreground"
+              filterType === "pending"
+                ? "bg-amber-500/20 text-amber-600 font-bold"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             Menunggu Bayar
@@ -506,7 +530,9 @@ export function UserTransactionHistory() {
           <button
             onClick={() => setFilterType("expired")}
             className={`rounded-xl px-3 py-1 font-semibold transition cursor-pointer ${
-              filterType === "expired" ? "bg-rose-500/20 text-rose-600 font-bold" : "text-muted-foreground hover:text-foreground"
+              filterType === "expired"
+                ? "bg-rose-500/20 text-rose-600 font-bold"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             Dibatalkan
@@ -537,7 +563,8 @@ export function UserTransactionHistory() {
             const ageMs = Math.max(0, now - new Date(item.createdAt).getTime());
             const isCancelledByTime = ageMs >= HARD_CANCEL_LIMIT_MS;
             const isPending = item.status === "pending" && !isCancelledByTime;
-            const isExpired = item.status === "expired" || item.status === "failed" || isCancelledByTime;
+            const isExpired =
+              item.status === "expired" || item.status === "failed" || isCancelledByTime;
 
             // Calculate 24-hour countdown
             const remaining24hMs = Math.max(0, HARD_CANCEL_LIMIT_MS - ageMs);
@@ -556,8 +583,8 @@ export function UserTransactionHistory() {
                   isPaid
                     ? "border-emerald-500/30 bg-emerald-500/5"
                     : isPending
-                    ? "border-amber-500/40 bg-amber-500/5"
-                    : "border-rose-500/30 bg-rose-500/5 opacity-80"
+                      ? "border-amber-500/40 bg-amber-500/5"
+                      : "border-rose-500/30 bg-rose-500/5 opacity-80"
                 }`}
               >
                 <div className="space-y-2 flex-1 min-w-0">
@@ -587,8 +614,8 @@ export function UserTransactionHistory() {
                         isPaid
                           ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400"
                           : isPending
-                          ? "bg-amber-500/20 text-amber-600 dark:text-amber-400 animate-pulse"
-                          : "bg-rose-500/20 text-rose-600 dark:text-rose-400"
+                            ? "bg-amber-500/20 text-amber-600 dark:text-amber-400 animate-pulse"
+                            : "bg-rose-500/20 text-rose-600 dark:text-rose-400"
                       }`}
                     >
                       {isPaid && <CheckCircle2 className="h-3 w-3" />}
@@ -597,8 +624,8 @@ export function UserTransactionHistory() {
                       {isPaid
                         ? "PAID / Lunas"
                         : isPending
-                        ? "PENDING / Belum Dibayar"
-                        : "DIBATALKAN / Kedaluwarsa"}
+                          ? "PENDING / Belum Dibayar"
+                          : "DIBATALKAN / Kedaluwarsa"}
                     </span>
                   </div>
 
@@ -608,7 +635,9 @@ export function UserTransactionHistory() {
                       {item.title}
                     </h3>
                     {item.subtitle && (
-                      <p className="text-[11px] text-muted-foreground font-mono mt-0.5">{item.subtitle}</p>
+                      <p className="text-[11px] text-muted-foreground font-mono mt-0.5">
+                        {item.subtitle}
+                      </p>
                     )}
                   </div>
 
@@ -640,15 +669,20 @@ export function UserTransactionHistory() {
                         <span className="flex items-center gap-1.5">
                           <Clock className="h-3.5 w-3.5 text-amber-600 animate-spin" />
                           <span>
-                            Batas Waktu Pembayaran (24 Jam): <strong className="font-mono text-amber-700 dark:text-amber-200 text-xs font-bold">{timer24Str}</strong>
+                            Batas Waktu Pembayaran (24 Jam):{" "}
+                            <strong className="font-mono text-amber-700 dark:text-amber-200 text-xs font-bold">
+                              {timer24Str}
+                            </strong>
                           </span>
                         </span>
                       </div>
                       <p className="text-[10px] text-muted-foreground">
-                        *Jika melebihi 24 jam, pembayaran otomatis dibatalkan dan tidak dapat dilanjutkan.
+                        *Jika melebihi 24 jam, pembayaran otomatis dibatalkan dan tidak dapat
+                        dilanjutkan.
                       </p>
                       <p className="text-[10px] text-muted-foreground">
-                        Metode pembayaran: QRIS, Transfer Bank (BCA/Mandiri/BRI), E-Wallet (Dana/GoPay/ShopeePay).
+                        Metode pembayaran: QRIS, Transfer Bank (BCA/Mandiri/BRI), E-Wallet
+                        (Dana/GoPay/ShopeePay).
                       </p>
 
                       {item.paymentUrl && (
@@ -670,99 +704,103 @@ export function UserTransactionHistory() {
                   )}
 
                   {/* ✅ PAID Consultation Notification Banner — persists until admin sets follow_up_status = 'completed' */}
-                  {isPaid && item.itemType === "consultation_1on1" && item.followUpStatus !== "completed" && (() => {
-                    const isContactedWa = item.followUpStatus === "contacted_wa";
-                    return (
-                      <div
-                        className={`rounded-2xl p-3 sm:p-4 space-y-2.5 border ${
-                          isContactedWa
-                            ? "bg-teal-500/10 border-teal-500/30"
-                            : "bg-emerald-500/10 border-emerald-500/30"
-                        }`}
-                      >
-                        {/* Header */}
-                        <div className="flex items-start gap-2.5">
-                          <span
-                            className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl ${
-                              isContactedWa ? "bg-teal-500/20" : "bg-emerald-500/20"
-                            }`}
-                          >
-                            {isContactedWa ? (
-                              <Bell className="h-4 w-4 text-teal-600 dark:text-teal-400" />
-                            ) : (
-                              <PartyPopper className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                            )}
-                          </span>
-                          <div className="space-y-0.5 flex-1">
-                            <p
-                              className={`text-[11px] font-extrabold ${
-                                isContactedWa
-                                  ? "text-teal-800 dark:text-teal-300"
-                                  : "text-emerald-800 dark:text-emerald-300"
-                              }`}
-                            >
-                              {isContactedWa
-                                ? `🗓️ Tim Batin Pulih Sudah Menghubungi Kamu!`
-                                : `✅ Pembayaran "${item.title}" Sudah Diterima!`}
-                            </p>
-                            <p
-                              className={`text-[10px] leading-relaxed ${
-                                isContactedWa
-                                  ? "text-teal-700 dark:text-teal-400"
-                                  : "text-emerald-700 dark:text-emerald-400"
-                              }`}
-                            >
-                              {isContactedWa
-                                ? "Pastikan kamu sudah mendapatkan konfirmasi jadwal sesi konsultasinya. Bersiaplah untuk sesi pemulihan yang bermakna! 💚"
-                                : "Kami pihak dari Batin Pulih akan menghubungi kamu lewat WhatsApp. Pastikan nomor WhatsApp kamu aktif dan dapat dihubungi."}
-                            </p>
-                          </div>
-                        </div>
-
-                        {/* WA Contact Info */}
+                  {isPaid &&
+                    item.itemType === "consultation_1on1" &&
+                    item.followUpStatus !== "completed" &&
+                    (() => {
+                      const isContactedWa = item.followUpStatus === "contacted_wa";
+                      return (
                         <div
-                          className={`flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2.5 border ${
+                          className={`rounded-2xl p-3 sm:p-4 space-y-2.5 border ${
                             isContactedWa
-                              ? "bg-teal-500/10 border-teal-500/20"
-                              : "bg-emerald-500/10 border-emerald-500/20"
+                              ? "bg-teal-500/10 border-teal-500/30"
+                              : "bg-emerald-500/10 border-emerald-500/30"
                           }`}
                         >
-                          <span
-                            className={`text-[10px] font-semibold flex items-center gap-1.5 ${
+                          {/* Header */}
+                          <div className="flex items-start gap-2.5">
+                            <span
+                              className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl ${
+                                isContactedWa ? "bg-teal-500/20" : "bg-emerald-500/20"
+                              }`}
+                            >
+                              {isContactedWa ? (
+                                <Bell className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+                              ) : (
+                                <PartyPopper className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                              )}
+                            </span>
+                            <div className="space-y-0.5 flex-1">
+                              <p
+                                className={`text-[11px] font-extrabold ${
+                                  isContactedWa
+                                    ? "text-teal-800 dark:text-teal-300"
+                                    : "text-emerald-800 dark:text-emerald-300"
+                                }`}
+                              >
+                                {isContactedWa
+                                  ? `🗓️ Tim Batin Pulih Sudah Menghubungi Kamu!`
+                                  : `✅ Pembayaran "${item.title}" Sudah Diterima!`}
+                              </p>
+                              <p
+                                className={`text-[10px] leading-relaxed ${
+                                  isContactedWa
+                                    ? "text-teal-700 dark:text-teal-400"
+                                    : "text-emerald-700 dark:text-emerald-400"
+                                }`}
+                              >
+                                {isContactedWa
+                                  ? "Pastikan kamu sudah mendapatkan konfirmasi jadwal sesi konsultasinya. Bersiaplah untuk sesi pemulihan yang bermakna! 💚"
+                                  : "Kami pihak dari Batin Pulih akan menghubungi kamu lewat WhatsApp. Pastikan nomor WhatsApp kamu aktif dan dapat dihubungi."}
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* WA Contact Info */}
+                          <div
+                            className={`flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2.5 border ${
                               isContactedWa
-                                ? "text-teal-700 dark:text-teal-300"
-                                : "text-emerald-700 dark:text-emerald-300"
+                                ? "bg-teal-500/10 border-teal-500/20"
+                                : "bg-emerald-500/10 border-emerald-500/20"
                             }`}
                           >
-                            <MessageCircleHeart className="h-3.5 w-3.5" />
-                            {isContactedWa
-                              ? "Jika ada kendala, hubungi langsung:"
-                              : "Jika ada kendala, bisa hubungi kami:"}
-                          </span>
-                          <a
-                            href="https://wa.me/6208785808706"
-                            target="_blank"
-                            rel="noreferrer"
-                            className={`text-[11px] font-bold hover:underline inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition ${
-                              isContactedWa
-                                ? "bg-teal-500/20 border-teal-500/30 text-teal-900 dark:text-teal-100 hover:bg-teal-500/30"
-                                : "bg-emerald-500/20 border-emerald-500/30 text-emerald-900 dark:text-emerald-100 hover:bg-emerald-500/30"
-                            }`}
-                          >
-                            <Phone className="h-3 w-3" />
-                            WA: 0878-5808-7062
-                          </a>
+                            <span
+                              className={`text-[10px] font-semibold flex items-center gap-1.5 ${
+                                isContactedWa
+                                  ? "text-teal-700 dark:text-teal-300"
+                                  : "text-emerald-700 dark:text-emerald-300"
+                              }`}
+                            >
+                              <MessageCircleHeart className="h-3.5 w-3.5" />
+                              {isContactedWa
+                                ? "Jika ada kendala, hubungi langsung:"
+                                : "Jika ada kendala, bisa hubungi kami:"}
+                            </span>
+                            <a
+                              href="https://wa.me/6208785808706"
+                              target="_blank"
+                              rel="noreferrer"
+                              className={`text-[11px] font-bold hover:underline inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition ${
+                                isContactedWa
+                                  ? "bg-teal-500/20 border-teal-500/30 text-teal-900 dark:text-teal-100 hover:bg-teal-500/30"
+                                  : "bg-emerald-500/20 border-emerald-500/30 text-emerald-900 dark:text-emerald-100 hover:bg-emerald-500/30"
+                              }`}
+                            >
+                              <Phone className="h-3 w-3" />
+                              WA: 0878-5808-7062
+                            </a>
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })()}
+                      );
+                    })()}
 
                   {/* Expired / Cancelled Banner */}
                   {isExpired && (
                     <div className="rounded-xl bg-rose-500/10 p-2.5 text-[11px] font-semibold text-rose-700 dark:text-rose-300 flex items-center gap-1.5 border border-rose-500/20">
                       <XCircle className="h-4 w-4 shrink-0 text-rose-500" />
                       <span>
-                        Pembayaran dibatalkan otomatis karena melebihi batas waktu 24 jam. Silakan buat pesanan checkout baru jika ingin melanjutkan.
+                        Pembayaran dibatalkan otomatis karena melebihi batas waktu 24 jam. Silakan
+                        buat pesanan checkout baru jika ingin melanjutkan.
                       </span>
                     </div>
                   )}
@@ -771,7 +809,9 @@ export function UserTransactionHistory() {
                 {/* Right Side: Nominal & Action */}
                 <div className="flex sm:flex-col items-baseline sm:items-end justify-between border-t sm:border-t-0 border-border/40 pt-3 sm:pt-0 shrink-0">
                   <div className="text-left sm:text-right">
-                    <span className="text-[10px] text-muted-foreground font-medium block">Total Nominal</span>
+                    <span className="text-[10px] text-muted-foreground font-medium block">
+                      Total Nominal
+                    </span>
                     <span className="font-display font-extrabold text-base sm:text-lg text-foreground">
                       {formatRupiah(item.amount)}
                     </span>
@@ -792,7 +832,9 @@ export function UserTransactionHistory() {
                       <Button
                         size="sm"
                         variant="outline"
-                        disabled={isChecking || continuingTxId === item.id || cancellingId === item.id}
+                        disabled={
+                          isChecking || continuingTxId === item.id || cancellingId === item.id
+                        }
                         onClick={() => void handleCheckStatus(item.id, item.itemType)}
                         className="rounded-xl text-xs font-bold border-amber-500/40 text-amber-700 dark:text-amber-300 hover:bg-amber-500/10 shadow-2xs cursor-pointer"
                       >
@@ -860,4 +902,3 @@ export function UserTransactionHistory() {
     </section>
   );
 }
-

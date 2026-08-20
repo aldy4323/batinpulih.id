@@ -48,7 +48,7 @@ export function markAllNotifsAsRead(userId: string, notifIds: string[]): void {
  * Includes new comments, likes, and counselor replies from other users.
  */
 export async function fetchUserCommunityNotifications(
-  userId: string
+  userId: string,
 ): Promise<{ notifications: CommunityNotificationItem[]; unreadCount: number }> {
   if (!userId) return { notifications: [], unreadCount: 0 };
 
@@ -64,8 +64,7 @@ export async function fetchUserCommunityNotifications(
 
   const postMap = new Map<string, string>();
   for (const post of userPosts) {
-    const snippet =
-      post.content.length > 50 ? post.content.slice(0, 50) + "..." : post.content;
+    const snippet = post.content.length > 50 ? post.content.slice(0, 50) + "..." : post.content;
     postMap.set(post.id, snippet);
   }
 

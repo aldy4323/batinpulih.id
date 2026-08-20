@@ -54,12 +54,10 @@ export function UserDirectory() {
 
       if (profError) throw profError;
 
-      const { data: rolesData } = await supabase
-        .from("user_roles")
-        .select("user_id, role");
+      const { data: rolesData } = await supabase.from("user_roles").select("user_id, role");
 
       const adminUserIds = new Set(
-        rolesData?.filter((r) => r.role === "admin").map((r) => r.user_id) || []
+        rolesData?.filter((r) => r.role === "admin").map((r) => r.user_id) || [],
       );
 
       const [
@@ -137,12 +135,16 @@ export function UserDirectory() {
   const bannedCount = allUsers.filter((u) => u.is_banned).length;
   const conversionRate = totalUsers > 0 ? ((premiumUsers / totalUsers) * 100).toFixed(1) : "0";
 
-  const toggleMembership = async (user: UserProfile, targetTier?: "free" | "starter" | "basic" | "premium") => {
+  const toggleMembership = async (
+    user: UserProfile,
+    targetTier?: "free" | "starter" | "basic" | "premium",
+  ) => {
     const currentTier = getEffectiveTier(user);
     const nextTier = targetTier || (currentTier !== "free" ? "free" : "premium");
     const nextStatus = nextTier === "free" ? "free" : "premium";
     const durationDays = nextTier === "starter" ? 7 : nextTier === "basic" ? 14 : 30;
-    const nextExpiry = nextTier !== "free" ? new Date(Date.now() + durationDays * 864e5).toISOString() : null;
+    const nextExpiry =
+      nextTier !== "free" ? new Date(Date.now() + durationDays * 864e5).toISOString() : null;
 
     const { error } = await supabase
       .from("profiles")
@@ -181,21 +183,21 @@ export function UserDirectory() {
           .update({ status: "paid", paid_at: paidAt, reference_id: nextTier })
           .eq("id", pendingTx.id);
       } else {
-        await supabase
-          .from("transactions")
-          .insert({
-            user_id: user.id,
-            item_type: "membership",
-            reference_id: nextTier,
-            amount: priceMap[nextTier] || 1000,
-            payment_gateway: "admin_manual",
-            status: "paid",
-            paid_at: paidAt,
-          });
+        await supabase.from("transactions").insert({
+          user_id: user.id,
+          item_type: "membership",
+          reference_id: nextTier,
+          amount: priceMap[nextTier] || 1000,
+          payment_gateway: "admin_manual",
+          status: "paid",
+          paid_at: paidAt,
+        });
       }
     }
 
-    toast.success(`Status keanggotaan ${user.email || user.full_name || "pengguna"} diubah ke ${nextTier.toUpperCase()}${nextExpiry ? ` (aktif ${durationDays} hari)` : ""}`);
+    toast.success(
+      `Status keanggotaan ${user.email || user.full_name || "pengguna"} diubah ke ${nextTier.toUpperCase()}${nextExpiry ? ` (aktif ${durationDays} hari)` : ""}`,
+    );
     window.dispatchEvent(new Event("batin_pulih_user_history_updated"));
     window.dispatchEvent(new Event("batin_pulih_membership_updated"));
     qc.invalidateQueries({ queryKey: ["admin-user-directory"] });
@@ -206,7 +208,11 @@ export function UserDirectory() {
   const handleResetAICount = async (user: UserProfile) => {
     const { error } = await supabase
       .from("profiles")
-      .update({ daily_chat_count: 0, last_chat_reset: new Date().toISOString(), session_started_at: null })
+      .update({
+        daily_chat_count: 0,
+        last_chat_reset: new Date().toISOString(),
+        session_started_at: null,
+      })
       .eq("id", user.id);
 
     if (error) {
@@ -297,7 +303,7 @@ export function UserDirectory() {
       toast.success(
         nextBanned
           ? `Akun ${confirmBanUser.email || "pengguna"} berhasil diblokir (banned).`
-          : `Blokir akun ${confirmBanUser.email || "pengguna"} telah dibuka.`
+          : `Blokir akun ${confirmBanUser.email || "pengguna"} telah dibuka.`,
       );
       setConfirmBanUser(null);
       qc.invalidateQueries({ queryKey: ["admin-user-directory"] });
@@ -345,7 +351,9 @@ export function UserDirectory() {
         }
       }
 
-      toast.success(`Akun ${confirmDeleteUser.email || confirmDeleteUser.full_name || "pengguna"} berhasil dihapus permanen.`);
+      toast.success(
+        `Akun ${confirmDeleteUser.email || confirmDeleteUser.full_name || "pengguna"} berhasil dihapus permanen.`,
+      );
       setConfirmDeleteUser(null);
       qc.invalidateQueries({ queryKey: ["admin-user-directory"] });
     } catch (err: any) {
@@ -399,7 +407,9 @@ export function UserDirectory() {
         onOpenEditExpiry={(u) => {
           setEditingExpiryUser(u);
           setExpiryDateInput(
-            u.membership_expires_at ? new Date(u.membership_expires_at).toISOString().split("T")[0] : ""
+            u.membership_expires_at
+              ? new Date(u.membership_expires_at).toISOString().split("T")[0]
+              : "",
           );
         }}
         onOpenDetailModal={setSelectedUser}

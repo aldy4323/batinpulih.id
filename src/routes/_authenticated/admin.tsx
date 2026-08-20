@@ -23,7 +23,8 @@ export const Route = createFileRoute("/_authenticated/admin")({
       { title: "Panel Admin (Back-Office) — batinpulih.id" },
       {
         name: "description",
-        content: "Panel kelola konten, direktori pengguna, leads konseling privat, dan moderasi komunitas batinpulih.id.",
+        content:
+          "Panel kelola konten, direktori pengguna, leads konseling privat, dan moderasi komunitas batinpulih.id.",
       },
       { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "Panel Admin (Back-Office) — batinpulih.id" },
@@ -67,7 +68,9 @@ function AdminPage() {
     queryKey: ["admin-badge-users"],
     enabled: isAdmin,
     queryFn: async () => {
-      const { count, error } = await supabase.from("profiles").select("id", { count: "exact", head: true });
+      const { count, error } = await supabase
+        .from("profiles")
+        .select("id", { count: "exact", head: true });
       if (error) throw error;
       return count ?? 0;
     },
@@ -94,7 +97,9 @@ function AdminPage() {
     queryKey: ["admin-badge-posts"],
     enabled: isAdmin,
     queryFn: async () => {
-      const { count, error } = await supabase.from("community_posts").select("id", { count: "exact", head: true });
+      const { count, error } = await supabase
+        .from("community_posts")
+        .select("id", { count: "exact", head: true });
       if (error) throw error;
       return count ?? 0;
     },

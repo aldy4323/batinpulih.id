@@ -32,7 +32,8 @@ export const Route = createFileRoute("/auth")({
       { property: "og:title", content: "Masuk atau Daftar — batinpulih.id" },
       {
         property: "og:description",
-        content: "Ruang aman pemulihan emosional untuk perempuan. Jurnal, SOS panik, dan Healing Path.",
+        content:
+          "Ruang aman pemulihan emosional untuk perempuan. Jurnal, SOS panik, dan Healing Path.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://batinpulih.id/auth" },
@@ -46,23 +47,22 @@ export const Route = createFileRoute("/auth")({
       { property: "og:image:alt", content: "Masuk atau Daftar — batinpulih.id" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "Masuk atau Daftar — batinpulih.id" },
-      { name: "twitter:description", content: "Masuk ke ruang aman batinpulih.id untuk jurnal emosi, SOS panik, dan Healing Path." },
+      {
+        name: "twitter:description",
+        content:
+          "Masuk ke ruang aman batinpulih.id untuk jurnal emosi, SOS panik, dan Healing Path.",
+      },
       { name: "twitter:image", content: "https://batinpulih.id/og-image.png" },
       { name: "twitter:image:alt", content: "Masuk atau Daftar — batinpulih.id" },
     ],
-    links: [
-      { rel: "canonical", href: "https://batinpulih.id/auth" },
-    ],
+    links: [{ rel: "canonical", href: "https://batinpulih.id/auth" }],
   }),
   component: AuthPage,
 });
 
 const schema = z.object({
   email: z.string().trim().email({ message: "Format email belum tepat" }).max(255),
-  password: z
-    .string()
-    .min(4, { message: "Kata sandi minimal 4 karakter." })
-    .max(72),
+  password: z.string().min(4, { message: "Kata sandi minimal 4 karakter." }).max(72),
   fullName: z.string().trim().max(80).optional(),
 });
 
@@ -89,7 +89,11 @@ function AuthPage() {
   const [resetSent, setResetSent] = useState(false);
 
   const handleResetPassword = async () => {
-    const parsed = z.string().trim().email({ message: "Format email belum tepat" }).safeParse(resetEmail);
+    const parsed = z
+      .string()
+      .trim()
+      .email({ message: "Format email belum tepat" })
+      .safeParse(resetEmail);
     if (!parsed.success) {
       toast.error(parsed.error.issues[0].message);
       return;
@@ -141,7 +145,11 @@ function AuthPage() {
 
   const formatAuthError = (errMessage: string): string => {
     const msg = errMessage.toLowerCase();
-    if (msg.includes("already registered") || msg.includes("already exists") || msg.includes("already_exists")) {
+    if (
+      msg.includes("already registered") ||
+      msg.includes("already exists") ||
+      msg.includes("already_exists")
+    ) {
       return "Email ini sudah terdaftar. Silakan pindah ke tab 'Masuk'.";
     }
     if (msg.includes("weak") || msg.includes("easy to guess") || msg.includes("pwned")) {
@@ -217,7 +225,9 @@ function AuthPage() {
 
         if (!prof || prof.is_banned) {
           await supabase.auth.signOut();
-          toast.error("Akun Anda telah dihapus atau diblokir oleh Admin dan tidak dapat digunakan lagi.");
+          toast.error(
+            "Akun Anda telah dihapus atau diblokir oleh Admin dan tidak dapat digunakan lagi.",
+          );
           return;
         }
 
@@ -383,7 +393,11 @@ function AuthPage() {
                   </button>
                 </div>
               </div>
-              <Button onClick={signIn} disabled={busy || googleBusy} className="w-full rounded-full">
+              <Button
+                onClick={signIn}
+                disabled={busy || googleBusy}
+                className="w-full rounded-full"
+              >
                 {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Masuk ke Ruang Aman
               </Button>
@@ -422,7 +436,11 @@ function AuthPage() {
                 onChange={(v) => setForm({ ...form, password: v })}
                 hint="Gunakan kata sandi yang mudah diingat (minimal 4 karakter)"
               />
-              <Button onClick={signUp} disabled={busy || googleBusy} className="w-full rounded-full">
+              <Button
+                onClick={signUp}
+                disabled={busy || googleBusy}
+                className="w-full rounded-full"
+              >
                 {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Buat Akun Gratis
               </Button>
@@ -450,7 +468,8 @@ function AuthPage() {
           <DialogHeader>
             <DialogTitle className="font-display text-xl">Lupa Kata Sandi</DialogTitle>
             <DialogDescription className="text-sm text-muted-foreground">
-              Masukkan alamat email yang terdaftar pada akun batinpulih.id kamu. Kami akan mengirimkan tautan untuk mengatur ulang kata sandimu.
+              Masukkan alamat email yang terdaftar pada akun batinpulih.id kamu. Kami akan
+              mengirimkan tautan untuk mengatur ulang kata sandimu.
             </DialogDescription>
           </DialogHeader>
 
@@ -458,7 +477,9 @@ function AuthPage() {
             <div className="my-2 rounded-2xl bg-primary/10 p-4 text-center space-y-2">
               <p className="text-sm font-semibold text-primary">Tautan Terkirim!</p>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Silakan periksa kotak masuk (inbox) atau folder spam pada email <strong className="text-foreground">{resetEmail}</strong>. Klik tautan tersebut untuk membuat kata sandi baru.
+                Silakan periksa kotak masuk (inbox) atau folder spam pada email{" "}
+                <strong className="text-foreground">{resetEmail}</strong>. Klik tautan tersebut
+                untuk membuat kata sandi baru.
               </p>
               <Button
                 variant="outline"

@@ -4,17 +4,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import {
-  Plus,
-  Trash2,
-  Edit2,
-  Clock,
-  Video,
-  Crown,
-  Sparkles,
-  Layers,
-} from "lucide-react";
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Plus, Trash2, Edit2, Clock, Video, Crown, Sparkles, Layers } from "lucide-react";
 import { toast } from "sonner";
 import { formatRupiah } from "@/lib/mayar";
 
@@ -91,10 +88,7 @@ export function ProgramCatalogCMS() {
   const [progIsActive, setProgIsActive] = useState(true);
 
   // Fetch Programs CMS
-  const {
-    data: dbPrograms,
-    refetch: refetchPrograms,
-  } = useQuery({
+  const { data: dbPrograms, refetch: refetchPrograms } = useQuery({
     queryKey: ["admin-consultation-programs"],
     queryFn: async () => {
       let remoteData: ProgramRow[] | null = null;
@@ -216,7 +210,11 @@ export function ProgramCatalogCMS() {
         order_index: programObj.order_index,
       };
 
-      if (editingProgram && !editingProgram.id.startsWith("p") && !editingProgram.id.startsWith("prog_")) {
+      if (
+        editingProgram &&
+        !editingProgram.id.startsWith("p") &&
+        !editingProgram.id.startsWith("prog_")
+      ) {
         const { data, error } = await supabase
           .from("consultation_programs")
           .update(payload)
@@ -240,7 +238,7 @@ export function ProgramCatalogCMS() {
     let updatedProgs: ProgramRow[] = [];
     if (editingProgram) {
       updatedProgs = currentProgs.map((p) =>
-        p.id === editingProgram.id || p.slug === programObj.slug ? programObj : p
+        p.id === editingProgram.id || p.slug === programObj.slug ? programObj : p,
       );
     } else {
       const existingIdx = currentProgs.findIndex((p) => p.slug === programObj.slug);
@@ -255,7 +253,9 @@ export function ProgramCatalogCMS() {
 
     setProgramModalOpen(false);
     setEditingProgram(null);
-    toast.success(editingProgram ? "Program berhasil diperbarui!" : "Program baru berhasil ditambahkan!");
+    toast.success(
+      editingProgram ? "Program berhasil diperbarui!" : "Program baru berhasil ditambahkan!",
+    );
     qc.invalidateQueries({ queryKey: ["admin-consultation-programs"] });
     qc.invalidateQueries({ queryKey: ["consultation-programs"] });
     window.dispatchEvent(new Event("batin_pulih_programs_updated"));
@@ -264,7 +264,7 @@ export function ProgramCatalogCMS() {
   const handleToggleProgramActive = async (program: ProgramRow) => {
     const currentProgs = dbPrograms || DEFAULT_SEED_PROGRAMS;
     const updatedProgs = currentProgs.map((p) =>
-      p.id === program.id || p.slug === program.slug ? { ...p, is_active: !p.is_active } : p
+      p.id === program.id || p.slug === program.slug ? { ...p, is_active: !p.is_active } : p,
     );
     localStorage.setItem("batin_pulih_consultation_programs", JSON.stringify(updatedProgs));
 
@@ -299,7 +299,7 @@ export function ProgramCatalogCMS() {
     const targetSlug = targetProg?.slug;
 
     const updatedProgs = currentProgs.filter(
-      (p) => p.id !== id && (targetSlug ? p.slug !== targetSlug : true)
+      (p) => p.id !== id && (targetSlug ? p.slug !== targetSlug : true),
     );
     localStorage.setItem("batin_pulih_consultation_programs", JSON.stringify(updatedProgs));
 
@@ -322,7 +322,10 @@ export function ProgramCatalogCMS() {
 
   const handleSeedDefaultPrograms = async () => {
     try {
-      localStorage.setItem("batin_pulih_consultation_programs", JSON.stringify(DEFAULT_SEED_PROGRAMS));
+      localStorage.setItem(
+        "batin_pulih_consultation_programs",
+        JSON.stringify(DEFAULT_SEED_PROGRAMS),
+      );
 
       try {
         const payload = DEFAULT_SEED_PROGRAMS.map((p) => ({
@@ -347,7 +350,10 @@ export function ProgramCatalogCMS() {
       qc.invalidateQueries({ queryKey: ["consultation-programs"] });
       window.dispatchEvent(new Event("teman_pulih_programs_updated"));
     } catch (err: unknown) {
-      const errMsg = err instanceof Error ? err.message : (err as { message?: string })?.message || "Terjadi kesalahan";
+      const errMsg =
+        err instanceof Error
+          ? err.message
+          : (err as { message?: string })?.message || "Terjadi kesalahan";
       console.error(err);
       toast.error(`Gagal melakukan seed: ${errMsg}`);
     }
@@ -359,10 +365,12 @@ export function ProgramCatalogCMS() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card border border-border/70 p-4 rounded-2xl">
         <div>
           <h2 className="font-display font-bold text-foreground text-sm flex items-center gap-2">
-            <Layers className="h-4 w-4 text-primary" /> Katalog Paket Konsultasi 1-on-1 (Client Dashboard Sync)
+            <Layers className="h-4 w-4 text-primary" /> Katalog Paket Konsultasi 1-on-1 (Client
+            Dashboard Sync)
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Setiap perubahan harga, benefit, dan status aktif akan langsung ter-update di katalog bimbingan privat pengguna.
+            Setiap perubahan harga, benefit, dan status aktif akan langsung ter-update di katalog
+            bimbingan privat pengguna.
           </p>
         </div>
 
@@ -405,7 +413,9 @@ export function ProgramCatalogCMS() {
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] text-muted-foreground font-mono mt-0.5">Slug: /{p.slug}</p>
+                  <p className="text-[11px] text-muted-foreground font-mono mt-0.5">
+                    Slug: /{p.slug}
+                  </p>
                 </div>
 
                 <button
@@ -422,7 +432,9 @@ export function ProgramCatalogCMS() {
 
               {/* Price & Specs */}
               <div className="mt-4 flex items-baseline gap-2">
-                <span className="font-display text-2xl font-bold text-primary">{formatRupiah(p.price)}</span>
+                <span className="font-display text-2xl font-bold text-primary">
+                  {formatRupiah(p.price)}
+                </span>
                 {p.normal_price > p.price && (
                   <span className="text-xs text-muted-foreground line-through">
                     {formatRupiah(p.normal_price)}
@@ -441,7 +453,9 @@ export function ProgramCatalogCMS() {
 
               {/* Benefits */}
               <div className="mt-4 space-y-1.5 border-t border-border/50 pt-3 text-xs">
-                <span className="font-semibold text-foreground text-[11px] uppercase tracking-wider">Poin Pendampingan:</span>
+                <span className="font-semibold text-foreground text-[11px] uppercase tracking-wider">
+                  Poin Pendampingan:
+                </span>
                 <ul className="space-y-1 text-muted-foreground">
                   {p.benefits?.map((b, i) => (
                     <li key={i} className="flex items-start gap-1.5">
@@ -567,7 +581,9 @@ export function ProgramCatalogCMS() {
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-foreground">Fasilitas & Poin Pendampingan (1 baris per poin):</label>
+              <label className="font-semibold text-foreground">
+                Fasilitas & Poin Pendampingan (1 baris per poin):
+              </label>
               <Textarea
                 value={progBenefitsText}
                 onChange={(e) => setProgBenefitsText(e.target.value)}
@@ -586,13 +602,20 @@ export function ProgramCatalogCMS() {
                   onChange={(e) => setProgIsActive(e.target.checked)}
                   className="h-4 w-4 rounded border-border text-primary focus:ring-primary cursor-pointer"
                 />
-                <label htmlFor="progIsActive" className="font-semibold text-foreground cursor-pointer select-none">
+                <label
+                  htmlFor="progIsActive"
+                  className="font-semibold text-foreground cursor-pointer select-none"
+                >
                   Tampilkan Aktif di Dashboard Client
                 </label>
               </div>
 
               <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={() => setProgramModalOpen(false)} className="rounded-full text-xs">
+                <Button
+                  variant="outline"
+                  onClick={() => setProgramModalOpen(false)}
+                  className="rounded-full text-xs"
+                >
                   Batal
                 </Button>
                 <Button onClick={handleSaveProgram} className="rounded-full text-xs">

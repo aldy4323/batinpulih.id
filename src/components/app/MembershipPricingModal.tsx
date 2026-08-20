@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Check, Sparkles, Shield, Zap, Crown } from "lucide-react";
 import { toast } from "sonner";
@@ -23,10 +29,7 @@ const PLANS = [
     duration: "7 Hari",
     badge: "Trial Life Coach AI",
     icon: Zap,
-    benefits: [
-      "Akses Komunitas Batin Pulih",
-      "Respon AI Psikolog & Life Coach 24/7",
-    ],
+    benefits: ["Akses Komunitas Batin Pulih", "Respon AI Psikolog & Life Coach 24/7"],
     notIncluded: [
       "Modul Audio First Aid Relaksasi Eksklusif",
       "Prioritas Konsultasi Tanpa Batas Sesi",
@@ -49,9 +52,7 @@ const PLANS = [
       "Komunitas Privat Batin Pulih",
       "Dukungan Penenangan SOS Darurat 24/7",
     ],
-    notIncluded: [
-      "Prioritas Utama Respons AI VIP",
-    ],
+    notIncluded: ["Prioritas Utama Respons AI VIP"],
   },
   {
     id: "premium",
@@ -72,7 +73,11 @@ const PLANS = [
   },
 ];
 
-export function MembershipPricingModal({ open, onOpenChange, defaultPlanId = "starter" }: MembershipPricingModalProps) {
+export function MembershipPricingModal({
+  open,
+  onOpenChange,
+  defaultPlanId = "starter",
+}: MembershipPricingModalProps) {
   const { user, profile } = useAuth();
   useMembershipPlansRealtime();
 
@@ -100,7 +105,9 @@ export function MembershipPricingModal({ open, onOpenChange, defaultPlanId = "st
           name: p.name,
           price: p.price,
           duration: `${p.duration_days} Hari`,
-          badge: p.badge || (p.is_popular ? "Paling Populer" : p.is_free_trial ? "Free Trial" : undefined),
+          badge:
+            p.badge ||
+            (p.is_popular ? "Paling Populer" : p.is_free_trial ? "Free Trial" : undefined),
           icon: iconMap[p.id.toLowerCase()] || Sparkles,
           benefits: p.benefits || [],
         };
@@ -146,7 +153,8 @@ export function MembershipPricingModal({ open, onOpenChange, defaultPlanId = "st
             Pilih Paket Pemulihan Emosimu
           </DialogTitle>
           <DialogDescription className="text-sm text-muted-foreground">
-            Akses Konsultasi Life Coach AI tanpa batasan harian, modul pemulihan mendalam, dan komunitas privat.
+            Akses Konsultasi Life Coach AI tanpa batasan harian, modul pemulihan mendalam, dan
+            komunitas privat.
           </DialogDescription>
         </DialogHeader>
 
@@ -204,7 +212,9 @@ export function MembershipPricingModal({ open, onOpenChange, defaultPlanId = "st
                   }}
                   disabled={Boolean(loadingPlan)}
                   className={`mt-6 w-full rounded-full py-5 text-xs font-semibold ${
-                    isSelected ? "bg-primary text-primary-foreground" : "bg-muted text-foreground hover:bg-border"
+                    isSelected
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted text-foreground hover:bg-border"
                   }`}
                 >
                   {isLoading ? "Memproses..." : "Pilih Paket Ini"}

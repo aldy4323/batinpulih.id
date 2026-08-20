@@ -1,6 +1,16 @@
 import { useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ShieldAlert, Trash2, Search, MessageSquare, Send, CornerDownRight, CheckCircle2, RefreshCw, AlertCircle } from "lucide-react";
+import {
+  ShieldAlert,
+  Trash2,
+  Search,
+  MessageSquare,
+  Send,
+  CornerDownRight,
+  CheckCircle2,
+  RefreshCw,
+  AlertCircle,
+} from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -38,35 +48,19 @@ export function CommunityModeration() {
   useEffect(() => {
     const channel = supabase
       .channel("admin-community-realtime")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "community_posts" },
-        () => {
-          qc.invalidateQueries({ queryKey: ["admin-community-posts"] });
-          qc.invalidateQueries({ queryKey: ["admin-badge-posts"] });
-        }
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "community_comments" },
-        () => {
-          qc.invalidateQueries({ queryKey: ["admin-community-comments"] });
-        }
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "journal_prompts" },
-        () => {
-          qc.invalidateQueries({ queryKey: ["admin-community-comments"] });
-        }
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "mood_entries" },
-        () => {
-          qc.invalidateQueries({ queryKey: ["admin-community-comments"] });
-        }
-      )
+      .on("postgres_changes", { event: "*", schema: "public", table: "community_posts" }, () => {
+        qc.invalidateQueries({ queryKey: ["admin-community-posts"] });
+        qc.invalidateQueries({ queryKey: ["admin-badge-posts"] });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "community_comments" }, () => {
+        qc.invalidateQueries({ queryKey: ["admin-community-comments"] });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "journal_prompts" }, () => {
+        qc.invalidateQueries({ queryKey: ["admin-community-comments"] });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "mood_entries" }, () => {
+        qc.invalidateQueries({ queryKey: ["admin-community-comments"] });
+      })
       .subscribe();
 
     return () => {
@@ -171,7 +165,9 @@ export function CommunityModeration() {
     const matchesContent = p.content.toLowerCase().includes(search.toLowerCase());
     const matchesEmail = (p.profiles?.email?.toLowerCase() ?? "").includes(search.toLowerCase());
     const matchesName = (p.profiles?.full_name?.toLowerCase() ?? "").includes(search.toLowerCase());
-    const matchesComment = (p.comments ?? []).some((c) => c.content.toLowerCase().includes(search.toLowerCase()));
+    const matchesComment = (p.comments ?? []).some((c) =>
+      c.content.toLowerCase().includes(search.toLowerCase()),
+    );
     return matchesContent || matchesEmail || matchesName || matchesComment;
   });
 
@@ -193,7 +189,8 @@ export function CommunityModeration() {
             </span>
           </div>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Setiap kali pengguna membuat postingan, postingan akan muncul secara otomatis di sini untuk ditanggapi.
+            Setiap kali pengguna membuat postingan, postingan akan muncul secara otomatis di sini
+            untuk ditanggapi.
           </p>
         </div>
 
@@ -250,7 +247,8 @@ export function CommunityModeration() {
 
         {!postsQuery.isLoading && !postsQuery.isError && filteredPosts.length === 0 && (
           <div className="rounded-3xl border border-border/70 bg-card p-8 text-center text-xs text-muted-foreground">
-            Belum ada postingan komunitas. Pengguna yang memposting di aplikasi akan otomatis langsung muncul di sini.
+            Belum ada postingan komunitas. Pengguna yang memposting di aplikasi akan otomatis
+            langsung muncul di sini.
           </div>
         )}
 
@@ -335,7 +333,8 @@ export function CommunityModeration() {
 
                     {commentsCount === 0 ? (
                       <p className="text-[11px] italic text-muted-foreground">
-                        Belum ada tanggapan atau komentar pada postingan ini. Berikan tanggapan admin pertama di bawah.
+                        Belum ada tanggapan atau komentar pada postingan ini. Berikan tanggapan
+                        admin pertama di bawah.
                       </p>
                     ) : (
                       <div className="space-y-2.5">
@@ -356,7 +355,9 @@ export function CommunityModeration() {
                                   </span>
                                 ) : (
                                   <span className="font-semibold text-foreground">
-                                    {comment.profiles?.full_name || comment.profiles?.email || "User"}
+                                    {comment.profiles?.full_name ||
+                                      comment.profiles?.email ||
+                                      "User"}
                                   </span>
                                 )}
                                 <span className="text-[10px] text-muted-foreground">
@@ -376,7 +377,9 @@ export function CommunityModeration() {
                                 Hapus
                               </button>
                             </div>
-                            <p className="leading-relaxed whitespace-pre-wrap pl-1">{comment.content}</p>
+                            <p className="leading-relaxed whitespace-pre-wrap pl-1">
+                              {comment.content}
+                            </p>
                           </div>
                         ))}
                       </div>
@@ -402,12 +405,14 @@ export function CommunityModeration() {
                           size="sm"
                           onClick={() => submitAdminReply(post.id)}
                           disabled={
-                            submittingReplyPostId === post.id || !(replyTextMap[post.id]?.trim())
+                            submittingReplyPostId === post.id || !replyTextMap[post.id]?.trim()
                           }
                           className="rounded-full px-5 text-xs font-semibold"
                         >
                           <Send className="mr-1.5 h-3.5 w-3.5" />
-                          {submittingReplyPostId === post.id ? "Mengirim…" : "Kirim Tanggapan Admin"}
+                          {submittingReplyPostId === post.id
+                            ? "Mengirim…"
+                            : "Kirim Tanggapan Admin"}
                         </Button>
                       </div>
                     </div>
@@ -426,7 +431,8 @@ export function CommunityModeration() {
               <ShieldAlert className="h-5 w-5" /> Moderasi: Hapus Postingan Ini?
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              Postingan beserta seluruh komentar di dalamnya akan dihapus secara permanen dari Dinding Dukungan Komunitas:
+              Postingan beserta seluruh komentar di dalamnya akan dihapus secara permanen dari
+              Dinding Dukungan Komunitas:
             </p>
 
             <div className="my-4 rounded-2xl border border-border/70 bg-muted/40 p-4 text-xs italic text-foreground whitespace-pre-wrap">
@@ -434,10 +440,18 @@ export function CommunityModeration() {
             </div>
 
             <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setDeleteConfirmPost(null)} className="rounded-full">
+              <Button
+                variant="outline"
+                onClick={() => setDeleteConfirmPost(null)}
+                className="rounded-full"
+              >
                 Batal
               </Button>
-              <Button variant="destructive" onClick={() => deletePost(deleteConfirmPost.id)} className="rounded-full">
+              <Button
+                variant="destructive"
+                onClick={() => deletePost(deleteConfirmPost.id)}
+                className="rounded-full"
+              >
                 Ya, Hapus Postingan
               </Button>
             </div>

@@ -1,4 +1,15 @@
-import { CheckCircle2, ArrowRight, ShieldCheck, Sparkles, HeartPulse, NotebookPen, Waves, Users, Lock, Zap } from "lucide-react";
+import {
+  CheckCircle2,
+  ArrowRight,
+  ShieldCheck,
+  Sparkles,
+  HeartPulse,
+  NotebookPen,
+  Waves,
+  Users,
+  Lock,
+  Zap,
+} from "lucide-react";
 
 export function FreeOffer() {
   return (
@@ -19,7 +30,9 @@ export function FreeOffer() {
         </h3>
 
         <p className="mx-auto mt-4 max-w-2xl text-base text-muted-foreground sm:text-lg">
-          Kami percaya setiap perempuan berhak mendapatkan ruang aman dan dukungan pertolongan emosional kapan pun dibutuhkan. Klaim akun gratis kamu sekarang dan nikmati seluruh fasilitas starter:
+          Kami percaya setiap perempuan berhak mendapatkan ruang aman dan dukungan pertolongan
+          emosional kapan pun dibutuhkan. Klaim akun gratis kamu sekarang dan nikmati seluruh
+          fasilitas starter:
         </p>
       </div>
 
@@ -27,10 +40,16 @@ export function FreeOffer() {
       <div className="relative mt-10 rounded-3xl border border-border bg-card/80 p-6 backdrop-blur-sm sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-6">
           <div>
-            <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Paket Pemulihan Starter</span>
+            <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+              Paket Pemulihan Starter
+            </span>
             <div className="mt-1 flex items-baseline gap-3">
-              <span className="font-display text-3xl font-black text-primary sm:text-4xl">Rp 0</span>
-              <span className="text-sm font-semibold text-muted-foreground line-through">Rp 149.000</span>
+              <span className="font-display text-3xl font-black text-primary sm:text-4xl">
+                Rp 0
+              </span>
+              <span className="text-sm font-semibold text-muted-foreground line-through">
+                Rp 149.000
+              </span>
               <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-600 dark:text-emerald-400">
                 100% GRATIS DICOBA
               </span>
@@ -99,7 +118,9 @@ export function FreeOffer() {
                       </span>
                     )}
                   </h4>
-                  <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">{item.desc}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">
+                    {item.desc}
+                  </p>
                 </div>
               </div>
             );

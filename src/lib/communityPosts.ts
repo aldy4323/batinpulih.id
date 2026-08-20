@@ -40,7 +40,7 @@ export async function fetchCommunityPosts(): Promise<CommunityPostItem[]> {
 export async function sendCommunityPost(
   userId: string,
   content: string,
-  isAnonymous: boolean = true
+  isAnonymous: boolean = true,
 ): Promise<{ success: boolean; error?: string }> {
   const { error } = await supabase.from("community_posts").insert({
     user_id: userId,

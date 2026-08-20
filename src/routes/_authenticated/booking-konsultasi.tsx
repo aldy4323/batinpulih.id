@@ -97,8 +97,7 @@ export const Route = createFileRoute("/_authenticated/booking-konsultasi")({
       { title: "Booking Konsultasi — batinpulih.id" },
       {
         name: "description",
-        content:
-          "Isi formulir booking konsultasi privat 1-on-1 bersama batinpulih.id.",
+        content: "Isi formulir booking konsultasi privat 1-on-1 bersama batinpulih.id.",
       },
       { name: "robots", content: "noindex, nofollow" },
       {
@@ -107,8 +106,7 @@ export const Route = createFileRoute("/_authenticated/booking-konsultasi")({
       },
       {
         property: "og:description",
-        content:
-          "Formulir booking pendampingan privat untuk pemulihan yang lebih dalam.",
+        content: "Formulir booking pendampingan privat untuk pemulihan yang lebih dalam.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -145,7 +143,7 @@ function BookingKonsultasiPage() {
         if (updatedTx) {
           notifyPaymentSuccessOnce(
             updatedTx.id || txId,
-            "✅ Pembayaran Konsultasi Privat Berhasil! Status otomatis terverifikasi PAID / LUNAS. Tim Batin Pulih akan segera menghubungi kamu via WhatsApp."
+            "✅ Pembayaran Konsultasi Privat Berhasil! Status otomatis terverifikasi PAID / LUNAS. Tim Batin Pulih akan segera menghubungi kamu via WhatsApp.",
           );
           qc.invalidateQueries({ queryKey: ["my-consultation-bookings"] });
           qc.invalidateQueries({
@@ -153,11 +151,7 @@ function BookingKonsultasiPage() {
           });
           qc.invalidateQueries({ queryKey: ["admin-consultation-bookings"] });
         }
-        window.history.replaceState(
-          {},
-          document.title,
-          window.location.pathname
-        );
+        window.history.replaceState({}, document.title, window.location.pathname);
       }
 
       // Automatically sync all pending consultation transactions with Mayar API
@@ -190,9 +184,7 @@ function BookingKonsultasiPage() {
       }
 
       let localProgs: Program[] | null = null;
-      const localStr = localStorage.getItem(
-        "batin_pulih_consultation_programs"
-      );
+      const localStr = localStorage.getItem("batin_pulih_consultation_programs");
       if (localStr !== null) {
         try {
           const parsed = JSON.parse(localStr);
@@ -205,18 +197,12 @@ function BookingKonsultasiPage() {
       }
 
       if (remoteData && remoteData.length > 0) {
-        localStorage.setItem(
-          "batin_pulih_consultation_programs",
-          JSON.stringify(remoteData)
-        );
+        localStorage.setItem("batin_pulih_consultation_programs", JSON.stringify(remoteData));
         return remoteData;
       } else if (localProgs !== null) {
         return localProgs;
       } else {
-        localStorage.setItem(
-          "batin_pulih_consultation_programs",
-          JSON.stringify(DEFAULT_PROGRAMS)
-        );
+        localStorage.setItem("batin_pulih_consultation_programs", JSON.stringify(DEFAULT_PROGRAMS));
         return DEFAULT_PROGRAMS;
       }
     },
@@ -225,8 +211,7 @@ function BookingKonsultasiPage() {
   const programs = dbPrograms || [];
 
   // Find the selected program by slug
-  const selectedProgram =
-    programs.find((p) => p.slug === programSlug) || programs[0] || null;
+  const selectedProgram = programs.find((p) => p.slug === programSlug) || programs[0] || null;
 
   const handleConfirmBooking = async () => {
     if (!selectedProgram) return;
@@ -253,8 +238,7 @@ function BookingKonsultasiPage() {
         id: bookingId,
         user_id: userData.user.id,
         program_id:
-          selectedProgram.id.startsWith("p") ||
-          selectedProgram.id.startsWith("prog_")
+          selectedProgram.id.startsWith("p") || selectedProgram.id.startsWith("prog_")
             ? null
             : selectedProgram.id,
         preferred_date: preferredDate,
@@ -287,8 +271,7 @@ function BookingKonsultasiPage() {
           .insert({
             user_id: userData.user.id,
             program_id:
-              selectedProgram.id.startsWith("p") ||
-              selectedProgram.id.startsWith("prog_")
+              selectedProgram.id.startsWith("p") || selectedProgram.id.startsWith("prog_")
                 ? null
                 : selectedProgram.id,
             preferred_date: preferredDate,
@@ -310,15 +293,11 @@ function BookingKonsultasiPage() {
       }
 
       // Save to local storage cache
-      const localBookingsStr = localStorage.getItem(
-        "batin_pulih_consultation_bookings"
-      );
-      const localBookings = localBookingsStr
-        ? JSON.parse(localBookingsStr)
-        : [];
+      const localBookingsStr = localStorage.getItem("batin_pulih_consultation_bookings");
+      const localBookings = localBookingsStr ? JSON.parse(localBookingsStr) : [];
       localStorage.setItem(
         "batin_pulih_consultation_bookings",
-        JSON.stringify([bookingRecord, ...localBookings])
+        JSON.stringify([bookingRecord, ...localBookings]),
       );
 
       // 2. Generate Transaction & Mayar Payment Link
@@ -328,9 +307,7 @@ function BookingKonsultasiPage() {
         referenceId: bookingId,
         amount: selectedProgram.price,
         customerName:
-          userData.user.user_metadata?.full_name ||
-          userData.user.email?.split("@")[0] ||
-          "Client",
+          userData.user.user_metadata?.full_name || userData.user.email?.split("@")[0] || "Client",
         customerEmail: userData.user.email || "",
         customerPhone: phoneNumber.trim(),
       });
@@ -346,9 +323,7 @@ function BookingKonsultasiPage() {
       const waUrl = `https://wa.me/6281234567890?text=${encodeURIComponent(waMsg)}`;
 
       setNotes("");
-      toast.success(
-        "Booking berhasil dibuat! Membuka halaman pembayaran..."
-      );
+      toast.success("Booking berhasil dibuat! Membuka halaman pembayaran...");
       window.dispatchEvent(new Event("batin_pulih_user_history_updated"));
       qc.invalidateQueries({ queryKey: ["my-consultation-bookings"] });
       qc.invalidateQueries({ queryKey: ["admin-consultation-bookings"] });
@@ -357,9 +332,7 @@ function BookingKonsultasiPage() {
       window.location.href = res.paymentUrl || waUrl;
     } catch (err: any) {
       console.error(err);
-      toast.error(
-        err?.message || "Gagal memproses booking. Silakan coba lagi."
-      );
+      toast.error(err?.message || "Gagal memproses booking. Silakan coba lagi.");
     } finally {
       setSubmitting(false);
     }
@@ -368,9 +341,7 @@ function BookingKonsultasiPage() {
   if (!selectedProgram) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
-        <p className="text-muted-foreground text-sm">
-          Program tidak ditemukan.
-        </p>
+        <p className="text-muted-foreground text-sm">Program tidak ditemukan.</p>
         <Button
           variant="outline"
           onClick={() => navigate({ to: "/mentoring" })}
@@ -400,8 +371,7 @@ function BookingKonsultasiPage() {
           Konfirmasi Booking {selectedProgram.title}
         </h1>
         <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-          Isi preferensi jadwal dan nomor WhatsApp aktif kamu untuk memproses
-          konsultasi.
+          Isi preferensi jadwal dan nomor WhatsApp aktif kamu untuk memproses konsultasi.
         </p>
       </div>
 
@@ -414,8 +384,7 @@ function BookingKonsultasiPage() {
             </h2>
             <div className="mt-1 flex flex-wrap gap-2 text-xs font-medium text-muted-foreground">
               <span className="inline-flex items-center gap-1 rounded-lg bg-muted px-2 py-0.5">
-                <Clock className="h-3 w-3 text-primary" />{" "}
-                {selectedProgram.duration_text}
+                <Clock className="h-3 w-3 text-primary" /> {selectedProgram.duration_text}
               </span>
               <span className="inline-flex items-center gap-1 rounded-lg bg-muted px-2 py-0.5">
                 {selectedProgram.platform_text.includes("Zoom") ? (
@@ -455,8 +424,7 @@ function BookingKonsultasiPage() {
         {/* Date picker */}
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
-            <Calendar className="h-3.5 w-3.5 text-primary" /> Pilih Preferensi
-            Tanggal:
+            <Calendar className="h-3.5 w-3.5 text-primary" /> Pilih Preferensi Tanggal:
           </label>
           <Input
             type="date"
@@ -535,9 +503,7 @@ function BookingKonsultasiPage() {
             <div className="grid grid-cols-3 gap-2">
               <div className="flex flex-col items-center justify-center p-2 rounded-xl bg-card border border-border/80 text-center space-y-1">
                 <QrCode className="h-4 w-4 text-primary" />
-                <span className="font-bold text-[10px] text-foreground">
-                  QRIS
-                </span>
+                <span className="font-bold text-[10px] text-foreground">QRIS</span>
                 <span className="text-[9px] text-muted-foreground leading-tight">
                   All E-Wallet & Bank App
                 </span>
@@ -545,9 +511,7 @@ function BookingKonsultasiPage() {
 
               <div className="flex flex-col items-center justify-center p-2 rounded-xl bg-card border border-border/80 text-center space-y-1">
                 <Building2 className="h-4 w-4 text-primary" />
-                <span className="font-bold text-[10px] text-foreground">
-                  Transfer Bank
-                </span>
+                <span className="font-bold text-[10px] text-foreground">Transfer Bank</span>
                 <span className="text-[9px] text-muted-foreground leading-tight">
                   BCA, Mandiri, BRI, BNI
                 </span>
@@ -555,9 +519,7 @@ function BookingKonsultasiPage() {
 
               <div className="flex flex-col items-center justify-center p-2 rounded-xl bg-card border border-border/80 text-center space-y-1">
                 <Wallet className="h-4 w-4 text-primary" />
-                <span className="font-bold text-[10px] text-foreground">
-                  E-Wallet
-                </span>
+                <span className="font-bold text-[10px] text-foreground">E-Wallet</span>
                 <span className="text-[9px] text-muted-foreground leading-tight">
                   Dana, GoPay, ShopeePay
                 </span>
@@ -567,8 +529,8 @@ function BookingKonsultasiPage() {
             <div className="rounded-xl bg-emerald-500/10 p-2 text-[10px] font-semibold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5 border border-emerald-500/20 mt-1">
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
               <span>
-                Status otomatis terverifikasi{" "}
-                <strong>PAID / Lunas</strong> setelah pembayaran selesai.
+                Status otomatis terverifikasi <strong>PAID / Lunas</strong> setelah pembayaran
+                selesai.
               </span>
             </div>
           </div>

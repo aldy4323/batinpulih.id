@@ -92,8 +92,12 @@ export function UserActionModals({
                   <Crown className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="font-display font-bold text-base text-foreground">Ubah Tier Keanggotaan</h3>
-                  <p className="text-xs text-muted-foreground">{editingTierUser.email || editingTierUser.full_name}</p>
+                  <h3 className="font-display font-bold text-base text-foreground">
+                    Ubah Tier Keanggotaan
+                  </h3>
+                  <p className="text-xs text-muted-foreground">
+                    {editingTierUser.email || editingTierUser.full_name}
+                  </p>
                 </div>
               </div>
               <button
@@ -151,7 +155,9 @@ export function UserActionModals({
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <span className={`rounded-full px-2.5 py-0.5 text-[10px] uppercase ${t.badgeClass}`}>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] uppercase ${t.badgeClass}`}
+                      >
                         {t.id}
                       </span>
                       <div>
@@ -179,7 +185,9 @@ export function UserActionModals({
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in duration-150">
           <div className="w-full max-w-sm rounded-3xl border border-border bg-card p-6 shadow-2xl">
             <h3 className="font-display font-bold text-foreground">Atur Kadaluarsa Premium</h3>
-            <p className="mt-1 text-xs text-muted-foreground">{editingExpiryUser.email || editingExpiryUser.full_name}</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {editingExpiryUser.email || editingExpiryUser.full_name}
+            </p>
 
             <div className="mt-4 space-y-2">
               <label className="text-xs font-semibold">Pilih Tanggal Kadaluarsa:</label>
@@ -215,7 +223,9 @@ export function UserActionModals({
                 <h3 className="font-display font-bold text-foreground">
                   {confirmAdminUser.isAdmin ? "Cabut Role Admin" : "Jadikan Admin"}
                 </h3>
-                <p className="text-xs text-muted-foreground">{confirmAdminUser.email || confirmAdminUser.full_name}</p>
+                <p className="text-xs text-muted-foreground">
+                  {confirmAdminUser.email || confirmAdminUser.full_name}
+                </p>
               </div>
             </div>
 
@@ -239,7 +249,11 @@ export function UserActionModals({
                 className="rounded-full bg-purple-600 text-white hover:bg-purple-700"
                 disabled={isProcessingAction}
               >
-                {isProcessingAction ? "Memproses…" : confirmAdminUser.isAdmin ? "Ya, Cabut Admin" : "Ya, Jadikan Admin"}
+                {isProcessingAction
+                  ? "Memproses…"
+                  : confirmAdminUser.isAdmin
+                    ? "Ya, Cabut Admin"
+                    : "Ya, Jadikan Admin"}
               </Button>
             </div>
           </div>
@@ -251,14 +265,22 @@ export function UserActionModals({
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in duration-150">
           <div className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-2xl">
             <div className="flex items-center gap-3">
-              <div className={`grid h-10 w-10 place-items-center rounded-2xl ${confirmBanUser.is_banned ? "bg-emerald-500/15 text-emerald-600" : "bg-red-500/15 text-red-600"}`}>
-                {confirmBanUser.is_banned ? <CheckCircle2 className="h-5 w-5" /> : <Ban className="h-5 w-5" />}
+              <div
+                className={`grid h-10 w-10 place-items-center rounded-2xl ${confirmBanUser.is_banned ? "bg-emerald-500/15 text-emerald-600" : "bg-red-500/15 text-red-600"}`}
+              >
+                {confirmBanUser.is_banned ? (
+                  <CheckCircle2 className="h-5 w-5" />
+                ) : (
+                  <Ban className="h-5 w-5" />
+                )}
               </div>
               <div>
                 <h3 className="font-display font-bold text-foreground">
                   {confirmBanUser.is_banned ? "Buka Pemblokiran Akun" : "Blokir (Banned) Akun"}
                 </h3>
-                <p className="text-xs text-muted-foreground">{confirmBanUser.email || confirmBanUser.full_name}</p>
+                <p className="text-xs text-muted-foreground">
+                  {confirmBanUser.email || confirmBanUser.full_name}
+                </p>
               </div>
             </div>
 
@@ -286,8 +308,8 @@ export function UserActionModals({
                 {isProcessingAction
                   ? "Memproses…"
                   : confirmBanUser.is_banned
-                  ? "Ya, Buka Blokir"
-                  : "Ya, Blokir Pengguna"}
+                    ? "Ya, Buka Blokir"
+                    : "Ya, Blokir Pengguna"}
               </Button>
             </div>
           </div>
@@ -304,16 +326,21 @@ export function UserActionModals({
               </div>
               <div>
                 <h3 className="font-display font-bold text-destructive">Hapus Akun Pengguna</h3>
-                <p className="text-xs text-muted-foreground">{confirmDeleteUser.email || confirmDeleteUser.full_name}</p>
+                <p className="text-xs text-muted-foreground">
+                  {confirmDeleteUser.email || confirmDeleteUser.full_name}
+                </p>
               </div>
             </div>
 
             <div className="mt-4 rounded-2xl bg-destructive/10 p-3 text-xs text-destructive leading-relaxed">
-              ⚠️ <strong>Peringatan Tindakan Permanen:</strong> Menghapus akun ini akan menghapus seluruh data profil, catatan jurnal emosi, postingan komunitas, sesi konsultasi AI, dan riwayat pengguna dari sistem secara permanen.
+              ⚠️ <strong>Peringatan Tindakan Permanen:</strong> Menghapus akun ini akan menghapus
+              seluruh data profil, catatan jurnal emosi, postingan komunitas, sesi konsultasi AI,
+              dan riwayat pengguna dari sistem secara permanen.
             </div>
 
             <p className="mt-3 text-xs text-muted-foreground">
-              Apakah Anda benar-benar yakin ingin menghapus akun <strong>{confirmDeleteUser.full_name || confirmDeleteUser.email}</strong>?
+              Apakah Anda benar-benar yakin ingin menghapus akun{" "}
+              <strong>{confirmDeleteUser.full_name || confirmDeleteUser.email}</strong>?
             </p>
 
             <div className="mt-6 flex justify-end gap-2">
@@ -371,8 +398,8 @@ function UserProfileDetailModal({
               user.isAdmin
                 ? "bg-gradient-to-br from-purple-500 to-indigo-600 text-white"
                 : user.membership_status === "premium"
-                ? "bg-gradient-to-br from-amber-400 to-orange-500 text-white"
-                : "bg-muted text-muted-foreground"
+                  ? "bg-gradient-to-br from-amber-400 to-orange-500 text-white"
+                  : "bg-muted text-muted-foreground"
             }`}
           >
             {avatarInitial}
@@ -399,7 +426,9 @@ function UserProfileDetailModal({
         <div className="mt-5 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
           <div className="rounded-2xl border border-border/70 bg-primary/5 p-3 text-center">
             <p className="text-[11px] text-muted-foreground">Sesi Konsultasi AI</p>
-            <p className="mt-1 font-display text-xl font-bold text-primary">{user.totalAiSessions ?? 0}</p>
+            <p className="mt-1 font-display text-xl font-bold text-primary">
+              {user.totalAiSessions ?? 0}
+            </p>
           </div>
           <div className="rounded-2xl border border-border/70 bg-indigo-500/5 p-3 text-center">
             <p className="text-[11px] text-muted-foreground">Jurnal Emosi</p>
@@ -426,22 +455,24 @@ function UserProfileDetailModal({
           <div className="flex justify-between items-center">
             <span className="text-muted-foreground">Membership & Tier:</span>
             <div className="flex items-center gap-2">
-              <span className={`font-bold uppercase ${
-                getEffectiveTier(user) === "premium"
-                  ? "text-amber-600 dark:text-amber-400"
-                  : getEffectiveTier(user) === "starter"
-                  ? "text-blue-600 dark:text-blue-400"
-                  : getEffectiveTier(user) === "basic"
-                  ? "text-emerald-600 dark:text-emerald-400"
-                  : "text-muted-foreground"
-              }`}>
+              <span
+                className={`font-bold uppercase ${
+                  getEffectiveTier(user) === "premium"
+                    ? "text-amber-600 dark:text-amber-400"
+                    : getEffectiveTier(user) === "starter"
+                      ? "text-blue-600 dark:text-blue-400"
+                      : getEffectiveTier(user) === "basic"
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : "text-muted-foreground"
+                }`}
+              >
                 {getEffectiveTier(user) === "premium"
                   ? "Premium VIP"
                   : getEffectiveTier(user) === "starter"
-                  ? "Starter Plan"
-                  : getEffectiveTier(user) === "basic"
-                  ? "Basic Plan"
-                  : "Free"}
+                    ? "Starter Plan"
+                    : getEffectiveTier(user) === "basic"
+                      ? "Basic Plan"
+                      : "Free"}
               </span>
               <Button
                 size="sm"
@@ -455,7 +486,9 @@ function UserProfileDetailModal({
           </div>
           <div className="flex justify-between items-center">
             <span className="text-muted-foreground">Status Akun:</span>
-            <span className={`font-bold ${user.is_banned ? "text-destructive" : "text-emerald-600"}`}>
+            <span
+              className={`font-bold ${user.is_banned ? "text-destructive" : "text-emerald-600"}`}
+            >
               {user.is_banned ? "DIBLOKIR" : "AKTIF"}
             </span>
           </div>
@@ -499,7 +532,9 @@ function UserProfileDetailModal({
           </div>
           <div className="flex justify-between items-center border-t border-border/50 pt-2 text-[11px]">
             <span className="text-muted-foreground">User ID:</span>
-            <span className="font-mono text-[10px] text-muted-foreground select-all">{user.id}</span>
+            <span className="font-mono text-[10px] text-muted-foreground select-all">
+              {user.id}
+            </span>
           </div>
         </div>
 

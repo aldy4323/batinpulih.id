@@ -1,14 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Plus,
-  Trash2,
-  Edit3,
-  Search,
-  Youtube,
-  HardDrive,
-  FileAudio,
-} from "lucide-react";
+import { Plus, Trash2, Edit3, Search, Youtube, HardDrive, FileAudio } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -48,7 +40,10 @@ export function AudioCMSManager() {
   const query = useQuery({
     queryKey: ["admin-cms-audio"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("audio_first_aid").select("*").order("created_at", { ascending: true });
+      const { data, error } = await supabase
+        .from("audio_first_aid")
+        .select("*")
+        .order("created_at", { ascending: true });
       if (error) throw error;
       return data as AudioItem[];
     },
@@ -137,8 +132,12 @@ export function AudioCMSManager() {
 
   // Filtering
   const filteredData = query.data?.filter((item) => {
-    const matchesSearch = item.title.toLowerCase().includes(searchQuery.toLowerCase()) || item.audio_url.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCat = selectedCategoryFilter === "Semua" || item.category.toLowerCase() === selectedCategoryFilter.toLowerCase();
+    const matchesSearch =
+      item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.audio_url.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesCat =
+      selectedCategoryFilter === "Semua" ||
+      item.category.toLowerCase() === selectedCategoryFilter.toLowerCase();
     return matchesSearch && matchesCat;
   });
 
@@ -165,9 +164,7 @@ export function AudioCMSManager() {
 
       if (error) throw error;
 
-      const { data: publicUrlData } = supabase.storage
-        .from("sos_audios")
-        .getPublicUrl(filePath);
+      const { data: publicUrlData } = supabase.storage.from("sos_audios").getPublicUrl(filePath);
 
       if (publicUrlData?.publicUrl) {
         setForm((prev) => ({ ...prev, audio_url: publicUrlData.publicUrl }));
@@ -203,7 +200,9 @@ export function AudioCMSManager() {
                 key={cat}
                 onClick={() => setSelectedCategoryFilter(cat)}
                 className={`rounded-lg px-2.5 py-1 transition ${
-                  selectedCategoryFilter === cat ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
+                  selectedCategoryFilter === cat
+                    ? "bg-card text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {cat}
@@ -233,12 +232,16 @@ export function AudioCMSManager() {
           <tbody className="divide-y divide-border/60">
             {query.isLoading && (
               <tr>
-                <td colSpan={6} className="py-8 text-center text-muted-foreground">Memuat daftar audio SOS…</td>
+                <td colSpan={6} className="py-8 text-center text-muted-foreground">
+                  Memuat daftar audio SOS…
+                </td>
               </tr>
             )}
             {filteredData?.length === 0 && !query.isLoading && (
               <tr>
-                <td colSpan={6} className="py-8 text-center text-muted-foreground">Tidak ada trek audio SOS yang cocok.</td>
+                <td colSpan={6} className="py-8 text-center text-muted-foreground">
+                  Tidak ada trek audio SOS yang cocok.
+                </td>
               </tr>
             )}
             {filteredData?.map((a) => {
@@ -275,7 +278,10 @@ export function AudioCMSManager() {
                           <FileAudio className="h-3 w-3" /> Direct
                         </span>
                       )}
-                      <span className="truncate text-muted-foreground text-[11px]" title={a.audio_url}>
+                      <span
+                        className="truncate text-muted-foreground text-[11px]"
+                        title={a.audio_url}
+                      >
                         {a.audio_url}
                       </span>
                     </div>
@@ -285,10 +291,22 @@ export function AudioCMSManager() {
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-1">
-                      <Button size="sm" variant="ghost" onClick={() => openEditModal(a)} className="h-8 w-8 rounded-full p-0" title="Edit Audio">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => openEditModal(a)}
+                        className="h-8 w-8 rounded-full p-0"
+                        title="Edit Audio"
+                      >
                         <Edit3 className="h-4 w-4 text-muted-foreground hover:text-foreground" />
                       </Button>
-                      <Button size="sm" variant="ghost" onClick={() => setDeleteConfirmId(a.id)} className="h-8 w-8 rounded-full p-0 text-destructive hover:bg-destructive/10 hover:text-destructive" title="Hapus Audio">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setDeleteConfirmId(a.id)}
+                        className="h-8 w-8 rounded-full p-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        title="Hapus Audio"
+                      >
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
@@ -311,14 +329,21 @@ export function AudioCMSManager() {
             <div className="mt-4 space-y-3 text-xs">
               <div className="space-y-1">
                 <label className="font-semibold">Judul Audio SOS:</label>
-                <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Contoh: Menenangkan Detak Jantung" className="rounded-xl" />
+                <Input
+                  value={form.title}
+                  onChange={(e) => setForm({ ...form, title: e.target.value })}
+                  placeholder="Contoh: Menenangkan Detak Jantung"
+                  className="rounded-xl"
+                />
               </div>
 
               <div className="space-y-1">
                 <label className="font-semibold">Kategori Emosi:</label>
                 <select
                   value={form.category}
-                  onChange={(e) => setForm({ ...form, category: e.target.value as "Cemas" | "Marah" | "Sedih" })}
+                  onChange={(e) =>
+                    setForm({ ...form, category: e.target.value as "Cemas" | "Marah" | "Sedih" })
+                  }
                   className="w-full rounded-xl border border-border bg-background p-2.5 text-xs text-foreground focus:ring-2 focus:ring-primary"
                 >
                   <option value="Cemas">Cemas (Anxiety / Panic)</option>
@@ -328,7 +353,9 @@ export function AudioCMSManager() {
               </div>
 
               <div className="space-y-1">
-                <label className="font-semibold">Unggah File MP3 / WAV ke Storage (Rekomendasi):</label>
+                <label className="font-semibold">
+                  Unggah File MP3 / WAV ke Storage (Rekomendasi):
+                </label>
                 <div className="flex items-center gap-2">
                   <Input
                     type="file"
@@ -341,7 +368,9 @@ export function AudioCMSManager() {
               </div>
 
               <div className="space-y-1">
-                <label className="font-semibold">Atau Audio URL (Direct MP3, Supabase, atau YouTube):</label>
+                <label className="font-semibold">
+                  Atau Audio URL (Direct MP3, Supabase, atau YouTube):
+                </label>
                 <Input
                   value={form.audio_url}
                   onChange={(e) => setForm({ ...form, audio_url: e.target.value })}
@@ -349,14 +378,17 @@ export function AudioCMSManager() {
                   className="rounded-xl"
                 />
                 <p className="text-[10px] text-muted-foreground leading-tight">
-                  💡 Menggunakan file MP3 langsung atau Supabase Storage akan memutar audio 100% native tanpa frame.
+                  💡 Menggunakan file MP3 langsung atau Supabase Storage akan memutar audio 100%
+                  native tanpa frame.
                 </p>
               </div>
 
               {/* Live Preview Player */}
               {form.audio_url.trim() && (
                 <div className="rounded-2xl border border-border/80 bg-muted/30 p-3 space-y-1.5">
-                  <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Preview Player:</span>
+                  <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+                    Preview Player:
+                  </span>
                   <AudioPlayer src={form.audio_url} title={form.title || "Preview Audio"} compact />
                 </div>
               )}
@@ -364,17 +396,31 @@ export function AudioCMSManager() {
               <div className="space-y-1">
                 <label className="font-semibold">Durasi (Detik):</label>
                 <div className="flex items-center gap-2">
-                  <Input type="number" value={form.duration_seconds} onChange={(e) => setForm({ ...form, duration_seconds: Number(e.target.value) })} className="rounded-xl" />
+                  <Input
+                    type="number"
+                    value={form.duration_seconds}
+                    onChange={(e) => setForm({ ...form, duration_seconds: Number(e.target.value) })}
+                    className="rounded-xl"
+                  />
                   <span className="text-[11px] text-muted-foreground shrink-0 font-medium">
-                    = {Math.floor((form.duration_seconds || 0) / 60)}m {(form.duration_seconds || 0) % 60}s
+                    = {Math.floor((form.duration_seconds || 0) / 60)}m{" "}
+                    {(form.duration_seconds || 0) % 60}s
                   </span>
                 </div>
               </div>
             </div>
 
             <div className="mt-6 flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setModalOpen(false)} className="rounded-full">Batal</Button>
-              <Button onClick={saveAudio} disabled={isUploading} className="rounded-full">Simpan Audio</Button>
+              <Button
+                variant="outline"
+                onClick={() => setModalOpen(false)}
+                className="rounded-full"
+              >
+                Batal
+              </Button>
+              <Button onClick={saveAudio} disabled={isUploading} className="rounded-full">
+                Simpan Audio
+              </Button>
             </div>
           </div>
         </div>
@@ -385,10 +431,24 @@ export function AudioCMSManager() {
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm">
           <div className="w-full max-w-sm rounded-3xl border border-border bg-card p-6 text-center shadow-2xl">
             <h3 className="font-display font-bold text-foreground">Hapus Audio SOS Ini?</h3>
-            <p className="mt-1 text-xs text-muted-foreground">Tindakan ini tidak dapat dibatalkan dan audio akan hilang dari halaman SOS pengguna.</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Tindakan ini tidak dapat dibatalkan dan audio akan hilang dari halaman SOS pengguna.
+            </p>
             <div className="mt-5 flex justify-center gap-2">
-              <Button variant="outline" onClick={() => setDeleteConfirmId(null)} className="rounded-full">Batal</Button>
-              <Button variant="destructive" onClick={() => deleteAudio(deleteConfirmId)} className="rounded-full">Ya, Hapus</Button>
+              <Button
+                variant="outline"
+                onClick={() => setDeleteConfirmId(null)}
+                className="rounded-full"
+              >
+                Batal
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={() => deleteAudio(deleteConfirmId)}
+                className="rounded-full"
+              >
+                Ya, Hapus
+              </Button>
             </div>
           </div>
         </div>

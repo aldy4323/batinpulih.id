@@ -3,7 +3,12 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { createMayarTransaction, formatRupiah, validateAndCompleteMayarTransaction, notifyPaymentSuccessOnce } from "@/lib/mayar";
+import {
+  createMayarTransaction,
+  formatRupiah,
+  validateAndCompleteMayarTransaction,
+  notifyPaymentSuccessOnce,
+} from "@/lib/mayar";
 import { fetchMergedMembershipPlans, useMembershipPlansRealtime } from "@/lib/membershipPlans";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -28,10 +33,17 @@ export const Route = createFileRoute("/_authenticated/upgrade")({
   head: () => ({
     meta: [
       { title: "Upgrade Membership Premium — batinpulih.id" },
-      { name: "description", content: "Pilih paket pemulihan emosional terbaik untuk akses konsultasi AI 24/7 tanpa batas, modul audio First Aid, dan komunitas privat." },
+      {
+        name: "description",
+        content:
+          "Pilih paket pemulihan emosional terbaik untuk akses konsultasi AI 24/7 tanpa batas, modul audio First Aid, dan komunitas privat.",
+      },
       { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "Upgrade Membership Premium — batinpulih.id" },
-      { property: "og:description", content: "Buka akses penuh fitur pemulihan emosional dan pendampingan AI tanpa batas." },
+      {
+        property: "og:description",
+        content: "Buka akses penuh fitur pemulihan emosional dan pendampingan AI tanpa batas.",
+      },
     ],
   }),
   component: UpgradePage,
@@ -76,9 +88,7 @@ const PLANS = [
       "Akses Komunitas Dinding Dukungan Privat",
       "Dukungan Penenangan SOS Darurat 24/7",
     ],
-    notIncluded: [
-      "Prioritas Utama Respons AI VIP",
-    ],
+    notIncluded: ["Prioritas Utama Respons AI VIP"],
   },
   {
     id: "premium",
@@ -154,7 +164,8 @@ function UpgradePage() {
         if (localTxStr) {
           const parsed = JSON.parse(localTxStr);
           const found = parsed.find(
-            (t: any) => t.user_id === user.id && t.item_type === "membership" && t.status === "pending"
+            (t: any) =>
+              t.user_id === user.id && t.item_type === "membership" && t.status === "pending",
           );
           if (found) return found;
         }
@@ -187,7 +198,9 @@ function UpgradePage() {
           price: p.price,
           originalPrice: p.original_price || (p.price > 0 ? Math.round(p.price * 1.5) : 0),
           duration: `${p.duration_days} Hari`,
-          badge: p.badge || (p.is_popular ? "Paling Populer" : p.is_free_trial ? "Free Trial" : undefined),
+          badge:
+            p.badge ||
+            (p.is_popular ? "Paling Populer" : p.is_free_trial ? "Free Trial" : undefined),
           popular: Boolean(p.is_popular),
           icon: iconMap[p.id.toLowerCase()] || Sparkles,
           description: `Pendampingan penuh Batin Pulih masa aktif ${p.duration_days} hari.`,
@@ -231,13 +244,15 @@ function UpgradePage() {
       if (updated && updated.status === "paid") {
         notifyPaymentSuccessOnce(
           updated.id || txId,
-          "🎉 Pembayaran Berhasil Terkonfirmasi! Status membership kamu telah aktif."
+          "🎉 Pembayaran Berhasil Terkonfirmasi! Status membership kamu telah aktif.",
         );
         await refresh();
         qc.invalidateQueries({ queryKey: ["user-pending-upgrade", user?.id] });
         qc.invalidateQueries({ queryKey: ["user-combined-history", user?.id] });
       } else {
-        toast.info("Pembayaran belum terkonfirmasi Lunas dari Mayar.id. Jika sudah membayar, mohon tunggu beberapa saat.");
+        toast.info(
+          "Pembayaran belum terkonfirmasi Lunas dari Mayar.id. Jika sudah membayar, mohon tunggu beberapa saat.",
+        );
       }
     } catch (e) {
       console.error(e);
@@ -277,8 +292,10 @@ function UpgradePage() {
                 Kamu memiliki transaksi upgrade membership yang sedang menunggu pembayaran
               </h2>
               <p className="text-xs text-muted-foreground">
-                Paket: <strong className="text-foreground uppercase">{pendingTx.reference_id}</strong> — Total:{" "}
-                <strong className="text-foreground">{formatRupiah(pendingTx.amount)}</strong>.
+                Paket:{" "}
+                <strong className="text-foreground uppercase">{pendingTx.reference_id}</strong> —
+                Total: <strong className="text-foreground">{formatRupiah(pendingTx.amount)}</strong>
+                .
               </p>
             </div>
 
@@ -322,7 +339,7 @@ function UpgradePage() {
       )}
 
       {/* Hero Section */}
-      <section 
+      <section
         className="relative overflow-hidden rounded-3xl p-6 sm:p-10 text-white shadow-2xl border border-emerald-500/40"
         style={{
           backgroundColor: "#064e3b",
@@ -343,7 +360,8 @@ function UpgradePage() {
           </h1>
 
           <p className="text-sm sm:text-base text-emerald-50/95 leading-relaxed font-normal drop-shadow-xs">
-            Dapatkan pendampingan Konsultasi AI 24/7 tanpa batas harian, modul audio First Aid relaksasi, dan ruang komunitas privat yang aman.
+            Dapatkan pendampingan Konsultasi AI 24/7 tanpa batas harian, modul audio First Aid
+            relaksasi, dan ruang komunitas privat yang aman.
           </p>
 
           <div className="pt-2 flex flex-wrap items-center gap-2.5 text-xs font-semibold">
@@ -351,7 +369,8 @@ function UpgradePage() {
               <CheckCircle2 className="h-4 w-4 text-emerald-300 shrink-0" /> Akses Langsung Aktif
             </span>
             <span className="flex items-center gap-2 bg-emerald-900/60 backdrop-blur-md px-3 py-1.5 rounded-xl border border-emerald-400/30 text-emerald-100 shadow-xs">
-              <CheckCircle2 className="h-4 w-4 text-emerald-300 shrink-0" /> Transaksi Aman via Mayar.id
+              <CheckCircle2 className="h-4 w-4 text-emerald-300 shrink-0" /> Transaksi Aman via
+              Mayar.id
             </span>
             <span className="flex items-center gap-2 bg-emerald-900/60 backdrop-blur-md px-3 py-1.5 rounded-xl border border-emerald-400/30 text-emerald-100 shadow-xs">
               <CheckCircle2 className="h-4 w-4 text-emerald-300 shrink-0" /> Kerahasiaan Terjamin
@@ -375,7 +394,9 @@ function UpgradePage() {
             return (
               <div className="rounded-3xl border border-dashed border-border/80 bg-card p-10 text-center space-y-2 max-w-md mx-auto my-6">
                 <p className="font-bold text-foreground text-base">Belum Ada Paket Aktif</p>
-                <p className="text-xs text-muted-foreground">Saat ini belum ada tier membership publik yang tersedia.</p>
+                <p className="text-xs text-muted-foreground">
+                  Saat ini belum ada tier membership publik yang tersedia.
+                </p>
               </div>
             );
           }
@@ -384,12 +405,12 @@ function UpgradePage() {
             planCount === 1
               ? "grid grid-cols-1 max-w-md mx-auto gap-6 pt-4"
               : planCount === 2
-              ? "grid grid-cols-1 md:grid-cols-2 max-w-3xl mx-auto gap-6 pt-4"
-              : planCount === 3
-              ? "grid grid-cols-1 md:grid-cols-3 max-w-5xl mx-auto gap-6 pt-4"
-              : planCount === 4
-              ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 max-w-6xl mx-auto gap-6 pt-4"
-              : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 max-w-7xl mx-auto gap-6 pt-4";
+                ? "grid grid-cols-1 md:grid-cols-2 max-w-3xl mx-auto gap-6 pt-4"
+                : planCount === 3
+                  ? "grid grid-cols-1 md:grid-cols-3 max-w-5xl mx-auto gap-6 pt-4"
+                  : planCount === 4
+                    ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 max-w-6xl mx-auto gap-6 pt-4"
+                    : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 max-w-7xl mx-auto gap-6 pt-4";
 
           return (
             <div className={gridLayoutClass}>
@@ -406,8 +427,8 @@ function UpgradePage() {
                       plan.popular
                         ? "border-emerald-500 bg-gradient-to-b from-emerald-500/10 via-card to-card shadow-xl ring-2 ring-emerald-500/30 scale-[1.01]"
                         : isSelected
-                        ? "border-primary bg-card shadow-lg ring-1 ring-primary/40"
-                        : "border-border/80 bg-card hover:border-emerald-500/40 hover:shadow-md"
+                          ? "border-primary bg-card shadow-lg ring-1 ring-primary/40"
+                          : "border-border/80 bg-card hover:border-emerald-500/40 hover:shadow-md"
                     }`}
                   >
                     {/* Badge Header */}
@@ -450,7 +471,9 @@ function UpgradePage() {
                           <span className="font-display text-2xl sm:text-3xl font-black text-foreground tracking-tight">
                             {formatRupiah(plan.price)}
                           </span>
-                          <span className="text-xs text-muted-foreground font-semibold">/ {plan.duration}</span>
+                          <span className="text-xs text-muted-foreground font-semibold">
+                            / {plan.duration}
+                          </span>
                         </div>
                       </div>
 
@@ -521,14 +544,20 @@ function UpgradePage() {
               <tr className="border-b border-border/70 text-muted-foreground">
                 <th className="py-3 px-2 font-semibold">Fitur & Layanan</th>
                 <th className="py-3 px-2 font-semibold text-center w-28">Gratis</th>
-                <th className="py-3 px-2 font-semibold text-center w-36 text-primary font-bold">Premium VIP</th>
+                <th className="py-3 px-2 font-semibold text-center w-36 text-primary font-bold">
+                  Premium VIP
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/40">
               <tr>
                 <td className="py-3 px-2 font-medium">Konsultasi AI Life Coach & Psikolog</td>
-                <td className="py-3 px-2 text-center text-muted-foreground">1 Sesi / Hari (30 Min)</td>
-                <td className="py-3 px-2 text-center font-bold text-primary">Hingga 20 Sesi / Hari (60 Min)</td>
+                <td className="py-3 px-2 text-center text-muted-foreground">
+                  1 Sesi / Hari (30 Min)
+                </td>
+                <td className="py-3 px-2 text-center font-bold text-primary">
+                  Hingga 20 Sesi / Hari (60 Min)
+                </td>
               </tr>
               <tr>
                 <td className="py-3 px-2 font-medium">Modul Audio First Aid Relaksasi</td>
@@ -542,8 +571,12 @@ function UpgradePage() {
               </tr>
               <tr>
                 <td className="py-3 px-2 font-medium">Komunitas Dinding Dukungan</td>
-                <td className="py-3 px-2 text-center text-muted-foreground">Akses Penuh (Post, Komen & Peluk)</td>
-                <td className="py-3 px-2 text-center font-bold text-primary">Prioritas Balasan Konselor 🛡️</td>
+                <td className="py-3 px-2 text-center text-muted-foreground">
+                  Akses Penuh (Post, Komen & Peluk)
+                </td>
+                <td className="py-3 px-2 text-center font-bold text-primary">
+                  Prioritas Balasan Konselor 🛡️
+                </td>
               </tr>
               <tr>
                 <td className="py-3 px-2 font-medium">Kecepatan Respons AI Psikolog</td>
@@ -564,7 +597,10 @@ function UpgradePage() {
 
         <div className="grid gap-4 sm:grid-cols-2 text-xs">
           {FAQS.map((faq, idx) => (
-            <div key={idx} className="rounded-2xl bg-muted/40 p-4 space-y-1.5 border border-border/40">
+            <div
+              key={idx}
+              className="rounded-2xl bg-muted/40 p-4 space-y-1.5 border border-border/40"
+            >
               <p className="font-bold text-foreground">{faq.q}</p>
               <p className="text-muted-foreground leading-relaxed">{faq.a}</p>
             </div>
@@ -575,7 +611,8 @@ function UpgradePage() {
       {/* Need Help Footer Banner */}
       <div className="rounded-3xl bg-muted/60 p-6 text-center space-y-2">
         <p className="text-xs text-muted-foreground">
-          Butuh bantuan mengenai transaksi atau punya pertanyaan? Hubungi tim support Batin Pulih kapan saja.
+          Butuh bantuan mengenai transaksi atau punya pertanyaan? Hubungi tim support Batin Pulih
+          kapan saja.
         </p>
         <Link to="/app" className="inline-block text-xs font-bold text-primary hover:underline">
           Kembali ke Beranda →

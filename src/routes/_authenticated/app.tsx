@@ -1,11 +1,29 @@
 import { useState, useEffect } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { LifeBuoy, NotebookPen, TrendingUp, Sparkles, Users, MessageCircleHeart, HeartHandshake, Settings, Compass, Crown, Zap, ArrowRight, Clock } from "lucide-react";
+import {
+  LifeBuoy,
+  NotebookPen,
+  TrendingUp,
+  Sparkles,
+  Users,
+  MessageCircleHeart,
+  HeartHandshake,
+  Settings,
+  Compass,
+  Crown,
+  Zap,
+  ArrowRight,
+  Clock,
+} from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { validateAndCompleteMayarTransaction, syncLatestUserMembership, notifyPaymentSuccessOnce } from "@/lib/mayar";
+import {
+  validateAndCompleteMayarTransaction,
+  syncLatestUserMembership,
+  notifyPaymentSuccessOnce,
+} from "@/lib/mayar";
 import { setActiveSessionId } from "@/lib/ai-session-store";
 import { CommunityNotificationsSection } from "@/components/app/CommunityNotificationsSection";
 import { ConsultationBookingNotificationSection } from "@/components/app/ConsultationBookingNotificationSection";
@@ -15,7 +33,10 @@ export const Route = createFileRoute("/_authenticated/app")({
   head: () => ({
     meta: [
       { title: "Beranda Pemulihan — batinpulih.id" },
-      { name: "description", content: "Dashboard harian: SOS penenangan, jurnal emosi, dan progres pemulihanmu." },
+      {
+        name: "description",
+        content: "Dashboard harian: SOS penenangan, jurnal emosi, dan progres pemulihanmu.",
+      },
       { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "Beranda Pemulihan — batinpulih.id" },
       { property: "og:description", content: "Dashboard harian pemulihan emosional kamu." },
@@ -46,14 +67,14 @@ function Dashboard() {
             // Booking konsultasi privat 1-on-1 berhasil dibayar
             notifyPaymentSuccessOnce(
               updatedTx.id || txId,
-              "✅ Pembayaran Konsultasi Privat berhasil! Tim Batin Pulih akan menghubungi kamu via WhatsApp."
+              "✅ Pembayaran Konsultasi Privat berhasil! Tim Batin Pulih akan menghubungi kamu via WhatsApp.",
             );
           } else {
             // Membership upgrade
             setJustUpgraded(updatedTx.reference_id || "VIP");
             notifyPaymentSuccessOnce(
               updatedTx.id || txId,
-              "🎉 Pembayaran Berhasil Terkonfirmasi! Status membership kamu telah aktif."
+              "🎉 Pembayaran Berhasil Terkonfirmasi! Status membership kamu telah aktif.",
             );
           }
         }
@@ -129,8 +150,17 @@ function Dashboard() {
                   🎉 Upgrade Membership Berhasil!
                 </h2>
                 <p className="text-xs text-emerald-100 leading-relaxed">
-                  Selamat! Paket keanggotaan <strong className="uppercase text-amber-300 font-extrabold">{justUpgraded}</strong> kamu telah aktif.
-                  {expiresDateStr && <> Masa berlaku hingga <strong className="text-white">{expiresDateStr}</strong>.</>}
+                  Selamat! Paket keanggotaan{" "}
+                  <strong className="uppercase text-amber-300 font-extrabold">
+                    {justUpgraded}
+                  </strong>{" "}
+                  kamu telah aktif.
+                  {expiresDateStr && (
+                    <>
+                      {" "}
+                      Masa berlaku hingga <strong className="text-white">{expiresDateStr}</strong>.
+                    </>
+                  )}
                 </p>
               </div>
             </div>
@@ -159,8 +189,11 @@ function Dashboard() {
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed mt-1">
-                  Masa berlaku Paket Membership <strong className="text-foreground uppercase">{tierPlan}</strong> kamu akan berakhir pada{" "}
-                  <strong className="text-foreground">{expiresDateStr}</strong>. Perpanjang keanggotaan kamu sekarang agar sesi Konsultasi AI 24/7 & modul audio relaksasi tetap aktif tanpa hambatan!
+                  Masa berlaku Paket Membership{" "}
+                  <strong className="text-foreground uppercase">{tierPlan}</strong> kamu akan
+                  berakhir pada <strong className="text-foreground">{expiresDateStr}</strong>.
+                  Perpanjang keanggotaan kamu sekarang agar sesi Konsultasi AI 24/7 & modul audio
+                  relaksasi tetap aktif tanpa hambatan!
                 </p>
               </div>
             </div>
@@ -186,22 +219,23 @@ function Dashboard() {
                 isPaid: true,
               }
             : rawTier === "basic"
-            ? {
-                label: "Paket Basic",
-                description: "Akses modul pemulihan harian & fitur pendampingan.",
-                isPaid: true,
-              }
-            : rawTier === "premium" || rawTier === "vip"
-            ? {
-                label: "Paket Pemulihan VIP",
-                description: "Akses penuh tanpa batas seluruh fitur, audio, & Konsultasi AI 24/7.",
-                isPaid: true,
-              }
-            : {
-                label: "Paket Gratis",
-                description: "Akses fitur dasar & panduan emosional harian.",
-                isPaid: false,
-              };
+              ? {
+                  label: "Paket Basic",
+                  description: "Akses modul pemulihan harian & fitur pendampingan.",
+                  isPaid: true,
+                }
+              : rawTier === "premium" || rawTier === "vip"
+                ? {
+                    label: "Paket Pemulihan VIP",
+                    description:
+                      "Akses penuh tanpa batas seluruh fitur, audio, & Konsultasi AI 24/7.",
+                    isPaid: true,
+                  }
+                : {
+                    label: "Paket Gratis",
+                    description: "Akses fitur dasar & panduan emosional harian.",
+                    isPaid: false,
+                  };
 
         return (
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 rounded-3xl border border-emerald-500/20 bg-emerald-500/5 p-4 sm:p-4.5 shadow-xs transition-all hover:border-emerald-500/30">
@@ -212,14 +246,19 @@ function Dashboard() {
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2 flex-wrap">
                   <h2 className="font-display text-sm font-bold text-foreground">
-                    Membership: <span className="text-emerald-600 dark:text-emerald-400">{tierInfo.label}</span>
+                    Membership:{" "}
+                    <span className="text-emerald-600 dark:text-emerald-400">{tierInfo.label}</span>
                   </h2>
-                  <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold border ${
-                    tierInfo.isPaid && isPremium
-                      ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
-                      : "bg-muted text-muted-foreground border-border"
-                  }`}>
-                    {tierInfo.isPaid && isPremium && <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />}
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold border ${
+                      tierInfo.isPaid && isPremium
+                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
+                        : "bg-muted text-muted-foreground border-border"
+                    }`}
+                  >
+                    {tierInfo.isPaid && isPremium && (
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    )}
                     {tierInfo.isPaid && isPremium ? "Aktif" : "Gratis"}
                   </span>
                 </div>
@@ -228,7 +267,9 @@ function Dashboard() {
                   {isPremium && expiresDateStr && (
                     <span className="block mt-0.5 font-medium text-foreground">
                       📅 Masa berlaku hingga: <strong>{expiresDateStr}</strong>
-                      {daysRemaining !== null && daysRemaining > 0 && ` (Sisa ${daysRemaining} hari)`}
+                      {daysRemaining !== null &&
+                        daysRemaining > 0 &&
+                        ` (Sisa ${daysRemaining} hari)`}
                     </span>
                   )}
                 </p>
@@ -239,7 +280,13 @@ function Dashboard() {
               to="/upgrade"
               className="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground transition hover:bg-accent active:scale-95 cursor-pointer shadow-xs"
             >
-              <span>{isNearExpiry ? "Perpanjang Membership" : tierInfo.isPaid ? "Detail Paket" : "Lihat Opsi Paket"}</span>
+              <span>
+                {isNearExpiry
+                  ? "Perpanjang Membership"
+                  : tierInfo.isPaid
+                    ? "Detail Paket"
+                    : "Lihat Opsi Paket"}
+              </span>
               <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
             </Link>
           </div>
@@ -261,7 +308,9 @@ function Dashboard() {
             <LifeBuoy className="h-6 w-6" />
           </span>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest opacity-90">Darurat 24/7</p>
+            <p className="text-xs font-semibold uppercase tracking-widest opacity-90">
+              Darurat 24/7
+            </p>
             <p className="font-display text-xl font-bold">Tombol SOS Penenangan</p>
             <p className="mt-1 text-sm opacity-90">Sedang panik atau sesak? Tekan ini sekarang.</p>
           </div>
@@ -270,12 +319,29 @@ function Dashboard() {
 
       {/* Primary Tools Grid */}
       <div className="grid grid-cols-2 gap-3">
-        <Tile to="/discovery" icon={Compass} title="Penemuan Materi" desc="3 Cara Temukan Panduan" badge="Finder" />
-        <Tile to="/konsultasi-ai" icon={HeartHandshake} title="Konsultasi AI" desc="Life Coach & Psikolog 24/7" badge="R.A.S.A" />
+        <Tile
+          to="/discovery"
+          icon={Compass}
+          title="Penemuan Materi"
+          desc="3 Cara Temukan Panduan"
+          badge="Finder"
+        />
+        <Tile
+          to="/konsultasi-ai"
+          icon={HeartHandshake}
+          title="Konsultasi AI"
+          desc="Life Coach & Psikolog 24/7"
+          badge="R.A.S.A"
+        />
         <Tile to="/jurnal" icon={NotebookPen} title="Tulis Jurnal" desc="Panduan R.A.S.A" />
         <Tile to="/healing" icon={Sparkles} title="Healing Path" desc="7 hari pemulihan" />
         <Tile to="/progres" icon={TrendingUp} title="Progres" desc="Tren mood 30 hari" />
-        <Tile to="/mentoring" icon={MessageCircleHeart} title="Konsultasi 1-on-1" desc="Pendampingan privat" />
+        <Tile
+          to="/mentoring"
+          icon={MessageCircleHeart}
+          title="Konsultasi 1-on-1"
+          desc="Pendampingan privat"
+        />
         <Tile to="/komunitas" icon={Users} title="Komunitas" desc="Dinding dukungan anonim" />
         <Tile to="/pengaturan" icon={Settings} title="Pengaturan" desc="PIN & akun" />
       </div>
@@ -303,9 +369,10 @@ function Dashboard() {
                   const payload = JSON.parse(e.journal_response);
                   if (payload.sessionId) sessionId = payload.sessionId;
                   if (payload.userMessage) {
-                    const msgSnippet = payload.userMessage.length > 30 
-                      ? payload.userMessage.slice(0, 30) + "..." 
-                      : payload.userMessage;
+                    const msgSnippet =
+                      payload.userMessage.length > 30
+                        ? payload.userMessage.slice(0, 30) + "..."
+                        : payload.userMessage;
                     aiTitle = `Konsultasi AI — ${msgSnippet}`;
                   }
                 } catch {
@@ -350,7 +417,10 @@ function Dashboard() {
                       </span>
                     )}
                     <span>
-                      {new Date(e.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}
+                      {new Date(e.created_at).toLocaleDateString("id-ID", {
+                        day: "numeric",
+                        month: "short",
+                      })}
                     </span>
                   </div>
                 </li>
@@ -418,4 +488,3 @@ function Tile({
     </Link>
   );
 }
-

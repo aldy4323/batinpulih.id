@@ -51,7 +51,10 @@ export function BreathingWidget() {
     if (!soundEnabled) return;
     try {
       if (!audioCtxRef.current) {
-        audioCtxRef.current = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+        audioCtxRef.current = new (
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+        )();
       }
       const ctx = audioCtxRef.current;
       if (ctx.state === "suspended") {
@@ -135,7 +138,11 @@ export function BreathingWidget() {
               title={soundEnabled ? "Matikan Nada Penenang" : "Aktifkan Nada Penenang"}
               className="grid h-8 w-8 place-items-center rounded-full border border-border bg-background text-muted-foreground transition hover:text-foreground"
             >
-              {soundEnabled ? <Volume2 className="h-4 w-4 text-primary" /> : <VolumeX className="h-4 w-4" />}
+              {soundEnabled ? (
+                <Volume2 className="h-4 w-4 text-primary" />
+              ) : (
+                <VolumeX className="h-4 w-4" />
+              )}
             </button>
             <span className="rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
               Siklus: {cycles}
@@ -199,9 +206,7 @@ export function BreathingWidget() {
           </div>
         </div>
 
-        <p className="mt-3 text-center text-xs font-medium text-muted-foreground">
-          {phase.desc}
-        </p>
+        <p className="mt-3 text-center text-xs font-medium text-muted-foreground">{phase.desc}</p>
 
         <div className="mt-6 flex items-center justify-center gap-3">
           <button
@@ -227,4 +232,3 @@ export function BreathingWidget() {
     </div>
   );
 }
-

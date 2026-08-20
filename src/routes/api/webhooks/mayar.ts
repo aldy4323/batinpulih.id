@@ -10,7 +10,9 @@ export const Route = createFileRoute("/api/webhooks/mayar")({
 });
 
 export const processMayarWebhookServerFn = createServerFn({ method: "POST" })
-  .validator((data: { payload: any; secretToken?: string; headers?: Record<string, string> }) => data)
+  .validator(
+    (data: { payload: any; secretToken?: string; headers?: Record<string, string> }) => data,
+  )
   .handler(async ({ data }) => {
     return await handleMayarWebhookPayload(data.payload, {
       headers: data.headers,
@@ -20,7 +22,7 @@ export const processMayarWebhookServerFn = createServerFn({ method: "POST" })
 
 export async function handleMayarWebhookPayload(
   payload: any,
-  options?: { headers?: Record<string, string>; secretToken?: string }
+  options?: { headers?: Record<string, string>; secretToken?: string },
 ) {
   if (!payload) return { success: false, message: "Empty payload" };
 
@@ -32,9 +34,12 @@ export async function handleMayarWebhookPayload(
       : import.meta.env.MAYAR_WEBHOOK_SECRET || import.meta.env.VITE_MAYAR_API_KEY);
 
   if (expectedSecret && expectedSecret.trim().length > 0) {
-    const authHeader = options?.headers?.["authorization"] || options?.headers?.["Authorization"] || "";
-    const signatureHeader = options?.headers?.["x-mayar-signature"] || options?.headers?.["X-Mayar-Signature"] || "";
-    const tokenHeader = options?.headers?.["x-webhook-token"] || options?.headers?.["X-Webhook-Token"] || "";
+    const authHeader =
+      options?.headers?.["authorization"] || options?.headers?.["Authorization"] || "";
+    const signatureHeader =
+      options?.headers?.["x-mayar-signature"] || options?.headers?.["X-Mayar-Signature"] || "";
+    const tokenHeader =
+      options?.headers?.["x-webhook-token"] || options?.headers?.["X-Webhook-Token"] || "";
     const queryOrBodySecret = payload.secret || payload.token || payload.webhook_secret || "";
 
     const isVerified =
@@ -45,7 +50,9 @@ export async function handleMayarWebhookPayload(
       options?.secretToken === expectedSecret;
 
     if (!isVerified) {
-      console.warn("[Mayar Webhook] Security Alert: Webhook request failed HMAC/Secret verification");
+      console.warn(
+        "[Mayar Webhook] Security Alert: Webhook request failed HMAC/Secret verification",
+      );
       return { success: false, error: "Unauthorized: Invalid webhook signature or token" };
     }
   }
@@ -70,9 +77,16 @@ export async function handleMayarWebhookPayload(
     eventStr.includes("transaction.success");
 
   const isPaidStatus =
-    ["paid", "success", "successful", "settlement", "completed", "lunas", "done", "closed"].includes(
-      statusStr
-    ) || Boolean(payload.data?.isPaid || payload.data?.paid);
+    [
+      "paid",
+      "success",
+      "successful",
+      "settlement",
+      "completed",
+      "lunas",
+      "done",
+      "closed",
+    ].includes(statusStr) || Boolean(payload.data?.isPaid || payload.data?.paid);
 
   const isPaid = isPaidEvent || isPaidStatus;
 
@@ -110,4 +124,3 @@ export async function handleMayarWebhookPayload(
 
   return { success: true };
 }
-

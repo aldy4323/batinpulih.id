@@ -4,17 +4,29 @@ import { useEffect } from "react";
 import { MessageCircleHeart, CheckCircle2, Phone, Video, Clock, Lock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { formatRupiah, validateAndCompleteMayarTransaction, syncLatestUserMembership, notifyPaymentSuccessOnce } from "@/lib/mayar";
+import {
+  formatRupiah,
+  validateAndCompleteMayarTransaction,
+  syncLatestUserMembership,
+  notifyPaymentSuccessOnce,
+} from "@/lib/mayar";
 import { useAuth } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/_authenticated/mentoring")({
   head: () => ({
     meta: [
       { title: "Private 1-on-1 Konsultasi — batinpulih.id" },
-      { name: "description", content: "Pendampingan privat 1-on-1 bersama Certified Coach & Clinical Hypnotherapist Batin Pulih." },
+      {
+        name: "description",
+        content:
+          "Pendampingan privat 1-on-1 bersama Certified Coach & Clinical Hypnotherapist Batin Pulih.",
+      },
       { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "Private 1-on-1 Konsultasi — batinpulih.id" },
-      { property: "og:description", content: "Pendampingan privat untuk pemulihan yang lebih dalam." },
+      {
+        property: "og:description",
+        content: "Pendampingan privat untuk pemulihan yang lebih dalam.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -91,7 +103,7 @@ export function MentoringPage() {
         if (updatedTx) {
           notifyPaymentSuccessOnce(
             updatedTx.id || txId,
-            "✅ Pembayaran Konsultasi Privat Berhasil! Status otomatis terverifikasi PAID / LUNAS. Tim Batin Pulih akan segera menghubungi kamu via WhatsApp."
+            "✅ Pembayaran Konsultasi Privat Berhasil! Status otomatis terverifikasi PAID / LUNAS. Tim Batin Pulih akan segera menghubungi kamu via WhatsApp.",
           );
           qc.invalidateQueries({ queryKey: ["my-consultation-bookings"] });
           qc.invalidateQueries({ queryKey: ["user-combined-history", user.id] });
@@ -113,7 +125,7 @@ export function MentoringPage() {
   useEffect(() => {
     const handler = () => void qc.invalidateQueries({ queryKey: ["consultation-programs"] });
     window.addEventListener("batin_pulih_programs_updated", handler);
-    
+
     // Supabase Realtime subscription
     const channel = supabase
       .channel("public:consultation_programs_mentoring")
@@ -122,7 +134,7 @@ export function MentoringPage() {
         { event: "*", schema: "public", table: "consultation_programs" },
         () => {
           qc.invalidateQueries({ queryKey: ["consultation-programs"] });
-        }
+        },
       )
       .subscribe();
 
@@ -161,8 +173,13 @@ export function MentoringPage() {
         }
       }
 
-      const finalProgs = (remoteData && remoteData.length > 0) ? remoteData : (localList.length > 0 ? localList : [...DEFAULT_PROGRAMS]);
-      
+      const finalProgs =
+        remoteData && remoteData.length > 0
+          ? remoteData
+          : localList.length > 0
+            ? localList
+            : [...DEFAULT_PROGRAMS];
+
       if (typeof window !== "undefined" && remoteData) {
         localStorage.setItem("batin_pulih_consultation_programs", JSON.stringify(finalProgs));
       }
@@ -190,7 +207,8 @@ export function MentoringPage() {
           Sesi Pendampingan Privat 1-on-1
         </h1>
         <p className="text-sm text-muted-foreground leading-relaxed">
-          Temukan kembali ketenangan hati, kejelasan arah, dan pemulihan luka emosional secara mendalam bersama Professional Certified Hypnotherapist & Life Coach.
+          Temukan kembali ketenangan hati, kejelasan arah, dan pemulihan luka emosional secara
+          mendalam bersama Professional Certified Hypnotherapist & Life Coach.
         </p>
       </header>
 
@@ -235,7 +253,11 @@ export function MentoringPage() {
                     <Clock className="h-3.5 w-3.5 text-primary" /> {prog.duration_text}
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-lg bg-muted px-2.5 py-1">
-                    {prog.platform_text.includes("Zoom") ? <Video className="h-3.5 w-3.5 text-primary" /> : <Phone className="h-3.5 w-3.5 text-primary" />}
+                    {prog.platform_text.includes("Zoom") ? (
+                      <Video className="h-3.5 w-3.5 text-primary" />
+                    ) : (
+                      <Phone className="h-3.5 w-3.5 text-primary" />
+                    )}
                     {prog.platform_text}
                   </span>
                 </div>
@@ -253,13 +275,8 @@ export function MentoringPage() {
                 </ul>
               </div>
 
-              <Link
-                to="/booking-konsultasi"
-                search={{ program: prog.slug }}
-              >
-                <Button
-                  className="mt-8 w-full rounded-full py-6 font-semibold text-sm shadow-md"
-                >
+              <Link to="/booking-konsultasi" search={{ program: prog.slug }}>
+                <Button className="mt-8 w-full rounded-full py-6 font-semibold text-sm shadow-md">
                   Pilih Program Ini
                 </Button>
               </Link>

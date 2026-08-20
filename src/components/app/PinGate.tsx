@@ -14,7 +14,9 @@ export function PinGate({ children }: { children: ReactNode }) {
   const [showPin, setShowPin] = useState(false);
   const [busy, setBusy] = useState(false);
   const [resetModalOpen, setResetModalOpen] = useState(false);
-  const [resetModalStep, setResetModalStep] = useState<"request" | "sent" | "set_new_pin">("request");
+  const [resetModalStep, setResetModalStep] = useState<"request" | "sent" | "set_new_pin">(
+    "request",
+  );
   const [unlocked, setUnlocked] = useState(() => {
     if (typeof window === "undefined") return false;
     try {
@@ -31,13 +33,21 @@ export function PinGate({ children }: { children: ReactNode }) {
       const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
 
       const errorCode = searchParams.get("error_code") || hashParams.get("error_code");
-      const errorDesc = searchParams.get("error_description") || hashParams.get("error_description");
+      const errorDesc =
+        searchParams.get("error_description") || hashParams.get("error_description");
 
       if (errorCode || errorDesc) {
-        if (errorCode === "otp_expired" || errorDesc?.toLowerCase().includes("expired") || errorDesc?.toLowerCase().includes("invalid")) {
-          toast.error("Tautan Magic Link telah kadaluarsa atau sudah digunakan. Silakan minta tautan baru.", {
-            duration: 6000,
-          });
+        if (
+          errorCode === "otp_expired" ||
+          errorDesc?.toLowerCase().includes("expired") ||
+          errorDesc?.toLowerCase().includes("invalid")
+        ) {
+          toast.error(
+            "Tautan Magic Link telah kadaluarsa atau sudah digunakan. Silakan minta tautan baru.",
+            {
+              duration: 6000,
+            },
+          );
           setResetModalStep("request");
           setResetModalOpen(true);
         }
@@ -122,7 +132,12 @@ export function PinGate({ children }: { children: ReactNode }) {
         </p>
 
         <div className="mt-6 flex items-center justify-center gap-2">
-          <InputOTP maxLength={4} value={pin} onChange={setPin} type={showPin ? "text" : "password"}>
+          <InputOTP
+            maxLength={4}
+            value={pin}
+            onChange={setPin}
+            type={showPin ? "text" : "password"}
+          >
             <InputOTPGroup>
               <InputOTPSlot index={0} mask={!showPin} />
               <InputOTPSlot index={1} mask={!showPin} />
@@ -141,7 +156,11 @@ export function PinGate({ children }: { children: ReactNode }) {
           </button>
         </div>
 
-        <Button onClick={submit} disabled={pin.length !== 4 || busy} className="mt-6 w-full rounded-full">
+        <Button
+          onClick={submit}
+          disabled={pin.length !== 4 || busy}
+          className="mt-6 w-full rounded-full"
+        >
           {creating ? "Simpan PIN" : "Buka Ruang Aman"}
         </Button>
 
@@ -182,4 +201,3 @@ export function PinGate({ children }: { children: ReactNode }) {
     </div>
   );
 }
-

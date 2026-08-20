@@ -3,7 +3,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import {
   MessageCircle,
   CheckCircle2,
@@ -44,7 +50,9 @@ export type BookingRow = {
 export function BookingListTable() {
   const qc = useQueryClient();
   const [searchQuery, setSearchQuery] = useState("");
-  const [filterFollowUp, setFilterFollowUp] = useState<"all" | "new" | "contacted_wa" | "completed">("all");
+  const [filterFollowUp, setFilterFollowUp] = useState<
+    "all" | "new" | "contacted_wa" | "completed"
+  >("all");
   const [filterPayment, setFilterPayment] = useState<"all" | "paid" | "pending" | "failed">("all");
 
   const [selectedBooking, setSelectedBooking] = useState<BookingRow | null>(null);
@@ -62,7 +70,9 @@ export function BookingListTable() {
       try {
         const { data, error } = await supabase
           .from("consultation_bookings")
-          .select("*, profiles(full_name, email), consultation_programs(title, price, normal_price, duration_text, platform_text)")
+          .select(
+            "*, profiles(full_name, email), consultation_programs(title, price, normal_price, duration_text, platform_text)",
+          )
           .order("created_at", { ascending: false });
 
         if (!error && data) {
@@ -100,7 +110,10 @@ export function BookingListTable() {
     return matchesSearch && matchesFollowUp && matchesPayment;
   });
 
-  const handleUpdateFollowUpStatus = async (bookingId: string, status: "new" | "contacted_wa" | "completed") => {
+  const handleUpdateFollowUpStatus = async (
+    bookingId: string,
+    status: "new" | "contacted_wa" | "completed",
+  ) => {
     const { error } = await supabase
       .from("consultation_bookings")
       .update({ follow_up_status: status })
@@ -142,7 +155,7 @@ export function BookingListTable() {
         `• Tanggal Sesi: *${booking.preferred_date}*\n` +
         `• Jam Sesi: *${booking.preferred_time_slot}*\n` +
         `• Status Bayar: *${booking.payment_status.toUpperCase()}*\n\n` +
-        `Apakah waktu di atas sudah sesuai? Tim Certified Coach & Hypnotherapist kami siap mendampingi sesi pemulihan Kakak. 😊`
+        `Apakah waktu di atas sudah sesuai? Tim Certified Coach & Hypnotherapist kami siap mendampingi sesi pemulihan Kakak. 😊`,
     );
 
     const waUrl = `https://wa.me/${formattedPhone}?text=${message}`;
@@ -224,20 +237,28 @@ export function BookingListTable() {
           <tbody className="divide-y divide-border/60">
             {loadingBookings && (
               <tr>
-                <td colSpan={7} className="py-8 text-center text-muted-foreground">Memuat data booking bimbingan privat…</td>
+                <td colSpan={7} className="py-8 text-center text-muted-foreground">
+                  Memuat data booking bimbingan privat…
+                </td>
               </tr>
             )}
             {filteredBookings.length === 0 && !loadingBookings && (
               <tr>
-                <td colSpan={7} className="py-8 text-center text-muted-foreground">Tidak ada data booking yang sesuai filter.</td>
+                <td colSpan={7} className="py-8 text-center text-muted-foreground">
+                  Tidak ada data booking yang sesuai filter.
+                </td>
               </tr>
             )}
             {filteredBookings.map((b) => (
               <tr key={b.id} className="transition hover:bg-muted/40">
                 <td className="px-4 py-3 font-semibold text-foreground">
                   <div className="flex flex-col">
-                    <span className="text-foreground">{b.profiles?.full_name || "Client Anonim"}</span>
-                    <span className="text-[11px] text-muted-foreground font-normal">{b.profiles?.email || "—"}</span>
+                    <span className="text-foreground">
+                      {b.profiles?.full_name || "Client Anonim"}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground font-normal">
+                      {b.profiles?.email || "—"}
+                    </span>
                   </div>
                 </td>
                 <td className="px-4 py-3">
@@ -246,14 +267,18 @@ export function BookingListTable() {
                       {b.consultation_programs?.title || "Konsultasi Privat 1-on-1"}
                     </span>
                     <span className="text-[11px] text-muted-foreground">
-                      {b.consultation_programs?.price ? formatRupiah(b.consultation_programs.price) : "Sesuai Paket"}
+                      {b.consultation_programs?.price
+                        ? formatRupiah(b.consultation_programs.price)
+                        : "Sesuai Paket"}
                     </span>
                   </div>
                 </td>
                 <td className="px-4 py-3 font-medium">
                   <div className="flex flex-col text-foreground">
                     <span>📅 {b.preferred_date}</span>
-                    <span className="text-[11px] text-muted-foreground">⏰ Slot: {b.preferred_time_slot}</span>
+                    <span className="text-[11px] text-muted-foreground">
+                      ⏰ Slot: {b.preferred_time_slot}
+                    </span>
                   </div>
                 </td>
                 <td className="px-4 py-3 font-medium">
@@ -274,7 +299,11 @@ export function BookingListTable() {
                     }`}
                     title="Klik untuk ubah status bayar"
                   >
-                    {b.payment_status === "paid" ? <CheckCircle2 className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
+                    {b.payment_status === "paid" ? (
+                      <CheckCircle2 className="h-3 w-3" />
+                    ) : (
+                      <Clock className="h-3 w-3" />
+                    )}
                     {b.payment_status.toUpperCase()}
                   </button>
                 </td>
@@ -286,8 +315,8 @@ export function BookingListTable() {
                       b.follow_up_status === "new"
                         ? "bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300"
                         : b.follow_up_status === "contacted_wa"
-                        ? "bg-blue-50 border-blue-300 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300"
-                        : "bg-emerald-50 border-emerald-300 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
+                          ? "bg-blue-50 border-blue-300 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300"
+                          : "bg-emerald-50 border-emerald-300 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
                     }`}
                   >
                     <option value="new">🆕 BARU (Follow up)</option>
@@ -347,12 +376,16 @@ export function BookingListTable() {
                     {selectedBooking.payment_status.toUpperCase()}
                   </span>
                 </div>
-                <p className="text-muted-foreground">📧 Email: {selectedBooking.profiles?.email || "—"}</p>
+                <p className="text-muted-foreground">
+                  📧 Email: {selectedBooking.profiles?.email || "—"}
+                </p>
                 <p className="text-muted-foreground">📱 WhatsApp: {selectedBooking.phone_number}</p>
               </div>
 
               <div className="rounded-2xl border border-border/80 bg-card p-3.5 space-y-1.5">
-                <span className="text-[10px] font-semibold text-muted-foreground uppercase">Program & Jadwal:</span>
+                <span className="text-[10px] font-semibold text-muted-foreground uppercase">
+                  Program & Jadwal:
+                </span>
                 <p className="font-bold text-primary text-sm">
                   {selectedBooking.consultation_programs?.title || "Konsultasi Privat 1-on-1"}
                 </p>
@@ -362,7 +395,8 @@ export function BookingListTable() {
                 </div>
                 {selectedBooking.consultation_programs?.platform_text && (
                   <p className="text-muted-foreground flex items-center gap-1 pt-0.5">
-                    <Video className="h-3 w-3 text-primary" /> {selectedBooking.consultation_programs.platform_text}
+                    <Video className="h-3 w-3 text-primary" />{" "}
+                    {selectedBooking.consultation_programs.platform_text}
                   </p>
                 )}
               </div>
@@ -372,12 +406,19 @@ export function BookingListTable() {
                   <Shield className="h-3 w-3 text-primary" /> Catatan Keluhan & Kebutuhan Client:
                 </span>
                 <p className="text-foreground leading-relaxed italic bg-muted/30 p-2.5 rounded-xl border border-border/40 mt-1">
-                  "{selectedBooking.client_notes || "Tidak ada catatan khusus yang diisi client saat booking."}"
+                  "
+                  {selectedBooking.client_notes ||
+                    "Tidak ada catatan khusus yang diisi client saat booking."}
+                  "
                 </p>
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
-                <Button variant="outline" onClick={() => setDetailModalOpen(false)} className="rounded-full text-xs">
+                <Button
+                  variant="outline"
+                  onClick={() => setDetailModalOpen(false)}
+                  className="rounded-full text-xs"
+                >
                   Tutup
                 </Button>
                 <Button
