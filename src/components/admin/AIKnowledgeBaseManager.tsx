@@ -26,6 +26,15 @@ export function AIKnowledgeBaseManager() {
   const [category, setCategory] = useState("Framework");
   const [content, setContent] = useState("");
 
+  const MAX_CONTENT_LENGTH = 50000;
+
+  const resetForm = () => {
+    setTitle("");
+    setCategory("Framework");
+    setContent("");
+    setEditingItem(null);
+  };
+
   // Fetch Knowledge Base Items
   const { data: items, isLoading } = useQuery({
     queryKey: ["admin-ai-knowledge-base"],
@@ -45,9 +54,14 @@ export function AIKnowledgeBaseManager() {
       return;
     }
 
+    if (content.trim().length > MAX_CONTENT_LENGTH) {
+      toast.error(`Isi panduan maksimal ${MAX_CONTENT_LENGTH} karakter.`);
+      return;
+    }
+
     const payload = {
       title: title.trim(),
-      category: category.trim(),
+      category: category.trim() || "Framework",
       content: content.trim(),
       is_active: true,
       updated_at: new Date().toISOString(),
@@ -59,21 +73,27 @@ export function AIKnowledgeBaseManager() {
         .update(payload)
         .eq("id", editingItem.id);
       if (error) {
-        toast.error("Gagal memperbarui panduan.");
+        console.error("Gagal memperbarui panduan AI:", error);
+        toast.error(`Gagal memperbarui panduan: ${error.message || "Error server"}`);
         return;
       }
       toast.success("Panduan AI berhasil diperbarui!");
     } else {
-      const { error } = await supabase.from("ai_knowledge_base").insert(payload);
+      const insertPayload = {
+        id: crypto.randomUUID(),
+        ...payload,
+      };
+      const { error } = await supabase.from("ai_knowledge_base").insert(insertPayload);
       if (error) {
-        toast.error("Gagal menambahkan panduan.");
+        console.error("Gagal menambahkan panduan AI:", error);
+        toast.error(`Gagal menambahkan panduan: ${error.message || "Error server"}`);
         return;
       }
       toast.success("Panduan AI baru berhasil ditambahkan!");
     }
 
     setModalOpen(false);
-    setEditingItem(null);
+    resetForm();
     qc.invalidateQueries({ queryKey: ["admin-ai-knowledge-base"] });
   };
 
@@ -81,7 +101,8 @@ export function AIKnowledgeBaseManager() {
     if (!confirm("Hapus panduan AI ini?")) return;
     const { error } = await supabase.from("ai_knowledge_base").delete().eq("id", id);
     if (error) {
-      toast.error("Gagal menghapus.");
+      console.error("Gagal menghapus panduan AI:", error);
+      toast.error(`Gagal menghapus: ${error.message || "Error server"}`);
       return;
     }
     toast.success("Panduan berhasil dihapus.");
@@ -94,29 +115,39 @@ export function AIKnowledgeBaseManager() {
       .update({ is_active: !item.is_active })
       .eq("id", item.id);
     if (error) {
-      toast.error("Gagal mengubah status aktif.");
+      console.error("Gagal mengubah status aktif:", error);
+      toast.error(`Gagal mengubah status aktif: ${error.message || "Error server"}`);
       return;
     }
     qc.invalidateQueries({ queryKey: ["admin-ai-knowledge-base"] });
   };
 
+  const activeCount = items?.filter((i) => i.is_active).length ?? 0;
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="font-display text-xl font-bold text-foreground">
-            AI Knowledge Base & Training Center
-          </h2>
+          <div className="flex items-center gap-2">
+            <h2 className="font-display text-xl font-bold text-foreground">
+              AI Knowledge Base & Training Center
+            </h2>
+            {!isLoading && (
+              <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-600">
+                {activeCount} aktif
+              </span>
+            )}
+          </div>
           <p className="text-xs text-muted-foreground">
             Kelola pedoman R.A.S.A framework, aturan empati, dan batasan instruksi agar AI Agent semakin cerdas.
+          </p>
+          <p className="text-[11px] text-muted-foreground/70 mt-0.5">
+            Panduan aktif akan otomatis di-inject ke setiap sesi Konsultasi AI (maks. 10 panduan terbaru).
           </p>
         </div>
         <Button
           onClick={() => {
-            setEditingItem(null);
-            setTitle("");
-            setCategory("Framework");
-            setContent("");
+            resetForm();
             setModalOpen(true);
           }}
           className="rounded-full text-xs font-semibold shadow-sm"
@@ -197,8 +228,10 @@ export function AIKnowledgeBaseManager() {
         )}
       </div>
 
-      {/* Dialog Form */}
-      <Dialog open={modalOpen} onOpenChange={setModalOpen}>
+      <Dialog open={modalOpen} onOpenChange={(open) => {
+        if (!open) resetForm();
+        setModalOpen(open);
+      }}>
         <DialogContent className="max-w-lg rounded-3xl p-6">
           <DialogHeader>
             <DialogTitle className="font-display text-lg font-bold">
@@ -228,14 +261,28 @@ export function AIKnowledgeBaseManager() {
             </div>
 
             <div>
-              <label className="font-semibold text-muted-foreground">Isi Panduan / Prompt System:</label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="font-semibold text-muted-foreground">Isi Panduan / Prompt System:</label>
+                <span className={`text-[10px] font-semibold ${
+                  content.length > MAX_CONTENT_LENGTH
+                    ? "text-rose-500"
+                    : content.length > MAX_CONTENT_LENGTH * 0.8
+                    ? "text-amber-500"
+                    : "text-muted-foreground/60"
+                }`}>
+                  {content.length}/{MAX_CONTENT_LENGTH}
+                </span>
+              </div>
               <Textarea
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 rows={6}
                 placeholder="Tuliskan instruksi sistem AI..."
-                className="rounded-xl mt-1"
+                className="rounded-xl mt-0"
               />
+              {content.length > MAX_CONTENT_LENGTH && (
+                <p className="text-[10px] text-rose-500 mt-1">Konten melebihi batas maksimal {MAX_CONTENT_LENGTH} karakter.</p>
+              )}
             </div>
 
             <Button onClick={() => void handleSave()} className="w-full rounded-full py-5 font-semibold mt-2">

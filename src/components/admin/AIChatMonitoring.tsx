@@ -38,9 +38,10 @@ export function AIChatMonitoring() {
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
   const [presences, setPresences] = useState<UserPresence[]>([]);
 
-  // ── Presence detection: Supabase Realtime Channels (in-memory WebSockets) + localStorage ──
+  // ── Presence detection: Supabase Realtime + LocalStorage + DB Activity Fallback ──
   useEffect(() => {
-    const syncPresences = (realtimePresences?: UserPresence[]) => {
+    let isMounted = true;
+    const syncPresences = async (realtimePresences?: UserPresence[]) => {
       const mergedMap = new Map<string, UserPresence>();
 
       // 1. Local storage (instant same-browser fast path)
@@ -56,25 +57,46 @@ export function AIChatMonitoring() {
         }
       }
 
-      setPresences(Array.from(mergedMap.values()));
+      // 3. Fail-safe DB activity fallback (detect users active in last 10 mins)
+      try {
+        const dbPresences = await fetchLivePresencesFromDB();
+        for (const p of dbPresences) {
+          if (p.userId && !mergedMap.has(p.userId)) {
+            mergedMap.set(p.userId, p);
+          }
+        }
+      } catch { /* ignore fallback errors */ }
+
+      if (isMounted) {
+        setPresences(Array.from(mergedMap.values()));
+      }
     };
 
     // Subscribe to Supabase Realtime Presence updates
     const unsubscribeRealtime = subscribeToConsultationPresence((rtPresences) => {
-      syncPresences(rtPresences);
+      void syncPresences(rtPresences);
     });
 
     // Initial load
-    syncPresences();
+    void syncPresences();
 
-    // Event-driven sync for local and storage updates
-    const handleUpdate = () => syncPresences();
+    // Heartbeat sync every 5s to keep presence states fresh & sync DB fallback
+    const intervalId = setInterval(() => void syncPresences(), 5000);
+
+    // Event-driven sync for local, cross-tab, and chat updates
+    const handleUpdate = () => void syncPresences();
+    window.addEventListener("batin_pulih_presence_updated", handleUpdate);
     window.addEventListener("teman_pulih_presence_updated", handleUpdate);
+    window.addEventListener("batin_pulih_ai_chat_updated", handleUpdate);
     window.addEventListener("storage", handleUpdate);
 
     return () => {
+      isMounted = false;
+      clearInterval(intervalId);
       unsubscribeRealtime();
+      window.removeEventListener("batin_pulih_presence_updated", handleUpdate);
       window.removeEventListener("teman_pulih_presence_updated", handleUpdate);
+      window.removeEventListener("batin_pulih_ai_chat_updated", handleUpdate);
       window.removeEventListener("storage", handleUpdate);
     };
   }, []);

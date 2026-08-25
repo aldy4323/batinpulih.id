@@ -434,12 +434,15 @@ export async function sendAIChatMessage({
   try {
     const { data: kbItems } = await supabase
       .from("ai_knowledge_base")
-      .select("title, content")
+      .select("title, category, content")
       .eq("is_active", true)
-      .limit(3);
+      .order("updated_at", { ascending: false })
+      .limit(10);
 
     if (kbItems && kbItems.length > 0) {
-      kbContext = kbItems.map((k) => `[${k.title}]: ${k.content}`).join("\n");
+      kbContext = kbItems
+        .map((k) => `---\n[${k.category ?? "Panduan"}] ${k.title}\n${k.content}`)
+        .join("\n");
     }
   } catch (err) {
     // Ignore KB table missing
@@ -634,7 +637,11 @@ Jika klien menunjukkan indikasi bahaya fisik mendesak, ide bunuh diri, atau keke
 # DATA KLIEN
 Nama Client: ${clientName}
 ${clientSummary ? `Ringkasan Riwayat Emosi Client: ${clientSummary}` : ""}
-${kbContext ? `Pengetahuan Tambahan:\n${kbContext}` : ""}`;
+
+${kbContext ? `# KNOWLEDGE BASE & FRAMEWORK UTAMA (PEDOMAN AKTIF DARI ADMIN)
+Berikut adalah instruksi khusus, pedoman empati, aturan komunikasi, dan framework aktif (seperti RASA Framework) yang ditetapkan oleh Admin BatinPulih.
+ATURAN & ADAPTIVE RULES DI BAWAH INI WAJIB DIPATUHI DAN MEMILIKI PRIORITAS UTAMA (override alur standar jika ada situasi spesifik seperti pesan singkat/ambigu):
+${kbContext}` : ""}`;
 
       // Build multi-turn conversation payload for Gemini API using native system_instruction
       const contents: Array<{ role: string; parts: Array<{ text: string }> }> = [];
@@ -655,7 +662,7 @@ ${kbContext ? `Pengetahuan Tambahan:\n${kbContext}` : ""}`;
       });
 
       // Try supported Gemini models in sequence with SSE Streaming
-      const modelsToTry = ["gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-flash-latest"];
+      const modelsToTry = ["gemini-3.6-flash", "gemini-3.5-flash", "gemini-flash-latest", "gemini-3.1-flash-lite"];
       const headers: Record<string, string> = { "Content-Type": "application/json" };
 
       for (const modelName of modelsToTry) {
