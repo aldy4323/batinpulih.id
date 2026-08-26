@@ -176,7 +176,7 @@ function Hero() {
             🌿 Ruang Aman Pemulihan Emosional & Luka Batin
           </span>
           <h1 className="mt-5 font-display text-4xl font-black leading-[1.1] tracking-tight sm:text-5xl md:text-6xl">
-            Pulihkan Luka Batin & <span className="text-gradient-teal">Ambil Alih Kendali</span> Emosimu, Kapan Pun Kamu Membutuhkannya
+            Pulihkan Luka Batin & <span className="text-gradient-teal">Bangkit Dari Trauma</span> Masa Lalu
           </h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
             Aplikasi jurnal emosi terstruktur, pertolongan pertama saat panik/cemas 24/7, dan modul pemulihan bertahap dalam satu tempat yang aman & privat.
